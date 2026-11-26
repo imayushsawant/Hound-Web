@@ -1,13 +1,23 @@
-# Hound landing product tour
+# Hound Stageshow rehearsal
 
-Reference: Stageshow `dark-hero` for dark surface depth and a full-width product focal point. Linear's public landing page informed the typography and section rhythm. Hound branding, product text, and functionality are original to this project.
+Reference: Stageshow dark-hero, copied into reference/ before adaptation. Kept the stable window, a row that opens space for its neighbors, restrained status color, and a result held on screen. Replaced deployments with job applications and added the kit's cursor, fields, popover, button, badges, rows, and rolling count. Kit and artwork licenses are retained in src/components/kit.
 
-The user requested actual working product components, so this uses the existing Workspace and form components instead of reproducing them with illustration-kit parts. No scripted cursor or autoplay sequence is present.
+Story: Add application → company → role → save → new row and updated count. Playback runs once and holds the result. Replay explicitly restarts it. Reduced motion shows the complete added-application poster.
 
-Interaction: open Add application in the dashboard, enter a company and role, submit, then inspect Applications below. Both counts increase and both tables contain the new record. Close the dialog and navigate to the lower section using the landing navigation. Refresh resets the tour without touching account data.
+Composition: 660 × 480 desktop, 358 × 340 compact. The compact scene has its own header, row count, and form position. The light preparation document remains distinct from the darker product. Desktop and phone UI reviewed in the in-app browser; temporary viewport restored.
 
-Verified in the browser: desktop hero and application section, 390 × 844 mobile hero and product layout, form submission, shared counts, the new row in both views, and reset on fresh navigation. The temporary mobile viewport was restored.
+The lower dashboard and Applications still use real Workspace components with shared in-memory state. The illustration has its own scene state; no account records, files, Neon, or R2 are read or written. Preparation notes in the landing section now edit the same interview round shown in the workspace.
 
-Checks: TypeScript, 13 unit tests, and the final production build passed.
+Rehearsal results:
 
-Not checked: live Clerk sign-in without application keys; R2 uploads and Neon writes (not part of the public tour). Stageshow film/gate was not run; this is a live interactive component rather than a choreographed animation, verified through the supported browser tools.
+- Desktop motion gate: rehearsal passed; motion coverage inconclusive due to recorder sampling gaps.
+- Phone motion gate after crop fixes: rehearsal passed; motion coverage inconclusive due to sampling gaps.
+- Marked-state capture: rehearsal passed; motion coverage inconclusive due to sampling gaps.
+- Reduced-motion phone poster: rehearsal passed; no issues detected, complete still capture.
+- Reduced-motion desktop poster: rehearsal passed; rolling-count internals produced a spacing candidate, corrected by separating the number and its label.
+
+Frames are in ignored .cache/stageshow/. Reviewed desktop contact sheet, compact popup in the live browser, and final compact poster. Fixed the right-edge sliver, unequal gutter, compact window shape, form crop, and odd-sized button icon. Remaining non-gate candidates describe typed field text changing width and the stock kit button's asymmetric icon inset. The typed labels stayed correctly inside the field in reviewed frames.
+
+The toolkit's CSS detector now recognizes its official stageshow cascade layer because Next bundles vendor and authored CSS into one sheet. Authored unlayered geometry overrides remain checked.
+
+Validation: TypeScript, 13 unit tests and production build. Not verified: a gap-free full animation trace, offscreen interruption behavior on physical mobile hardware, or live Clerk/Neon/R2.

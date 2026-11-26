@@ -13,6 +13,8 @@ Open http://127.0.0.1:3000 for the public landing page, or http://127.0.0.1:3000
 
 ## Public product tour
 
+The hero uses the bundled Stageshow kit for a once-only application walkthrough, with Replay and a complete reduced-motion poster. Its phone layout is composed separately. Below it, the actual tracker stays interactive. Editable preparation notes also share the product-tour store. Rehearsal details and recorder limitations are in `src/components/landing/REHEARSAL.md`; optional capture tools are in `scripts/stageshow/`.
+
 The landing page embeds the actual `Workspace` component twice: a dashboard and an applications view. Both are controlled by one React store, so adding or editing a record updates both views. Their records live in memory and reset on refresh; they never read or write the local account store, Neon, or R2. Uploads are disabled in this tour. Public tour records are deliberately separate from the development-only fixtures available inside account Settings.
 
 The public page is available without Clerk keys. Authentication and country onboarding lead into `/app`, while configured production account routes require sign-in.

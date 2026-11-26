@@ -20,13 +20,26 @@ import { Popover } from "../kit/motion/Popover";
 import type { Act } from "../kit/act";
 import "./application-scene.css";
 
-type Scene = { form: boolean; company: string; role: string; added: boolean };
-const initial: Scene = { form: false, company: "", role: "", added: false };
+type Scene = {
+  form: boolean;
+  company: string;
+  role: string;
+  added: boolean;
+  focus: "company" | "role" | null;
+};
+const initial: Scene = {
+  form: false,
+  company: "",
+  role: "",
+  added: false,
+  focus: null,
+};
 const poster: Scene = {
   form: false,
   company: "Vercel",
   role: "Design Engineer",
   added: true,
+  focus: null,
 };
 
 // Adapted from Stageshow dark-hero: stable window, dependent row motion,
@@ -38,13 +51,15 @@ async function script(a: Act<Scene>) {
   await a.set({ form: true });
   await a.wait(550);
   await a.click("company-field");
+  await a.set({ focus: "company" });
   await a.type("company", "Vercel", { interval: 90 });
   await a.wait(200);
   await a.click("role-field");
+  await a.set({ focus: "role" });
   await a.type("role", "Design Engineer", { interval: 70 });
   await a.wait(450);
   await a.click("save-application");
-  await a.set({ form: false });
+  await a.set({ form: false, focus: null });
   await a.wait(350);
   a.mark("added");
   await a.set({ added: true });
@@ -172,7 +187,7 @@ export function ApplicationScene() {
                   data-typing={s.form && !s.role}
                   value={s.company}
                   placeholder="Company name"
-                  focused={s.form && !s.company}
+                  focused={s.form && s.focus === "company"}
                   box={{ "data-target": "company-field" }}
                 />
                 <Field
@@ -180,7 +195,7 @@ export function ApplicationScene() {
                   data-typing={s.form}
                   value={s.role}
                   placeholder="Your next role"
-                  focused={!!s.company}
+                  focused={s.form && s.focus === "role"}
                   box={{ "data-target": "role-field" }}
                 />
                 <div className="story-form-footer">
