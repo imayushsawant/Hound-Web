@@ -176,6 +176,7 @@
   margin-top: 37px;
 }
 .landing .landing-product {
+  position: relative;
   border: 1px solid #303035;
   border-radius: 11px;
   box-shadow: 0 -15px 80px #ffffff03;
@@ -212,11 +213,12 @@
   scrollbar-color: #353539 #151517;
 }
 .landing .product-footnote {
+  left: 0;
   position: absolute;
   margin-top: 20px;
   display: flex;
   justify-content: space-between;
-  width: calc(100% - 96px);
+  width: 100%;
   max-width: 1120px;
   font-size: 12px;
   color: #6c6c76;
@@ -568,7 +570,7 @@
 .landing .preview-workspace .breadcrumb svg {
   color: #565661;
 }
-.landing .preview-workspace main {
+.landing .preview-workspace .workspace-content {
   padding: 27px 25px 0;
   margin: 0;
   max-width: none;
@@ -582,7 +584,7 @@
   margin-bottom: 24px;
   gap: 12px;
 }
-.landing .preview-workspace h1 {
+.landing .preview-workspace .workspace-title {
   font-size: 23px;
   letter-spacing: -0.7px;
   color: #e0e0e7;
@@ -868,7 +870,7 @@
 .landing .applications-preview .main-shell {
   margin-left: 0;
 }
-.landing .applications-preview main {
+.landing .applications-preview .workspace-content {
   padding: 18px;
 }
 .landing .applications-preview .page-heading {
@@ -1046,7 +1048,7 @@
     padding: 0 16px;
     height: 42px;
   }
-  .landing .preview-workspace main {
+  .landing .preview-workspace .workspace-content {
     padding: 23px 15px 0;
   }
   .landing .preview-workspace .page-heading {
@@ -1054,7 +1056,7 @@
     gap: 15px;
     margin-bottom: 22px;
   }
-  .landing .preview-workspace h1 {
+  .landing .preview-workspace .workspace-title {
     font-size: 21px;
   }
   .landing .preview-workspace .stats {
@@ -1132,7 +1134,7 @@
     padding-top: 65px;
     padding-bottom: 65px;
   }
-  .landing .applications-preview main {
+  .landing .applications-preview .workspace-content {
     padding: 14px 5px;
   }
   .landing .application-benefits {

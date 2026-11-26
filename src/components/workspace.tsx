@@ -142,6 +142,8 @@ export function Workspace({
   const [company, setCompany] = useState<string | null>(null);
   const [tablePage, setTablePage] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
+  const Content = preview ? "div" : "main";
+  const PageTitle = preview ? "div" : "h1";
   useEffect(() => {
     if (preview) return;
     try {
@@ -643,16 +645,16 @@ export function Workspace({
             </div>
           </div>
         </header>
-        <main>
+        <Content className="workspace-content">
           <div className="page-heading">
             <div>
               <div className="eyebrow">YOUR NEXT CHAPTER</div>
-              <h1>
+              <PageTitle className="workspace-title">
                 {company ||
                   (page === "Overview"
                     ? "A little progress, every day."
                     : page)}
-              </h1>
+              </PageTitle>
               <p>
                 {page === "Overview"
                   ? "Keep your search in focus. Make your next move count."
@@ -1108,7 +1110,7 @@ export function Workspace({
             <span>One opportunity at a time.</span>
             <span>Hound · Your next chapter</span>
           </footer>
-        </main>
+        </Content>
       </div>
       {current && (
         <Detail

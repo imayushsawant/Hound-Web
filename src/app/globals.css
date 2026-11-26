@@ -476,7 +476,8 @@ svg {
 .sidebar-scrim {
   display: none;
 }
-main {
+main,
+.workspace-content {
   max-width: 1500px;
   margin: 0 auto;
   padding: 43px 39px 0;
@@ -495,7 +496,8 @@ main {
   font-weight: 600;
   margin-bottom: 12px;
 }
-h1 {
+h1,
+.workspace-title {
   font-size: 29px;
   letter-spacing: -1.15px;
   line-height: 1.3;
@@ -1590,7 +1592,8 @@ select {
   :root {
     --sidebar: 250px;
   }
-  main {
+  main,
+  .workspace-content {
     padding-top: 49px;
   }
   .stat {
@@ -1608,7 +1611,8 @@ select {
   :root {
     --sidebar: 205px;
   }
-  main {
+  main,
+  .workspace-content {
     padding: 30px 25px 0;
   }
   .topbar {
@@ -1677,7 +1681,8 @@ select {
   .topbar-actions {
     gap: 7px !important;
   }
-  main {
+  main,
+  .workspace-content {
     padding: 28px 20px 0;
   }
   .page-heading {
@@ -1688,7 +1693,8 @@ select {
   .page-heading p {
     font-size: 12px;
   }
-  h1 {
+  h1,
+  .workspace-title {
     font-size: 25px;
   }
   .eyebrow {
