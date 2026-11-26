@@ -1,26 +1,57 @@
-/* The full-width surface dissolves; only the controls retain a soft backing. */
+/* A compact capsule at rest dissolves into individual controls on scroll. */
 .landing .floating-nav {
+  height: 90px;
+  padding-top: 16px;
   isolation: isolate;
   background: transparent;
   backdrop-filter: none;
   border-bottom: 0;
   pointer-events: none;
 }
-.landing .floating-nav::before {
+.landing .floating-nav .landing-nav-inner::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: #101113eb;
+  background: #0f1011f2;
   backdrop-filter: blur(20px);
-  border-bottom: 1px solid #d4d8e110;
-  transition: opacity 280ms ease;
+  border: 1px solid #d4d8e11c;
+  border-radius: inherit;
+  box-shadow:
+    0 10px 32px #00000026,
+    inset 0 1px #ffffff06;
+  transform-origin: center;
+  transition:
+    opacity 350ms ease,
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.landing .floating-nav[data-floating="true"]::before {
+.landing .floating-nav[data-floating="true"] .landing-nav-inner::before {
   opacity: 0;
+  transform: scale(0.96, 0.86);
 }
 .landing .floating-nav .landing-nav-inner {
+  position: relative;
+  isolation: isolate;
+  max-width: 1020px;
+  height: 58px;
+  padding: 0 10px 0 20px;
+  border-radius: 999px;
   gap: 20px;
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.landing .floating-nav[data-floating="true"] .landing-nav-inner {
+  transform: translateY(-6px);
+}
+.landing .floating-nav .landing-wordmark,
+.landing .floating-nav nav,
+.landing .floating-nav .landing-nav-actions {
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.landing .floating-nav[data-floating="true"] .landing-wordmark {
+  transform: translateX(-6px);
+}
+.landing .floating-nav[data-floating="true"] .landing-nav-actions {
+  transform: translateX(6px);
 }
 .landing .floating-nav .landing-wordmark,
 .landing .floating-nav nav a,
@@ -31,7 +62,8 @@
   transition:
     background 280ms ease,
     box-shadow 280ms ease,
-    color 160ms ease;
+    color 160ms ease,
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .landing .floating-nav .landing-wordmark {
   padding: 7px 10px;
@@ -43,7 +75,7 @@
 .landing .floating-nav nav a,
 .landing .floating-nav .landing-login {
   padding: 9px 12px;
-  color: #c1c6d1;
+  color: #d0d6e0;
 }
 .landing .floating-nav .landing-nav-actions {
   gap: 10px;
@@ -51,37 +83,48 @@
 .landing .floating-nav .landing-nav-actions > * {
   pointer-events: auto;
 }
+.landing .floating-nav .landing-button.compact {
+  border-radius: 999px;
+  padding-inline: 17px;
+}
 .landing .floating-nav[data-floating="true"] .landing-wordmark,
 .landing .floating-nav[data-floating="true"] nav a,
 .landing .floating-nav[data-floating="true"] .landing-login,
 .landing .floating-nav[data-floating="true"] .landing-menu {
-  background: #101113ed;
+  background: #08090af2;
   box-shadow: 0 4px 18px #00000018;
   backdrop-filter: blur(12px);
 }
 .landing .floating-nav nav a:hover,
 .landing .floating-nav .landing-login:hover,
 .landing .floating-nav .landing-menu:hover {
-  background: #2c2f36;
+  background: #232326;
   color: white;
 }
 .landing .floating-nav a:focus-visible,
 .landing .floating-nav button:focus-visible {
-  outline: 2px solid #a7bfff;
+  outline: 2px solid #7170ff;
   outline-offset: 4px;
 }
 @media (max-width: 760px) {
+  .landing .floating-nav {
+    height: 78px;
+    padding-top: 12px;
+  }
   .landing .floating-nav .landing-nav-inner {
+    width: calc(100% - 24px);
+    height: 54px;
+    padding: 0 9px 0 17px;
     gap: 10px;
   }
   .landing .floating-nav nav {
-    left: 20px;
-    right: 20px;
-    top: 66px;
+    left: 0;
+    right: 0;
+    top: 64px;
     padding: 8px;
-    border: 1px solid #343740;
+    border: 1px solid #23252a;
     border-radius: 12px;
-    background: #17191ff5;
+    background: #0f1011fa;
     backdrop-filter: blur(20px);
     box-shadow: 0 12px 32px #00000030;
     pointer-events: auto;
@@ -96,7 +139,7 @@
     backdrop-filter: none;
   }
   .landing .floating-nav nav a:hover {
-    background: #2c2f36;
+    background: #232326;
   }
   .landing .floating-nav .landing-menu {
     padding: 9px;
@@ -106,7 +149,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .landing .floating-nav::before,
+  .landing .floating-nav .landing-nav-inner::before,
+  .landing .floating-nav .landing-nav-inner,
+  .landing .floating-nav nav,
+  .landing .floating-nav .landing-nav-actions,
   .landing .floating-nav .landing-wordmark,
   .landing .floating-nav nav a,
   .landing .floating-nav .landing-login,

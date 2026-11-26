@@ -5,7 +5,6 @@ import { Menu, X } from "lucide-react";
 import { HoundMark } from "@/components/hound-mark";
 
 const links = [
-  { href: "#product", label: "Product" },
   { href: "#applications", label: "Applications" },
   { href: "#interviews", label: "Interviews" },
   { href: "#details", label: "How it works" },

@@ -91,18 +91,18 @@ export function ApplicationScene() {
           }}
           className="hound-scene"
           tokens={{
-            "--ss-accent": "#b8ccff",
-            "--ss-accent-text": "#172544",
-            "--ss-success-soft": "#29344c",
-            "--ss-success-text": "#b8ccff",
+            "--ss-accent": "#7170ff",
+            "--ss-accent-text": "#ffffff",
+            "--ss-success-soft": "#23252a",
+            "--ss-success-text": "#b4b3ff",
             "--ss-font": "'DM Sans', sans-serif",
-            "--ss-surface": "#1a1d22",
-            "--ss-canvas": "#14171b",
-            "--ss-chrome": "#22262c",
-            "--ss-line": "#363e4b",
-            "--ss-text-strong": "#eef1f6",
-            "--ss-text": "#a4adbd",
-            "--ss-text-faint": "#828da1",
+            "--ss-surface": "#0f1011",
+            "--ss-canvas": "#0f1011",
+            "--ss-chrome": "#141516",
+            "--ss-line": "#37393a",
+            "--ss-text-strong": "#f7f8f8",
+            "--ss-text": "#d0d6e0",
+            "--ss-text-faint": "#d0d6e0",
           }}
         >
           {(s, _rect, layout) => (
