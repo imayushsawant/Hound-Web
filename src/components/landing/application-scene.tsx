@@ -107,7 +107,10 @@ export function ApplicationScene() {
                 <div className="story-total">
                   <BriefcaseBusiness size={16} />
                   <span>
-                    <Count value={(layout === "compact" ? 2 : 3) + (s.added ? 1 : 0)} /> applications
+                    <Count
+                      value={(layout === "compact" ? 2 : 3) + (s.added ? 1 : 0)}
+                    />{" "}
+                    applications
                   </span>
                   <span className="story-total-note">One clear picture.</span>
                 </div>
@@ -137,12 +140,14 @@ export function ApplicationScene() {
                     pad={12}
                     meta={<Badge tone="neutral">Screening</Badge>}
                   />
-                {layout !== "compact" && <Row
-                    title="Stripe"
-                    subtitle="Frontend Engineer"
-                    pad={12}
-                    meta={<Badge tone="neutral">Applied</Badge>}
-                  />
+                  {layout !== "compact" && (
+                    <Row
+                      title="Stripe"
+                      subtitle="Frontend Engineer"
+                      pad={12}
+                      meta={<Badge tone="neutral">Applied</Badge>}
+                    />
+                  )}
                 </div>
                 <div className="story-footer">
                   <FileText size={13} />
@@ -158,7 +163,7 @@ export function ApplicationScene() {
                   placeholder="Company name"
                   focused={s.form && !s.company}
                   box={{ "data-target": "company-field" }}
-                />}
+                />
                 <Field
                   label="Role"
                   value={s.role}
