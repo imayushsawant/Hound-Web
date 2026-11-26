@@ -1,0 +1,677 @@
+/* Stageshow composition: one foreground gesture, then the full working product. */
+.landing {
+  background: #101311;
+  --border: #303a31;
+  --surface: #1b211d;
+  --muted: #9ba79d;
+  font-family: "DM Sans", sans-serif;
+  color: #e9eee8;
+}
+.landing .landing-container,
+.landing .landing-nav-inner {
+  max-width: 1240px;
+  width: calc(100% - 96px);
+}
+.landing .landing-nav {
+  background: #101311eb;
+  border-bottom-color: #d8e6cf10;
+  height: 78px;
+}
+.landing .landing-wordmark {
+  font-family: "Manrope", sans-serif;
+  font-weight: 750;
+  letter-spacing: -1.1px;
+  font-size: 25px;
+}
+.landing .landing-wordmark .hound-mark {
+  background: #c1d6b9;
+  color: #152519;
+}
+.landing .landing-nav nav {
+  color: #abb6aa;
+  font-size: 14px;
+  gap: 31px;
+}
+.landing .landing-button {
+  font-family: inherit;
+  font-weight: 600;
+  border-radius: 6px;
+  font-size: 14px;
+  padding: 12px 19px;
+  min-height: 45px;
+}
+.landing .landing-button.light {
+  background: #d6e6cc;
+  color: #1e3021;
+  border-color: #d6e6cc;
+  box-shadow: none;
+}
+.landing .landing-button.light:hover {
+  background: #e5f0df;
+}
+.landing .landing-button.compact {
+  background: #d6e6cc;
+  font-size: 13px;
+  min-height: 35px;
+}
+.landing .landing-hero {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 15px;
+  padding-top: 72px;
+  padding-bottom: 81px;
+  align-items: center;
+  min-height: 600px;
+}
+.landing .hero-copy {
+  position: relative;
+  z-index: 1;
+  padding: 24px 0;
+}
+.landing .hero-kicker {
+  font-family: inherit;
+  color: #889b8c;
+  margin-bottom: 24px;
+  font-size: 12px;
+}
+.landing .hero-kicker span:first-child {
+  color: #baceb4;
+}
+.landing .hero-kicker span + span {
+  border-color: #43513f;
+}
+.landing .landing-hero h1 {
+  font-family: "Manrope", sans-serif;
+  font-weight: 600;
+  font-size: clamp(40px, 4.4vw, 62px);
+  line-height: 1.12;
+  letter-spacing: -2.8px;
+  max-width: 560px;
+}
+.landing .landing-hero h1 span {
+  color: #9dae96;
+}
+.landing .hero-copy > p {
+  max-width: 410px;
+  font-size: 17px;
+  line-height: 1.75;
+  color: #a4b0a4;
+  margin-top: 26px;
+}
+.landing .hero-actions {
+  gap: 23px;
+  margin-top: 27px;
+}
+.landing .landing-text-link {
+  color: #b0c0ac;
+  font-family: inherit;
+}
+.landing .hero-promise {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #7e937d;
+  font-size: 12px;
+  margin-top: 24px;
+}
+.landing .hero-story {
+  min-width: 0;
+  margin-right: -22px;
+}
+.landing .landing-product-section {
+  scroll-margin-top: 115px;
+  padding-bottom: 40px;
+}
+.landing .section-intro {
+  gap: 70px;
+  margin-bottom: 36px;
+  align-items: flex-end;
+}
+.landing .section-intro h2 {
+  font-family: "Manrope", sans-serif;
+  font-weight: 500;
+  font-size: clamp(31px, 3.8vw, 46px);
+  line-height: 1.18;
+  letter-spacing: -1.6px;
+  color: #e0e9dd;
+}
+.landing .section-intro h2 span {
+  color: #8d9d87;
+}
+.landing .section-intro > p {
+  color: #9caa99;
+  max-width: 370px;
+  font-size: 16px;
+  line-height: 1.8;
+}
+.landing .landing-product {
+  border-color: #414d40;
+  border-radius: 10px;
+  background: #171d18;
+  box-shadow: 0 20px 70px #030a0426;
+}
+.landing .product-chrome {
+  background: #202820;
+  border-color: #384536;
+  color: #91a08b;
+  padding: 14px 20px;
+  border-radius: 10px 10px 0 0;
+}
+.landing .product-chrome > div {
+  color: #becbb7;
+  font-size: 12px;
+}
+.landing .product-indicator {
+  background: #c3d7b6;
+}
+.landing .product-footnote {
+  color: #748870;
+  position: static;
+  padding: 16px 2px 0;
+  margin: 0 0 -40px;
+  width: 100%;
+}
+.landing .product-footnote > a {
+  color: #a7b7a0;
+}
+.landing .landing-principles {
+  padding-top: 110px;
+  padding-bottom: 75px;
+  border-color: #2b372b;
+}
+.landing .landing-principles .section-intro {
+  display: none;
+}
+.landing .principle-grid article,
+.landing .principle-grid article + article {
+  border-color: #2f3c2e;
+  padding-top: 5px;
+}
+.landing .principle-grid svg {
+  color: #a1b597;
+  margin-bottom: 22px;
+}
+.landing .principle-grid h3 {
+  font-family: "Manrope", sans-serif;
+  font-size: 17px;
+  font-weight: 550;
+  color: #d8e2d2;
+}
+.landing .principle-grid p {
+  font-size: 14px;
+  color: #96a390;
+}
+.landing .landing-applications,
+.landing .landing-interviews {
+  padding-top: 90px;
+  padding-bottom: 85px;
+  border-color: #2b372b;
+}
+.landing .feature-eyebrow {
+  font-size: 13px;
+  color: #a4bf97;
+  letter-spacing: 0.2px;
+  margin-bottom: 23px;
+}
+.landing .application-benefits {
+  color: #9aab94;
+  font-size: 13px;
+  gap: 30px;
+}
+.landing .application-benefits svg {
+  color: #bcd1b1;
+}
+.landing .applications-preview {
+  background: #161d18;
+  border-color: #3a4839;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.landing .interview-composition {
+  border-color: #384835;
+  background: #161e17;
+  grid-template-columns: 1fr 1fr;
+}
+.landing .interview-copy {
+  padding: 44px;
+}
+.landing .interview-copy h3 {
+  font-family: "Manrope", sans-serif;
+  color: #d8e6d2;
+  font-size: 27px;
+  font-weight: 500;
+}
+.landing .interview-copy p {
+  font-size: 15px;
+  color: #9aab94;
+}
+.landing .subtle-label {
+  color: #81957a;
+  font-size: 10px;
+}
+.landing .interview-surface {
+  background: #232d23;
+  border-color: #4c5d46;
+  box-shadow: -20px 0 50px #07120740;
+  margin-top: 38px;
+  margin-left: 0;
+}
+.landing .interview-surface-head {
+  border-color: #3c4a36;
+  color: #8e9f86;
+}
+.landing .interview-surface-head > span:first-child {
+  color: #bbcbb3;
+}
+.landing .interview-heading h3 {
+  font-family: "Manrope", sans-serif;
+  color: #e0eadb;
+  font-size: 24px;
+}
+.landing .interview-heading p {
+  color: #a4b49c;
+}
+.landing .interview-status {
+  color: #c0d7b0;
+  background: #35492e;
+  border-color: #4e6944;
+}
+.landing .prep-document {
+  background: #e3e9da;
+  border-color: #d1dbc6;
+  color: #31432d;
+  box-shadow: 0 8px 24px #0c180e20;
+}
+.landing .prep-document > div:first-child {
+  color: #6d7c61;
+}
+.landing .prep-document strong {
+  color: #33452d;
+  font-size: 14px;
+}
+.landing .prep-document textarea {
+  display: block;
+  width: 100%;
+  min-height: 107px;
+  border: 0;
+  padding: 6px 0 0;
+  margin: 0;
+  background: transparent;
+  color: #596a4e;
+  font-size: 13px;
+  line-height: 1.85;
+  resize: vertical;
+}
+.landing .document-rule {
+  background: #c5d1bb;
+}
+.landing .document-label {
+  color: #536746;
+}
+.landing .prep-document p {
+  color: #65775a;
+}
+.landing .interview-surface-footer {
+  color: #91a187;
+}
+.landing .landing-final h2 {
+  font-family: "Manrope", sans-serif;
+  font-weight: 500;
+  color: #e5ecdf;
+  line-height: 1.2;
+}
+.landing .landing-final .hound-mark {
+  background: #bfd2b5;
+  color: #20351d;
+}
+.landing .landing-footer {
+  border-color: #2f3b2b;
+  color: #83957a;
+}
+.landing .landing-footer .landing-wordmark {
+  color: #bccbb3;
+}
+/* A quieter live UI with readable rows and purposeful status color. */
+.landing .preview-workspace {
+  --border: #323a34;
+  --surface: #1c221e;
+  --text: #dfe8dc;
+  --muted: #a3afa0;
+  background: #171c18;
+}
+.landing .preview-workspace .sidebar {
+  background: #1c241d;
+  border-color: #354133;
+}
+.landing .preview-workspace .brand {
+  color: #d1dfc8;
+}
+.landing .preview-workspace .brand .hound-mark {
+  background: #c0d1b5;
+  color: #20341c;
+}
+.landing .preview-workspace .nav-label {
+  color: #7c9074;
+}
+.landing .preview-workspace .nav-item {
+  color: #9faf98;
+  font-size: 13px !important;
+}
+.landing .preview-workspace .nav-item.selected {
+  background: #35442f;
+  color: #d2e3c8;
+}
+.landing .preview-workspace .nav-item:hover {
+  background: #2d3a29;
+}
+.landing .preview-workspace .nav-count {
+  background: #3b4a35;
+  color: #b7c7ac;
+}
+.landing .preview-workspace .topbar {
+  background: #1b221c;
+  border-color: #344030;
+}
+.landing .preview-workspace .breadcrumb strong {
+  color: #becbb7;
+}
+.landing .preview-workspace .workspace-title {
+  font-family: "Manrope", sans-serif;
+  font-size: 24px;
+  color: #e0ead9;
+}
+.landing .preview-workspace .eyebrow {
+  color: #91a285;
+  letter-spacing: 1.2px;
+}
+.landing .preview-workspace .page-heading p {
+  color: #91a28a;
+  font-size: 12px !important;
+}
+.landing .preview-workspace .button {
+  background: #2d392a;
+  border-color: #47573f;
+  color: #bdcbb4;
+  font-size: 12px !important;
+  border-radius: 5px;
+}
+.landing .preview-workspace .button.primary {
+  background: #c1d3b4;
+  border-color: #c1d3b4;
+  color: #263820;
+}
+.landing .preview-workspace .button.primary:hover {
+  background: #d8e5ce;
+}
+.landing .preview-workspace .stats {
+  background: #242e23;
+  border-color: #3d4b35;
+}
+.landing .preview-workspace .stat + .stat {
+  border-color: #3d4b35;
+}
+.landing .preview-workspace .stat:hover {
+  background: #2c392a;
+}
+.landing .preview-workspace .stat-top {
+  color: #b3c2a8;
+  font-size: 12px !important;
+}
+.landing .preview-workspace .stat > strong {
+  color: #dfebd5;
+  font-size: 30px;
+}
+.landing .preview-workspace .stat small {
+  color: #8d9e82;
+  font-size: 10px;
+}
+.landing .preview-workspace .table-title h2,
+.landing .preview-workspace .section-title h2 {
+  color: #c7d5bc;
+}
+.landing .preview-workspace .table-tabs {
+  border-color: #354030;
+}
+.landing .preview-workspace .table-tabs button {
+  color: #95a68a;
+  font-size: 12px !important;
+}
+.landing .preview-workspace .table-tabs button.chosen {
+  color: #d2e1c6;
+  border-color: #b9cbaa;
+}
+.landing .preview-workspace .search,
+.landing .preview-workspace .select-button {
+  background: #242e24;
+  border-color: #41513a;
+}
+.landing .preview-workspace .search input {
+  color: #cfddc5;
+  font-size: 12px !important;
+}
+.landing .preview-workspace .search input::placeholder {
+  color: #91a386;
+}
+.landing .preview-workspace select {
+  background-color: #263024;
+  color: #b9caaa;
+  border-color: #45563e;
+}
+.landing .preview-workspace th {
+  background: #263023;
+  border-color: #3b4933;
+  color: #9eb18f;
+  font-size: 11px;
+}
+.landing .preview-workspace td {
+  border-color: #313d2b;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+.landing .preview-workspace tbody tr:hover {
+  background: #283424;
+}
+.landing .preview-workspace .row-link {
+  color: #d4e2c8;
+  font-size: 13px !important;
+}
+.landing .preview-workspace .company-cell > div > span {
+  font-size: 11px;
+  color: #92a486;
+}
+.landing .preview-workspace .action-text,
+.landing .preview-workspace .date-cell {
+  font-size: 12px !important;
+  color: #a3b497;
+}
+.landing .preview-workspace .count {
+  background: #35452e;
+  color: #b0c29f;
+}
+.landing .preview-workspace .date-block {
+  background: #2e3b28;
+  border-color: #45573c;
+}
+.landing .preview-workspace .date-block strong {
+  color: #c5d8b7;
+}
+.landing .preview-workspace .date-block span {
+  color: #98af85;
+}
+.landing .preview-workspace .upcoming-row:hover,
+.landing .preview-workspace .followup-row:hover {
+  background: #263423;
+}
+.landing .preview-workspace .upcoming-info > strong,
+.landing .preview-workspace .followup-row strong {
+  color: #c7d8bb;
+  font-size: 12px !important;
+}
+.landing .preview-workspace .upcoming-info > span,
+.landing .preview-workspace .followup-row small {
+  color: #96aa89;
+  font-size: 10px;
+}
+.landing .preview-workspace .round-label {
+  background: #304127;
+  color: #b0c59e;
+  border-color: #435b36;
+}
+.landing .preview-workspace .table-footer {
+  color: #8fa27f;
+  font-size: 11px;
+}
+.landing .preview-workspace .text-button {
+  color: #adbf9d;
+  font-size: 11px;
+}
+.landing .preview-workspace .badge {
+  font-size: 11px !important;
+  padding: 5px 7px;
+}
+.landing .preview-workspace .dialog {
+  color: #263224;
+}
+.landing .preview-workspace .dialog .workspace-title {
+  color: #263224;
+}
+.landing .preview-workspace .dialog .text-button {
+  color: #536c43;
+}
+.landing .preview-workspace .dialog select {
+  background: white;
+  color: #33442d;
+}
+@media (max-width: 1050px) {
+  .landing .landing-hero {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-top: 50px;
+    padding-bottom: 55px;
+    min-height: 0;
+  }
+  .landing .hero-copy {
+    max-width: 720px;
+  }
+  .landing .landing-hero h1 {
+    font-size: 60px;
+    max-width: 720px;
+  }
+  .landing .hero-copy > p {
+    max-width: 520px;
+  }
+  .landing .hero-story {
+    max-width: 680px;
+    width: 100%;
+    justify-self: center;
+    margin: 0;
+  }
+  .landing .landing-product-section .section-intro {
+    margin-top: 18px;
+  }
+  .landing .landing-principles {
+    padding-top: 95px;
+  }
+}
+@media (max-width: 760px) {
+  .landing .landing-container,
+  .landing .landing-nav-inner {
+    width: calc(100% - 40px);
+  }
+  .landing .landing-nav {
+    height: 66px;
+  }
+  .landing .landing-nav nav {
+    top: 66px;
+    background: #1c271b;
+    border-color: #405039;
+  }
+  .landing .landing-hero {
+    padding-top: 27px;
+    padding-bottom: 45px;
+  }
+  .landing .hero-copy {
+    padding: 20px 0 0;
+  }
+  .landing .landing-hero h1 {
+    font-size: clamp(34px, 8.5vw, 53px);
+    letter-spacing: -1.7px;
+    line-height: 1.16;
+  }
+  .landing .hero-copy > p {
+    font-size: 16px;
+    line-height: 1.8;
+    margin-top: 22px;
+  }
+  .landing .hero-kicker {
+    font-size: 11px;
+    margin-bottom: 20px;
+  }
+  .landing .hero-actions {
+    gap: 20px;
+    margin-top: 22px;
+  }
+  .landing .hero-promise {
+    font-size: 11px;
+    margin-top: 20px;
+  }
+  .landing .hero-story {
+    margin-top: 15px;
+  }
+  .landing .section-intro h2 {
+    font-size: 32px;
+  }
+  .landing .section-intro > p {
+    font-size: 15px;
+    margin-top: 20px;
+  }
+  .landing .landing-product-section {
+    padding-bottom: 25px;
+  }
+  .landing .landing-principles {
+    padding-top: 85px;
+    padding-bottom: 65px;
+  }
+  .landing .principle-grid article,
+  .landing .principle-grid article + article {
+    padding: 22px 0;
+  }
+  .landing .principle-grid p {
+    font-size: 15px;
+  }
+  .landing .principle-grid svg {
+    margin-bottom: 12px;
+  }
+  .landing .landing-applications,
+  .landing .landing-interviews {
+    padding-top: 62px;
+    padding-bottom: 62px;
+  }
+  .landing .interview-composition {
+    grid-template-columns: 1fr;
+  }
+  .landing .interview-copy {
+    padding: 32px 24px;
+  }
+  .landing .interview-surface {
+    margin-left: 20px;
+    margin-top: 0;
+  }
+  .landing .application-benefits {
+    font-size: 12px;
+    gap: 14px;
+  }
+  .landing .preview-workspace .stat:nth-child(n + 3) {
+    border-color: #3d4b35;
+  }
+  .landing .preview-workspace .stat-top {
+    font-size: 12px !important;
+  }
+  .landing .preview-workspace .stat small {
+    color: #9aad8d;
+  }
+  .landing .landing-final {
+    padding-top: 75px;
+    padding-bottom: 75px;
+  }
+}

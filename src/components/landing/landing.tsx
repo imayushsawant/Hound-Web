@@ -15,6 +15,8 @@ import { Workspace } from "@/components/workspace";
 import { createShowcaseStore } from "@/lib/showcase";
 import { formatDate } from "@/lib/domain";
 import "./landing.css";
+import { ApplicationScene } from "./application-scene";
+import "./revamp.css";
 
 export function Landing() {
   const [store, setStore] = useState(createShowcaseStore);
@@ -23,7 +25,7 @@ export function Landing() {
     .flatMap((a) =>
       a.rounds
         .filter((r) => r.status === "Upcoming")
-        .map((r) => ({ ...r, company: a.company })),
+        .map((r) => ({ ...r, company: a.company, applicationId: a.id })),
     )
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   return (
@@ -70,65 +72,81 @@ export function Landing() {
       </header>
       <main id="main-content" className="landing-main">
         <section className="landing-hero landing-container">
-          <div className="hero-kicker">
-            <span>Meet Hound</span>
-            <span>A clearer way forward</span>
+          <div className="hero-copy">
+            <div className="hero-kicker">
+              <span>Meet Hound</span>
+              <span>A clearer way forward</span>
+            </div>
+            <h1>
+              Your next chapter.
+              <br />
+              <span>All in one place.</span>
+            </h1>
+            <p>
+              A little structure for a big next step. Bring your applications,
+              interviews, and follow-ups into one thoughtful workspace.
+            </p>
+            <div className="hero-actions">
+              <a className="landing-button light" href="/sign-up">
+                Start your next chapter
+              </a>
+              <a className="landing-text-link" href="#product">
+                Explore Hound
+              </a>
+            </div>
+            <div className="hero-promise">
+              <Check size={14} /> Your search. Your pace.
+            </div>
           </div>
-          <h1>
-            Your job search.
-            <br />A little more <span>in focus.</span>
-          </h1>
-          <p>
-            A thoughtful workspace for your next chapter.
-            <br className="desktop-break" /> Track applications, prepare for
-            interviews, and keep moving forward.
-          </p>
-          <div className="hero-actions">
-            <a className="landing-button light" href="/sign-up">
-              Start your next chapter
-            </a>
-            <a className="landing-text-link" href="#product">
-              Explore Hound
-            </a>
-          </div>
-          <div className="hero-caption">
-            <span>No scattered spreadsheets.</span>
-            <span>No lost follow-ups.</span>
-            <span>Just your next move.</span>
+          <div className="hero-story">
+            <ApplicationScene />
           </div>
         </section>
         <section
           id="product"
-          className="landing-product landing-container"
+          className="landing-product-section landing-container"
           aria-label="Interactive Hound dashboard"
         >
-          <div className="product-chrome">
-            <div>
-              <span className="product-indicator" />
-              Your search, at a glance
+          <div className="section-intro">
+            <h2>
+              A calmer view of
+              <br />
+              <span>everything in motion.</span>
+            </h2>
+            <p>
+              A place for the details, and a clear view of what comes next. This
+              is Hound. Add an application and make it yours.
+            </p>
+          </div>
+          <div className="landing-product">
+            <div className="product-chrome">
+              <div>
+                <span className="product-indicator" />
+                Your search, at a glance
+              </div>
+              <span>Click around. Make yourself at home.</span>
             </div>
-            <span>Click around. Make yourself at home.</span>
-          </div>
-          <div className="dashboard-preview">
-            <Workspace
-              preview
-              controlledStore={store}
-              onStoreChange={setStore}
-              account={
-                <div className="tour-profile">
-                  <span>AM</span>
-                  <div>
-                    Alex Morgan<small>Personal account</small>
+            <div className="dashboard-preview">
+              <Workspace
+                preview
+                controlledStore={store}
+                onStoreChange={setStore}
+                account={
+                  <div className="tour-profile">
+                    <span>AM</span>
+                    <div>
+                      Alex Morgan<small>Personal account</small>
+                    </div>
                   </div>
-                </div>
-              }
-            />
-          </div>
-          <div className="product-footnote">
-            <span>
-              <Layers3 size={14} /> One workspace. Every possibility.
-            </span>
-            <a href="#applications">Explore your applications</a>
+                }
+              />
+            </div>
+            <div className="product-footnote">
+              <span>
+                <Layers3 size={14} /> One workspace. Every possibility.
+              </span>
+              <a href="#applications">Explore your applications</a>
+            </div>
           </div>
         </section>
         <section className="landing-principles landing-container" id="details">
@@ -267,13 +285,29 @@ export function Landing() {
                   <span>Preparation notes</span>
                 </div>
                 <strong>Before the conversation</strong>
-                <p>
-                  Review the team’s recent work.
-                  <br />
-                  Prepare a project you’re proud of.
-                  <br />
-                  Think about what you want to ask.
-                </p>
+                <textarea
+                  aria-label="Interview preparation notes"
+                  value={nextRound?.prep || ""}
+                  disabled={!nextRound}
+                  placeholder="Add your talking points…"
+                  onChange={(e) => {
+                    const prep = e.target.value;
+                    if (nextRound)
+                      setStore((s) => ({
+                        ...s,
+                        applications: s.applications.map((a) =>
+                          a.id === nextRound.applicationId
+                            ? {
+                                ...a,
+                                rounds: a.rounds.map((r) =>
+                                  r.id === nextRound.id ? { ...r, prep } : r,
+                                ),
+                              }
+                            : a,
+                        ),
+                      }));
+                  }}
+                />
                 <div className="document-rule" />
                 <span className="document-label">Questions for the team</span>
                 <p>What would a great first three months look like?</p>
