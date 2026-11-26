@@ -107,9 +107,9 @@
   color: #a4b19e;
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-window {
-  left: 12px;
-  top: 12px;
-  width: 334px;
+  left: 16px;
+  top: 16px;
+  width: 326px;
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-body {
   padding: 18px 12px 0;
@@ -122,13 +122,17 @@
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-title {
   font-size: 18px;
+  margin-top: 0;
+}
+.hound-scene .ss-stage[data-layout="compact"] .story-overline {
+  display: none;
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-total-note {
   display: none;
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-form {
-  top: 70px;
-  right: 24px;
+  top: 40px;
+  right: 20px;
   width: 286px;
   padding: 20px;
 }

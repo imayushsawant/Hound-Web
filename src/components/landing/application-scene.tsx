@@ -61,7 +61,7 @@ export function ApplicationScene() {
           key={run}
           width={660}
           height={480}
-          compact={{ below: 600, width: 358, height: 420 }}
+          compact={{ below: 600, width: 358, height: 340 }}
           theme="dark"
           fidelity="realistic"
           palette="mono"
@@ -89,17 +89,25 @@ export function ApplicationScene() {
           }}
         >
           {(s, _rect, layout) => (
-            <Window title="Applications" className="story-window" lights="grey">
+            <Window
+              title={layout === "compact" ? undefined : "Applications"}
+              className="story-window"
+              lights="grey"
+            >
               <div className="story-body">
                 <div className="story-header">
                   <div>
                     <span className="story-overline">YOUR PIPELINE</span>
-                    <div className="story-title">Good things in progress.</div>
+                    <div className="story-title">
+                      {layout === "compact"
+                        ? "Applications"
+                        : "Good things in progress."}
+                    </div>
                   </div>
                   <Button
                     data-target="add-application"
                     icon={<Plus size={14} />}
-                    size="large"
+                    size={layout === "compact" ? "medium" : "large"}
                   >
                     Add application
                   </Button>
@@ -149,10 +157,12 @@ export function ApplicationScene() {
                     />
                   )}
                 </div>
-                <div className="story-footer">
-                  <FileText size={13} />
-                  <span>Every role. Every detail. Right here.</span>
-                </div>
+                {layout !== "compact" && (
+                  <div className="story-footer">
+                    <FileText size={13} />
+                    <span>Every role. Every detail. Right here.</span>
+                  </div>
+                )}
                 <span data-target="rest" className="story-rest" />
               </div>
               <Popover show={s.form} origin="top right" className="story-form">
