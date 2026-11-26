@@ -54,6 +54,7 @@ import {
 import { allowDevelopmentFixtures, removeFixtures } from "@/lib/fixtures";
 import { BrandMark } from "./kit/parts/BrandMark";
 import { brandMarks, type BrandName } from "./kit/brands";
+import "./workspace.css";
 
 type Page =
   | "Overview"

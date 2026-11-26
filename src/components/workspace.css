@@ -1,0 +1,202 @@
+.app-layout:not(.preview-workspace) {
+  --bg: #f7f9f5;
+  --border: #e1e7db;
+  --surface: #fff;
+  --text: #283025;
+  --muted: #74816a;
+  background: var(--bg);
+}
+.app-layout:not(.preview-workspace) .sidebar {
+  background: #eef2e9;
+  border-color: #dce3d5;
+}
+.app-layout:not(.preview-workspace) .nav-item {
+  padding: 12px 14px;
+  border-radius: 6px;
+  color: #738167;
+}
+.app-layout:not(.preview-workspace) .nav-item.selected {
+  background: #dce7d2;
+  color: #3d5731;
+}
+.app-layout:not(.preview-workspace) .nav-count {
+  background: #e0e7d8;
+  color: #718364;
+}
+.app-layout:not(.preview-workspace) .topbar {
+  background: #ffffffd9;
+  height: 65px;
+}
+.app-layout:not(.preview-workspace) .workspace-content {
+  padding-top: 37px;
+}
+.app-layout:not(.preview-workspace) .workspace-title {
+  font-size: 30px;
+  letter-spacing: -1.1px;
+  font-weight: 600;
+  color: #293724;
+}
+.app-layout:not(.preview-workspace) .eyebrow {
+  color: #809071;
+}
+.app-layout:not(.preview-workspace) .page-heading p {
+  font-size: 14px;
+  color: #7d8b70;
+}
+.app-layout:not(.preview-workspace) .button {
+  font-size: 13px;
+  border-color: #d9e2d0;
+  min-height: 37px;
+  border-radius: 6px;
+  color: #566c46;
+}
+.app-layout:not(.preview-workspace) .button.primary {
+  background: #425e35;
+  border-color: #425e35;
+  color: white;
+  box-shadow: none;
+}
+.app-layout:not(.preview-workspace) .button.primary:hover {
+  background: #354d2a;
+}
+.app-layout:not(.preview-workspace) .stats {
+  gap: 14px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.app-layout:not(.preview-workspace) .stat {
+  background: white;
+  border: 1px solid #e0e7d9;
+  border-radius: 8px;
+  padding: 21px;
+}
+.app-layout:not(.preview-workspace) .stat > strong {
+  font-weight: 600;
+  color: #324b25;
+  font-size: 34px;
+  margin-top: 16px;
+}
+.app-layout:not(.preview-workspace) .stat-top {
+  font-size: 13px;
+  color: #7e8b72;
+}
+.app-layout:not(.preview-workspace) .stat small {
+  font-size: 11px;
+  color: #8b987e;
+}
+.app-layout:not(.preview-workspace) .content-card,
+.app-layout:not(.preview-workspace) .table-card,
+.app-layout:not(.preview-workspace) .upcoming-card,
+.app-layout:not(.preview-workspace) .followup-card {
+  border-color: #e0e7d9;
+  box-shadow: none;
+  border-radius: 8px;
+}
+.app-layout:not(.preview-workspace) .table-title {
+  padding: 22px 23px 13px;
+}
+.app-layout:not(.preview-workspace) .table-tools {
+  padding: 17px 22px;
+}
+.app-layout:not(.preview-workspace) .search {
+  height: 37px;
+  border-color: #dfe6d7;
+}
+.app-layout:not(.preview-workspace) .search input {
+  font-size: 13px !important;
+}
+.app-layout:not(.preview-workspace) th {
+  background: #f5f8f0;
+  border-color: #e6eddd;
+  font-size: 12px;
+  padding: 13px 16px;
+  color: #829270;
+}
+.app-layout:not(.preview-workspace) td {
+  padding-top: 17px;
+  padding-bottom: 17px;
+  border-color: #edf1e7;
+}
+.app-layout:not(.preview-workspace) .row-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: #354a29;
+}
+.app-layout:not(.preview-workspace) .company-cell > div > span {
+  font-size: 12px;
+  color: #8b987d;
+  margin-top: 4px;
+}
+.app-layout:not(.preview-workspace) .company-logo {
+  background: #edf3e5;
+  border: 1px solid #e1e9d7;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.app-layout:not(.preview-workspace) .upcoming-info .company-logo {
+  background: transparent;
+  border: 0;
+}
+.app-layout:not(.preview-workspace) .table-tabs button {
+  font-size: 13px;
+}
+.app-layout:not(.preview-workspace) .table-tabs button.chosen {
+  border-color: #647f4e;
+  color: #4c6837;
+}
+.app-layout:not(.preview-workspace) .date-cell,
+.app-layout:not(.preview-workspace) .action-text {
+  font-size: 13px;
+  color: #829170;
+}
+.app-layout:not(.preview-workspace) .badge {
+  padding: 5px 7px;
+  font-size: 11px !important;
+}
+.app-layout:not(.preview-workspace) .dialog {
+  border-radius: 12px;
+  border-color: #dce7d2;
+}
+.app-layout:not(.preview-workspace) .dialog input,
+.app-layout:not(.preview-workspace) .dialog select,
+.app-layout:not(.preview-workspace) .dialog textarea {
+  font-size: 14px;
+  border-color: #dbe5d1;
+}
+.app-layout:not(.preview-workspace) .dialog-heading h2 {
+  font-size: 23px;
+  letter-spacing: -0.8px;
+  color: #354d27;
+}
+.app-layout:not(.preview-workspace) .dialog-heading p {
+  font-size: 13px;
+  color: #8a987d;
+}
+.app-layout:not(.preview-workspace) .profile-avatar {
+  background: #d6e1c9;
+  color: #5d744b;
+}
+@media (max-width: 760px) {
+  .app-layout:not(.preview-workspace) .workspace-title {
+    font-size: 25px;
+  }
+  .app-layout:not(.preview-workspace) .workspace-content {
+    padding-top: 27px;
+  }
+  .app-layout:not(.preview-workspace) .stats {
+    gap: 10px;
+  }
+  .app-layout:not(.preview-workspace) .stat {
+    padding: 17px;
+  }
+  .app-layout:not(.preview-workspace) .stat small {
+    font-size: 10px;
+  }
+  .app-layout:not(.preview-workspace) .stat-top {
+    font-size: 12px;
+  }
+  .app-layout:not(.preview-workspace) .page-heading p {
+    font-size: 13px;
+  }
+}
