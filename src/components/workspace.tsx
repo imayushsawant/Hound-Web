@@ -12,7 +12,6 @@ import {
   CheckCheck,
   ChevronLeft,
   ChevronRight,
-  CircleHelp,
   Clock3,
   Download,
   Ellipsis,
@@ -46,6 +45,13 @@ import {
   validStore,
 } from "@/lib/domain";
 import { readFile, saveFile } from "@/lib/files";
+import {
+  CompanySelect,
+  CountrySelect,
+  LocationSelect,
+  SourceSelect,
+} from "./application-fields";
+import { allowDevelopmentFixtures, removeFixtures } from "@/lib/fixtures";
 
 type Page =
   | "Overview"
@@ -102,7 +108,15 @@ function download(data: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function Workspace() {
+export function Workspace({
+  storageKey = "hound-web-v1",
+  preferredCountry = "India",
+  account,
+}: {
+  storageKey?: string;
+  preferredCountry?: string;
+  account?: React.ReactNode;
+}) {
   const [store, setStore] = useState<Store>(emptyStore);
   const [loaded, setLoaded] = useState(false);
   const [page, setPage] = useState<Page>("Overview");
@@ -120,9 +134,19 @@ export function Workspace() {
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("hound-web-v1");
+      const raw = localStorage.getItem(storageKey);
       const parsed = raw ? JSON.parse(raw) : null;
-      setStore(validStore(parsed) ? parsed : demoStore());
+      const initial = {
+        ...emptyStore(),
+        settings: { ...emptyStore().settings, country: preferredCountry },
+      };
+      setStore(
+        validStore(parsed)
+          ? allowDevelopmentFixtures
+            ? parsed
+            : removeFixtures(parsed)
+          : initial,
+      );
     } catch {
       setToast("Could not read saved data. Your browser may restrict storage.");
     }
@@ -131,7 +155,7 @@ export function Workspace() {
   useEffect(() => {
     if (loaded)
       try {
-        localStorage.setItem("hound-web-v1", JSON.stringify(store));
+        localStorage.setItem(storageKey, JSON.stringify(store));
       } catch {
         setToast(
           "Changes could not be saved. Export your workspace from Settings.",
@@ -153,6 +177,8 @@ export function Workspace() {
     }));
   const navigate = (p: Page) => {
     setPage(p);
+    setTab("All applications");
+    setFilter("All stages");
     setQuery("");
     setCompany(null);
     setMobile(false);
@@ -373,7 +399,14 @@ export function Workspace() {
                     )}
                   </span>
                 </td>
-                <td className="date-cell">{formatDate(a.applied)}</td>
+                <td className="date-cell">
+                  {company && a.applied
+                    ? new Date(`${a.applied}T12:00:00`).toLocaleDateString(
+                        "en-US",
+                        { month: "short", day: "numeric", year: "numeric" },
+                      )
+                    : formatDate(a.applied)}
+                </td>
                 <td>
                   <button
                     className="icon-button row-open"
@@ -461,19 +494,6 @@ export function Workspace() {
           <span className="hound-mark">h.</span> hound
           <span className="brand-period">.</span>
         </a>
-        <div className="workspace-label">
-          <span className="workspace-avatar">
-            {store.settings.name.slice(0, 1) || "Y"}
-          </span>
-          <div>
-            <strong>
-              {store.settings.name
-                ? `${store.settings.name}’s workspace`
-                : "Your workspace"}
-            </strong>
-            <span>Personal workspace</span>
-          </div>
-        </div>
         <div className="nav-label">WORKSPACE</div>
         <nav>
           {navigation.map(({ name, icon: Icon }) => (
@@ -494,24 +514,6 @@ export function Workspace() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="local-note">
-            <span className="local-indicator" />
-            <div>
-              <strong>Local preview</strong>
-              <p>Saved in this browser</p>
-            </div>
-            <button
-              className="icon-button"
-              aria-label="About local preview"
-              onClick={() =>
-                setToast(
-                  "This UI stores data on this device. Neon accounts and R2 storage are not connected yet.",
-                )
-              }
-            >
-              <CircleHelp size={15} />
-            </button>
-          </div>
           <button
             className={clsx("nav-item", page === "Settings" && "selected")}
             onClick={() => navigate("Settings")}
@@ -519,22 +521,24 @@ export function Workspace() {
             <Settings2 size={18} />
             Settings
           </button>
-          <div className="profile">
-            <span className="profile-avatar">
-              {store.settings.name.slice(0, 1) || "Y"}
-            </span>
-            <div>
-              <strong>{store.settings.name || "Your account"}</strong>
-              <span>Personal</span>
+          {account || (
+            <div className="profile">
+              <span className="profile-avatar">
+                {store.settings.name.slice(0, 1) || "Y"}
+              </span>
+              <div>
+                <strong>{store.settings.name || "Your account"}</strong>
+                <span>Personal</span>
+              </div>
+              <button
+                className="icon-button"
+                aria-label="Account settings"
+                onClick={() => navigate("Settings")}
+              >
+                <Ellipsis size={18} />
+              </button>
             </div>
-            <button
-              className="icon-button"
-              aria-label="Account settings"
-              onClick={() => navigate("Settings")}
-            >
-              <Ellipsis size={18} />
-            </button>
-          </div>
+          )}
         </div>
       </aside>
       <div className="main-shell">
@@ -668,26 +672,6 @@ export function Workspace() {
               </button>
             )}
           </div>
-          {store.demo && (
-            <div className="demo-banner">
-              <span>
-                <span className="demo-tag">EXAMPLE DATA</span> A few
-                opportunities to help you get a feel for Hound.
-              </span>
-              <button
-                onClick={() => {
-                  if (
-                    confirm("Remove example data and start your own workspace?")
-                  ) {
-                    setStore(emptyStore());
-                    setToast("Your workspace is ready");
-                  }
-                }}
-              >
-                Start fresh <X size={14} />
-              </button>
-            </div>
-          )}
           {page === "Overview" && (
             <>
               <div className="stats">
@@ -1115,6 +1099,7 @@ export function Workspace() {
       {current && (
         <Detail
           application={current}
+          country={store.settings.country}
           followUpDays={store.settings.followUpDays}
           onClose={() => setSelected(null)}
           onUpdate={(patch) => update(current.id, patch)}
@@ -1170,19 +1155,10 @@ export function Workspace() {
               <>
                 <label>
                   Company <span className="required">*</span>
-                  <input
-                    name="company"
-                    required
-                    maxLength={120}
-                    list="companies"
-                    placeholder="e.g. Linear"
-                    autoFocus
+                  <CompanySelect
+                    companies={store.companies}
+                    applications={store.applications}
                   />
-                  <datalist id="companies">
-                    {store.companies.map((c) => (
-                      <option key={c.name}>{c.name}</option>
-                    ))}
-                  </datalist>
                 </label>
                 <label>
                   Role <span className="required">*</span>
@@ -1214,7 +1190,7 @@ export function Workspace() {
                   <div className="form-grid">
                     <label>
                       Location
-                      <input name="location" placeholder="City or remote" />
+                      <LocationSelect country={store.settings.country} />
                     </label>
                     <label>
                       Employment type
@@ -1228,10 +1204,7 @@ export function Workspace() {
                   </div>
                   <label>
                     Source
-                    <input
-                      name="source"
-                      placeholder="LinkedIn, referral, company website…"
-                    />
+                    <SourceSelect />
                   </label>
                   <label>
                     Posting URL
@@ -1410,6 +1383,7 @@ function Dialog({
 
 function Detail({
   application: a,
+  country,
   followUpDays,
   onClose,
   onUpdate,
@@ -1417,6 +1391,7 @@ function Detail({
   notify,
 }: {
   application: Application;
+  country: string;
   followUpDays: number;
   onClose: () => void;
   onUpdate: (p: Partial<Application>) => void;
@@ -1498,10 +1473,10 @@ function Detail({
             </label>
             <label>
               Location
-              <input
-                defaultValue={a.location}
-                placeholder="City or remote"
-                onBlur={(e) => onUpdate({ location: e.target.value })}
+              <LocationSelect
+                country={country}
+                value={a.location}
+                onChange={(location) => onUpdate({ location })}
               />
             </label>
             <label>
@@ -1527,10 +1502,9 @@ function Detail({
             </label>
             <label>
               Source
-              <input
-                defaultValue={a.source}
-                placeholder="How did you find it?"
-                onBlur={(e) => onUpdate({ source: e.target.value })}
+              <SourceSelect
+                value={a.source}
+                onChange={(source) => onUpdate({ source })}
               />
             </label>
           </div>
@@ -1837,28 +1811,12 @@ function Settings({
         </label>
         <label>
           Preferred country
-          <select
+          <CountrySelect
             value={store.settings.country}
-            onChange={(e) =>
-              setStore((s) => ({
-                ...s,
-                settings: { ...s.settings, country: e.target.value },
-              }))
+            onChange={(country) =>
+              setStore((s) => ({ ...s, settings: { ...s.settings, country } }))
             }
-          >
-            {[
-              "India",
-              "United States",
-              "United Kingdom",
-              "Canada",
-              "Germany",
-              "Netherlands",
-              "Australia",
-              "Other",
-            ].map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
+          />
         </label>
         <div className="settings-row">
           <div>
@@ -1940,7 +1898,9 @@ function Settings({
                     "Replace this workspace? Export your current data first if you want to keep it.",
                   )
                 ) {
-                  setStore(data);
+                  setStore(
+                    allowDevelopmentFixtures ? data : removeFixtures(data),
+                  );
                   notify(
                     "Workspace restored. Resume files must already exist in this browser or be uploaded again.",
                   );
@@ -1952,21 +1912,23 @@ function Settings({
             }}
           />
         </div>
-        <div className="settings-row">
-          <div>
-            <h3>Example workspace</h3>
-            <p>Explore Hound with sample applications.</p>
+        {allowDevelopmentFixtures && (
+          <div className="settings-row">
+            <div>
+              <h3>Example workspace</h3>
+              <p>Explore Hound with sample applications.</p>
+            </div>
+            <button
+              className="button"
+              onClick={() => {
+                if (confirm("Replace current data with the example workspace?"))
+                  setStore(demoStore());
+              }}
+            >
+              Load examples
+            </button>
           </div>
-          <button
-            className="button"
-            onClick={() => {
-              if (confirm("Replace current data with the example workspace?"))
-                setStore(demoStore());
-            }}
-          >
-            Load examples
-          </button>
-        </div>
+        )}
         <div className="settings-row">
           <div>
             <h3>Clear workspace</h3>
