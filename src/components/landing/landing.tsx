@@ -1,5 +1,6 @@
 "use client";
 import { HoundMark } from "@/components/hound-mark";
+import { LandingNav } from "./landing-nav";
 
 import { useState } from "react";
 import {
@@ -9,8 +10,6 @@ import {
   FileText,
   Layers3,
   ListChecks,
-  Menu,
-  X,
 } from "lucide-react";
 import { Workspace } from "@/components/workspace";
 import { createShowcaseStore } from "@/lib/showcase";
@@ -22,10 +21,10 @@ const ApplicationScene = dynamic(
   { ssr: false, loading: () => <div className="hero-scene-placeholder" /> },
 );
 import "./revamp.css";
+import "./landing-nav.css";
 
 export function Landing() {
   const [store, setStore] = useState(createShowcaseStore);
-  const [menu, setMenu] = useState(false);
   const nextRound = store.applications
     .flatMap((a) =>
       a.rounds
@@ -38,44 +37,7 @@ export function Landing() {
       <a className="landing-skip" href="#main-content">
         Skip to content
       </a>
-      <header className="landing-nav">
-        <div className="landing-nav-inner">
-          <a className="landing-wordmark" href="/" aria-label="Hound home">
-            <HoundMark />
-            hound.
-          </a>
-          <nav aria-label="Main navigation" className={menu ? "is-open" : ""}>
-            <a href="#product" onClick={() => setMenu(false)}>
-              Product
-            </a>
-            <a href="#applications" onClick={() => setMenu(false)}>
-              Applications
-            </a>
-            <a href="#interviews" onClick={() => setMenu(false)}>
-              Interviews
-            </a>
-            <a href="#details" onClick={() => setMenu(false)}>
-              How it works
-            </a>
-          </nav>
-          <div className="landing-nav-actions">
-            <a className="landing-login" href="/sign-in">
-              Log in
-            </a>
-            <a className="landing-button light compact" href="/sign-up">
-              Get started
-            </a>
-            <button
-              className="landing-menu"
-              onClick={() => setMenu(!menu)}
-              aria-label={menu ? "Close menu" : "Open menu"}
-              aria-expanded={menu}
-            >
-              {menu ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
-        </div>
-      </header>
+      <LandingNav />
       <main id="main-content" className="landing-main">
         <section className="landing-hero landing-container">
           <div className="hero-copy">
