@@ -16,7 +16,7 @@ async function saveCountry(data: FormData) {
   await client.users.updateUserMetadata(user.id, {
     publicMetadata: { country },
   });
-  redirect("/");
+  redirect("/app");
 }
 export default async function Onboarding() {
   if (!clerkConfigured())
@@ -31,7 +31,7 @@ export default async function Onboarding() {
     typeof user.publicMetadata.country === "string" &&
     COUNTRIES.includes(user.publicMetadata.country)
   )
-    redirect("/");
+    redirect("/app");
   return (
     <main className="auth-shell">
       <section className="onboarding-card">
