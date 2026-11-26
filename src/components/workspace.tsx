@@ -1,4 +1,5 @@
 "use client";
+import { HoundMark } from "@/components/hound-mark";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -474,7 +475,7 @@ export function Workspace({
   if (!loaded)
     return (
       <div className="loading">
-        <div className="hound-mark">h.</div>
+        <HoundMark />
         <p>Opening Hound…</p>
       </div>
     );
@@ -496,7 +497,7 @@ export function Workspace({
             navigate("Overview");
           }}
         >
-          <span className="hound-mark">h.</span> hound
+          <HoundMark /> hound
           <span className="brand-period">.</span>
         </a>
         <div className="nav-label">WORKSPACE</div>

@@ -1,4 +1,5 @@
 "use client";
+import { HoundMark } from "@/components/hound-mark";
 
 import { useState } from "react";
 import {
@@ -40,7 +41,8 @@ export function Landing() {
       <header className="landing-nav">
         <div className="landing-nav-inner">
           <a className="landing-wordmark" href="/" aria-label="Hound home">
-            <span className="hound-mark">h.</span>hound.
+            <HoundMark />
+            hound.
           </a>
           <nav aria-label="Main navigation" className={menu ? "is-open" : ""}>
             <a href="#product" onClick={() => setMenu(false)}>
@@ -323,7 +325,7 @@ export function Landing() {
           </div>
         </section>
         <section className="landing-final landing-container">
-          <span className="hound-mark">h.</span>
+          <HoundMark />
           <h2>
             Your next chapter
             <br />

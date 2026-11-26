@@ -5,6 +5,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Hound — Your next chapter",
+  icons: {
+    icon: { url: "/hound.svg?v=2", type: "image/svg+xml" },
+    shortcut: "/hound.svg?v=2",
+  },
   description:
     "A focused workspace for your job search. Track applications, prepare for interviews, and know what comes next.",
 };

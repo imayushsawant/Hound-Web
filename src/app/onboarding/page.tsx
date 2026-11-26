@@ -1,3 +1,4 @@
+import { HoundMark } from "@/components/hound-mark";
 import { clerkClient, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { CountrySelect } from "@/components/application-fields";
@@ -35,7 +36,7 @@ export default async function Onboarding() {
   return (
     <main className="auth-shell">
       <section className="onboarding-card">
-        <span className="hound-mark">h.</span>
+        <HoundMark />
         <h1>Where are you based?</h1>
         <p>We’ll put cities in your country first when you add applications.</p>
         <form action={saveCountry}>

@@ -18,6 +18,15 @@
 * {
   box-sizing: border-box;
 }
+.hound-silhouette {
+  display: block;
+  width: 100%;
+  height: 100%;
+  flex: none;
+  background: currentColor;
+  mask: url("/hound.svg") center / contain no-repeat;
+  -webkit-mask: url("/hound.svg") center / contain no-repeat;
+}
 body {
   margin: 0;
 }
