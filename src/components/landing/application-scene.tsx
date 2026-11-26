@@ -1,0 +1,47 @@
+"use client";
+
+import { useState } from "react";
+import { BriefcaseBusiness, Check, FileText, Plus, RotateCcw } from "lucide-react";
+import { Stage } from "../stageshow/stage";
+import { Window } from "../stageshow/window";
+import { Row } from "../stageshow/parts/Row";
+import { Button } from "../stageshow/controls/Button";
+import { Badge } from "../stageshow/controls/Badge";
+import { Field } from "../stageshow/controls/Field";
+import { Collapse } from "../stageshow/motion/Collapse";
+import { Count } from "../stageshow/motion/Count";
+import { Popover } from "../stageshow/motion/Popover";
+import type { Act } from "../stageshow/act";
+import "./application-scene.css";
+
+type Scene = { form: boolean; company: string; role: string; added: boolean };
+const initial: Scene = { form:false, company:"", role:"", added:false };
+const poster: Scene = { form:false, company:"Vercel", role:"Design Engineer", added:true };
+
+// Adapted from Stageshow dark-hero: stable window, dependent row motion,
+// one new record and a visible payoff. Once-only keeps the result intact.
+async function script(a: Act<Scene>) {
+  await a.wait(700);
+  await a.click("add-application");
+  a.mark("form");
+  await a.set({form:true});
+  await a.wait(550);
+  await a.click("company-field");
+  await a.type("company","Vercel",{interval:90});
+  await a.wait(200);
+  await a.click("role-field");
+  await a.type("role","Design Engineer",{interval:70});
+  await a.wait(450);
+  await a.click("save-application");
+  await a.set({form:false});
+  await a.wait(350);
+  a.mark("added");
+  await a.set({added:true});
+  await a.move("rest");
+  await a.wait(2200);
+}
+
+export function ApplicationScene() {
+  const [run,setRun]=useState(0);
+  return <div className="application-story"><div aria-hidden="true"><Stage<Scene> key={run} width={660} height={440} compact={{below:600,width:358,height:400}} theme="dark" fidelity="realistic" palette="mono" initial={initial} poster={poster} script={script} play="once" cursor={{at:{wide:{x:584,y:376},compact:{x:288,y:335}},style:"arrow",ripple:true}} className="hound-scene" tokens={{"--ss-accent":"#bdd8b6","--ss-accent-text":"#152317","--ss-font":"'DM Sans', sans-serif","--ss-surface":"#191c1c","--ss-canvas":"#141717","--ss-chrome":"#202424","--ss-line":"#363c39","--ss-text-strong":"#eff3ee","--ss-text":"#a4aea5","--ss-text-faint":"#7e8980"}}>{(s,_rect,layout)=><Window title="Applications" className="story-window" lights="grey"><div className="story-body"><div className="story-header"><div><span className="story-overline">YOUR PIPELINE</span><div className="story-title">Good things in progress.</div></div><Button data-target="add-application" icon={<Plus size={14}/>} size="large">Add application</Button></div><div className="story-total"><BriefcaseBusiness size={16}/><span><Count value={s.added?4:3}/> applications</span><span className="story-total-note">One clear picture.</span></div><div className="story-list"><Collapse open={s.added} reveal="drop"><Row title="Vercel" subtitle="Design Engineer" pad={12} meta={<Badge tone="success" icon={<Check size={11}/>}>Applied</Badge>} className="story-new-row"/></Collapse><Row title="Linear" subtitle="Product Designer" pad={12} meta={<Badge tone="neutral">Interview</Badge>}/><Row title="Notion" subtitle="Product Designer" pad={12} meta={<Badge tone="neutral">Screening</Badge>}/><Row title="Stripe" subtitle="Frontend Engineer" pad={12} meta={<Badge tone="neutral">Applied</Badge>}/></div><div className="story-footer"><FileText size={13}/><span>Every role. Every detail. Right here.</span></div><span data-target="rest" className="story-rest"/></div><Popover show={s.form} origin="top right" className="story-form"><div className="story-form-title">A new possibility</div><Field label="Company" value={s.company} placeholder="Company name" focused={s.form&&!s.company} box={{"data-target":"company-field"}}/><Field label="Role" value={s.role} placeholder="Your next role" focused={!!s.company} box={{"data-target":"role-field"}}/><div className="story-form-footer"><span>Applied</span><Button data-target="save-application" variant="primary" size="large" icon={<Plus size={13}/>}>Add application</Button></div></Popover></Window>}</Stage></div><div className="story-controls"><span>From possibility to pipeline.</span><button type="button" onClick={()=>setRun(v=>v+1)} aria-label="Replay application walkthrough"><RotateCcw size={13}/>Replay</button></div></div>;
+}
