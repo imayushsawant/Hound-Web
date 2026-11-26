@@ -60,8 +60,8 @@ export function ApplicationScene() {
         <Stage<Scene>
           key={run}
           width={660}
-          height={440}
-          compact={{ below: 600, width: 358, height: 400 }}
+          height={480}
+          compact={{ below: 600, width: 358, height: 420 }}
           theme="dark"
           fidelity="realistic"
           palette="mono"
@@ -107,7 +107,7 @@ export function ApplicationScene() {
                 <div className="story-total">
                   <BriefcaseBusiness size={16} />
                   <span>
-                    <Count value={s.added ? 4 : 3} /> applications
+                    <Count value={(layout === "compact" ? 2 : 3) + (s.added ? 1 : 0)} /> applications
                   </span>
                   <span className="story-total-note">One clear picture.</span>
                 </div>
@@ -137,7 +137,7 @@ export function ApplicationScene() {
                     pad={12}
                     meta={<Badge tone="neutral">Screening</Badge>}
                   />
-                  <Row
+                {layout !== "compact" && <Row
                     title="Stripe"
                     subtitle="Frontend Engineer"
                     pad={12}
@@ -158,7 +158,7 @@ export function ApplicationScene() {
                   placeholder="Company name"
                   focused={s.form && !s.company}
                   box={{ "data-target": "company-field" }}
-                />
+                />}
                 <Field
                   label="Role"
                   value={s.role}

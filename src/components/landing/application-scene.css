@@ -16,7 +16,7 @@
     0 18px 70px #0005;
 }
 .hound-scene .story-body {
-  min-height: 430px;
+  min-height: 470px;
   padding: 24px 76px 0 25px;
   background: var(--ss-surface);
 }
@@ -79,7 +79,7 @@
 }
 .hound-scene .story-form {
   position: absolute;
-  top: 64px;
+  top: 52px;
   right: 160px;
   width: 305px;
   --ss-popover-bg: #272d29;

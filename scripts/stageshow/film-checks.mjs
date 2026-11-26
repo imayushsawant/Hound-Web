@@ -1027,6 +1027,10 @@ function detectKitOverride() {
     const guarded = /\.ss-(row|tapback|bubble|facepile|avatar|stamp|receipt|toast|check|kb|keyboard|phone__(status|home|island|screen))/
     const subject = (sel) => sel.split(',')[0].trim().replace(/^&\s*/, '').split(/\s+(?![^(]*\))|>|\+|~/).filter(Boolean).pop() || ''
     const walk = (list) => { for (const r of list) {
+      // Next.js combines vendor and authored CSS into one stylesheet. The
+      // kit's documented layer identifies its own rules even without /kit/
+      // in the stylesheet URL; authored unlayered overrides are still checked.
+      if (r.constructor?.name === 'CSSLayerBlockRule' && r.name === 'stageshow') continue
       if (r.selectorText && r.style) {
         const subj = subject(r.selectorText).replace(/::?[a-z-]+(\([^)]*\))?/g, '')
         const css = r.style.cssText
