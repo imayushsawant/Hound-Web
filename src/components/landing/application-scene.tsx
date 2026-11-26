@@ -114,11 +114,11 @@ export function ApplicationScene() {
                 </div>
                 <div className="story-total">
                   <BriefcaseBusiness size={16} />
-                  <span>
+                  <span className="story-counter">
                     <Count
                       value={(layout === "compact" ? 2 : 3) + (s.added ? 1 : 0)}
-                    />{" "}
-                    applications
+                    />
+                    <span>applications</span>
                   </span>
                   <span className="story-total-note">One clear picture.</span>
                 </div>
@@ -169,6 +169,7 @@ export function ApplicationScene() {
                 <div className="story-form-title">A new possibility</div>
                 <Field
                   label="Company"
+                  data-typing={s.form && !s.role}
                   value={s.company}
                   placeholder="Company name"
                   focused={s.form && !s.company}
@@ -176,6 +177,7 @@ export function ApplicationScene() {
                 />
                 <Field
                   label="Role"
+                  data-typing={s.form}
                   value={s.role}
                   placeholder="Your next role"
                   focused={!!s.company}

@@ -131,10 +131,15 @@
   display: none;
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-form {
-  top: 40px;
+  top: 0;
   right: 20px;
   width: 286px;
   padding: 20px;
+}
+.hound-scene .story-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .story-controls {
   display: flex;
