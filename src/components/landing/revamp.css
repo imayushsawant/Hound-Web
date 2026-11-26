@@ -339,6 +339,15 @@
   --muted: #a3afa0;
   background: #171c18;
 }
+.landing .preview-workspace .company-logo {
+  background: #d6e2cb;
+  color: #496239;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.landing .preview-workspace .upcoming-info .company-logo {
+  background: transparent;
+}
 .landing .preview-workspace .sidebar {
   background: #1c241d;
   border-color: #354133;

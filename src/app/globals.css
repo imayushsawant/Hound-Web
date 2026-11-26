@@ -929,8 +929,8 @@ tbody tr:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #6558d9;
-  color: white;
+  background: #edf0e8;
+  color: #66775b;
   border-radius: 7px;
   width: 33px;
   height: 33px;

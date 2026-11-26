@@ -52,6 +52,8 @@ import {
   SourceSelect,
 } from "./application-fields";
 import { allowDevelopmentFixtures, removeFixtures } from "@/lib/fixtures";
+import { BrandMark } from "./stageshow/parts/BrandMark";
+import { brandMarks, type BrandName } from "./stageshow/brands";
 
 type Page =
   | "Overview"
@@ -67,27 +69,15 @@ const navigation = [
   { name: "Companies", icon: Building2 },
   { name: "Job boards", icon: Globe2 },
 ] as const;
-const colors: Record<string, string> = {
-  Linear: "#6558d9",
-  Vercel: "#171717",
-  Notion: "#222",
-  Figma: "#e67353",
-  Stripe: "#635bff",
-  Raycast: "#e74b42",
-  Framer: "#1478f2",
-  Spotify: "#16894f",
-};
 function Logo({ name }: { name: string }) {
+  const brand = name.trim().toLowerCase() as BrandName;
   return (
-    <span
-      className="company-logo"
-      style={{ background: colors[name] || "#526b60" }}
-    >
-      {name === "Vercel"
-        ? "▲"
-        : name === "Linear"
-          ? "◒"
-          : name.slice(0, 1).toUpperCase()}
+    <span className="company-logo">
+      {brand in brandMarks ? (
+        <BrandMark brand={brand} tile={false} surface="light" size={21} />
+      ) : (
+        <BriefcaseBusiness size={18} aria-hidden="true" />
+      )}
     </span>
   );
 }
