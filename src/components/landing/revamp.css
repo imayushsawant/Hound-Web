@@ -118,6 +118,9 @@
   min-width: 0;
   margin-right: -22px;
 }
+.landing .hero-scene-placeholder {
+  aspect-ratio: 660/440;
+}
 .landing .landing-product-section {
   scroll-margin-top: 115px;
   padding-bottom: 40px;

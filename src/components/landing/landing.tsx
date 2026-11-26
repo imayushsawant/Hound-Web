@@ -15,7 +15,11 @@ import { Workspace } from "@/components/workspace";
 import { createShowcaseStore } from "@/lib/showcase";
 import { formatDate } from "@/lib/domain";
 import "./landing.css";
-import { ApplicationScene } from "./application-scene";
+import dynamic from "next/dynamic";
+const ApplicationScene = dynamic(
+  () => import("./application-scene").then((m) => m.ApplicationScene),
+  { ssr: false, loading: () => <div className="hero-scene-placeholder" /> },
+);
 import "./revamp.css";
 
 export function Landing() {

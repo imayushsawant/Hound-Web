@@ -52,8 +52,8 @@ import {
   SourceSelect,
 } from "./application-fields";
 import { allowDevelopmentFixtures, removeFixtures } from "@/lib/fixtures";
-import { BrandMark } from "./stageshow/parts/BrandMark";
-import { brandMarks, type BrandName } from "./stageshow/brands";
+import { BrandMark } from "./kit/parts/BrandMark";
+import { brandMarks, type BrandName } from "./kit/brands";
 
 type Page =
   | "Overview"
