@@ -112,14 +112,24 @@ export function Workspace({
   storageKey = "hound-web-v1",
   preferredCountry = "India",
   account,
+  preview = false,
+  initialPage = "Overview",
+  controlledStore,
+  onStoreChange,
 }: {
   storageKey?: string;
   preferredCountry?: string;
   account?: React.ReactNode;
+  preview?: boolean;
+  initialPage?: Page;
+  controlledStore?: Store;
+  onStoreChange?: React.Dispatch<React.SetStateAction<Store>>;
 }) {
-  const [store, setStore] = useState<Store>(emptyStore);
-  const [loaded, setLoaded] = useState(false);
-  const [page, setPage] = useState<Page>("Overview");
+  const [localStore, setLocalStore] = useState<Store>(emptyStore);
+  const store = controlledStore ?? localStore;
+  const setStore = onStoreChange ?? setLocalStore;
+  const [loaded, setLoaded] = useState(preview);
+  const [page, setPage] = useState<Page>(initialPage);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All stages");
   const [tab, setTab] = useState("All applications");
@@ -133,6 +143,7 @@ export function Workspace({
   const [tablePage, setTablePage] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    if (preview) return;
     try {
       const raw = localStorage.getItem(storageKey);
       const parsed = raw ? JSON.parse(raw) : null;
@@ -153,6 +164,7 @@ export function Workspace({
     setLoaded(true);
   }, []);
   useEffect(() => {
+    if (preview) return;
     if (loaded)
       try {
         localStorage.setItem(storageKey, JSON.stringify(store));
@@ -474,7 +486,7 @@ export function Workspace({
       </div>
     );
   return (
-    <div className="app-layout">
+    <div className={clsx("app-layout", preview && "preview-workspace")}>
       {mobile && (
         <button
           className="sidebar-scrim"
@@ -514,13 +526,15 @@ export function Workspace({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <button
-            className={clsx("nav-item", page === "Settings" && "selected")}
-            onClick={() => navigate("Settings")}
-          >
-            <Settings2 size={18} />
-            Settings
-          </button>
+          {!preview && (
+            <button
+              className={clsx("nav-item", page === "Settings" && "selected")}
+              onClick={() => navigate("Settings")}
+            >
+              <Settings2 size={18} />
+              Settings
+            </button>
+          )}
           {account || (
             <div className="profile">
               <span className="profile-avatar">
@@ -1099,6 +1113,7 @@ export function Workspace({
       {current && (
         <Detail
           application={current}
+          preview={preview}
           country={store.settings.country}
           followUpDays={store.settings.followUpDays}
           onClose={() => setSelected(null)}
@@ -1383,6 +1398,7 @@ function Dialog({
 
 function Detail({
   application: a,
+  preview = false,
   country,
   followUpDays,
   onClose,
@@ -1391,6 +1407,7 @@ function Detail({
   notify,
 }: {
   application: Application;
+  preview?: boolean;
   country: string;
   followUpDays: number;
   onClose: () => void;
@@ -1403,6 +1420,10 @@ function Detail({
   const [addRound, setAddRound] = useState(false);
   const onUpload = async (file?: File) => {
     if (!file) return;
+    if (preview) {
+      notify("Resume uploads are available in your personal workspace.");
+      return;
+    }
     if (!/\.(pdf|doc|docx)$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
       notify("Choose a PDF, DOC, or DOCX file under 10 MB.");
       return;
