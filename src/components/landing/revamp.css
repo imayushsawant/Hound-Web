@@ -1,11 +1,11 @@
 /* Stageshow composition: one foreground gesture, then the full working product. */
 .landing {
-  background: #101311;
-  --border: #303a31;
-  --surface: #1b211d;
-  --muted: #9ba79d;
+  background: #101113;
+  --border: #323438;
+  --surface: #1c1d20;
+  --muted: #989eaa;
   font-family: "DM Sans", sans-serif;
-  color: #e9eee8;
+  color: #e7eaef;
 }
 .landing .landing-container,
 .landing .landing-nav-inner {
@@ -13,8 +13,8 @@
   width: calc(100% - 96px);
 }
 .landing .landing-nav {
-  background: #101311eb;
-  border-bottom-color: #d8e6cf10;
+  background: #101113eb;
+  border-bottom-color: #d4d8e110;
   height: 78px;
 }
 .landing .landing-wordmark {
@@ -24,11 +24,11 @@
   font-size: 25px;
 }
 .landing .landing-wordmark .hound-mark {
-  background: #c1d6b9;
-  color: #152519;
+  background: #c7d5ff;
+  color: #172544;
 }
 .landing .landing-nav nav {
-  color: #abb6aa;
+  color: #a8adb8;
   font-size: 14px;
   gap: 31px;
 }
@@ -41,16 +41,16 @@
   min-height: 45px;
 }
 .landing .landing-button.light {
-  background: #d6e6cc;
-  color: #1e3021;
-  border-color: #d6e6cc;
+  background: #dce6ff;
+  color: #172544;
+  border-color: #dce6ff;
   box-shadow: none;
 }
 .landing .landing-button.light:hover {
-  background: #e5f0df;
+  background: #edf2ff;
 }
 .landing .landing-button.compact {
-  background: #d6e6cc;
+  background: #dce6ff;
   font-size: 13px;
   min-height: 35px;
 }
@@ -70,15 +70,15 @@
 }
 .landing .hero-kicker {
   font-family: inherit;
-  color: #889b8c;
+  color: #878e9c;
   margin-bottom: 24px;
   font-size: 12px;
 }
 .landing .hero-kicker span:first-child {
-  color: #baceb4;
+  color: #bbbfc7;
 }
 .landing .hero-kicker span + span {
-  border-color: #43513f;
+  border-color: #41464f;
 }
 .landing .landing-hero h1 {
   font-family: "Manrope", sans-serif;
@@ -89,13 +89,13 @@
   max-width: 560px;
 }
 .landing .landing-hero h1 span {
-  color: #9dae96;
+  color: #a7b8df;
 }
 .landing .hero-copy > p {
   max-width: 410px;
   font-size: 17px;
   line-height: 1.75;
-  color: #a4b0a4;
+  color: #a2a7b3;
   margin-top: 26px;
 }
 .landing .hero-actions {
@@ -103,14 +103,14 @@
   margin-top: 27px;
 }
 .landing .landing-text-link {
-  color: #b0c0ac;
+  color: #afb4bd;
   font-family: inherit;
 }
 .landing .hero-promise {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #7e937d;
+  color: #7c8494;
   font-size: 12px;
   margin-top: 24px;
 }
@@ -136,103 +136,103 @@
   font-size: clamp(31px, 3.8vw, 46px);
   line-height: 1.18;
   letter-spacing: -1.6px;
-  color: #e0e9dd;
+  color: #dee1e8;
 }
 .landing .section-intro h2 span {
-  color: #8d9d87;
+  color: #9aaacc;
 }
 .landing .section-intro > p {
-  color: #9caa99;
+  color: #989eab;
   max-width: 370px;
   font-size: 16px;
   line-height: 1.8;
 }
 .landing .landing-product {
-  border-color: #414d40;
+  border-color: #3f444e;
   border-radius: 10px;
-  background: #171d18;
-  box-shadow: 0 20px 70px #030a0426;
+  background: #18191c;
+  box-shadow: 0 20px 70px #06060726;
 }
 .landing .product-chrome {
-  background: #202820;
-  border-color: #384536;
-  color: #91a08b;
+  background: #222326;
+  border-color: #373b44;
+  color: #8b92a0;
   padding: 14px 20px;
   border-radius: 10px 10px 0 0;
 }
 .landing .product-chrome > div {
-  color: #becbb7;
+  color: #bbbfc7;
   font-size: 12px;
 }
 .landing .product-indicator {
-  background: #c3d7b6;
+  background: #c1c5cc;
 }
 .landing .product-footnote {
-  color: #748870;
+  color: #707888;
   position: static;
   padding: 16px 2px 0;
   margin: 0 0 -40px;
   width: 100%;
 }
 .landing .product-footnote > a {
-  color: #a7b7a0;
+  color: #a3a9b4;
 }
 .landing .landing-principles {
   padding-top: 110px;
   padding-bottom: 75px;
-  border-color: #2b372b;
+  border-color: #2e3034;
 }
 .landing .landing-principles .section-intro {
   display: none;
 }
 .landing .principle-grid article,
 .landing .principle-grid article + article {
-  border-color: #2f3c2e;
+  border-color: #323438;
   padding-top: 5px;
 }
 .landing .principle-grid svg {
-  color: #a1b597;
+  color: #9da3af;
   margin-bottom: 22px;
 }
 .landing .principle-grid h3 {
   font-family: "Manrope", sans-serif;
   font-size: 17px;
   font-weight: 550;
-  color: #d8e2d2;
+  color: #d3d8e1;
 }
 .landing .principle-grid p {
   font-size: 14px;
-  color: #96a390;
+  color: #8f96a4;
 }
 .landing .landing-applications,
 .landing .landing-interviews {
   padding-top: 90px;
   padding-bottom: 85px;
-  border-color: #2b372b;
+  border-color: #2e3034;
 }
 .landing .feature-eyebrow {
   font-size: 13px;
-  color: #a4bf97;
+  color: #a3a8b3;
   letter-spacing: 0.2px;
   margin-bottom: 23px;
 }
 .landing .application-benefits {
-  color: #9aab94;
+  color: #969ca9;
   font-size: 13px;
   gap: 30px;
 }
 .landing .application-benefits svg {
-  color: #bcd1b1;
+  color: #bbbfc7;
 }
 .landing .applications-preview {
-  background: #161d18;
-  border-color: #3a4839;
+  background: #18191b;
+  border-color: #3a3e47;
   border-radius: 10px;
   overflow: hidden;
 }
 .landing .interview-composition {
-  border-color: #384835;
-  background: #161e17;
+  border-color: #383c45;
+  background: #18191c;
   grid-template-columns: 1fr 1fr;
 }
 .landing .interview-copy {
@@ -240,56 +240,56 @@
 }
 .landing .interview-copy h3 {
   font-family: "Manrope", sans-serif;
-  color: #d8e6d2;
+  color: #d6dae2;
   font-size: 27px;
   font-weight: 500;
 }
 .landing .interview-copy p {
   font-size: 15px;
-  color: #9aab94;
+  color: #969ca9;
 }
 .landing .subtle-label {
-  color: #81957a;
+  color: #7c8493;
   font-size: 10px;
 }
 .landing .interview-surface {
-  background: #232d23;
-  border-color: #4c5d46;
-  box-shadow: -20px 0 50px #07120740;
+  background: #25272b;
+  border-color: #494f5a;
+  box-shadow: -20px 0 50px #0c0c0d40;
   margin-top: 38px;
   margin-left: 0;
 }
 .landing .interview-surface-head {
-  border-color: #3c4a36;
-  color: #8e9f86;
+  border-color: #3a3e46;
+  color: #888f9d;
 }
 .landing .interview-surface-head > span:first-child {
-  color: #bbcbb3;
+  color: #b9bdc5;
 }
 .landing .interview-heading h3 {
   font-family: "Manrope", sans-serif;
-  color: #e0eadb;
+  color: #dde1e8;
   font-size: 24px;
 }
 .landing .interview-heading p {
-  color: #a4b49c;
+  color: #9fa5b1;
 }
 .landing .interview-status {
-  color: #c0d7b0;
-  background: #35492e;
-  border-color: #4e6944;
+  color: #bec2c9;
+  background: #363a41;
+  border-color: #4e545f;
 }
 .landing .prep-document {
-  background: #e3e9da;
-  border-color: #d1dbc6;
-  color: #31432d;
-  box-shadow: 0 8px 24px #0c180e20;
+  background: #dce0e7;
+  border-color: #cccfd5;
+  color: #34373c;
+  box-shadow: 0 8px 24px #11121320;
 }
 .landing .prep-document > div:first-child {
-  color: #6d7c61;
+  color: #636b7a;
 }
 .landing .prep-document strong {
-  color: #33452d;
+  color: #35383d;
   font-size: 14px;
 }
 .landing .prep-document textarea {
@@ -300,51 +300,51 @@
   padding: 6px 0 0;
   margin: 0;
   background: transparent;
-  color: #596a4e;
+  color: #535965;
   font-size: 13px;
   line-height: 1.85;
   resize: vertical;
 }
 .landing .document-rule {
-  background: #c5d1bb;
+  background: #c0c4cc;
 }
 .landing .document-label {
-  color: #536746;
+  color: #4e545f;
 }
 .landing .prep-document p {
-  color: #65775a;
+  color: #5e6573;
 }
 .landing .interview-surface-footer {
-  color: #91a187;
+  color: #89909f;
 }
 .landing .landing-final h2 {
   font-family: "Manrope", sans-serif;
   font-weight: 500;
-  color: #e5ecdf;
+  color: #e1e4ea;
   line-height: 1.2;
 }
 .landing .landing-final .hound-mark {
-  background: #bfd2b5;
-  color: #20351d;
+  background: #c7d5ff;
+  color: #26282c;
 }
 .landing .landing-footer {
-  border-color: #2f3b2b;
-  color: #83957a;
+  border-color: #303236;
+  color: #7c8493;
 }
 .landing .landing-footer .landing-wordmark {
-  color: #bccbb3;
+  color: #b9bdc5;
 }
 /* A quieter live UI with readable rows and purposeful status color. */
 .landing .preview-workspace {
-  --border: #323a34;
-  --surface: #1c221e;
-  --text: #dfe8dc;
-  --muted: #a3afa0;
-  background: #171c18;
+  --border: #32353a;
+  --surface: #1d1e21;
+  --text: #dde0e7;
+  --muted: #9fa5b0;
+  background: #18191b;
 }
 .landing .preview-workspace .company-logo {
-  background: #d6e2cb;
-  color: #496239;
+  background: #cfd4de;
+  color: #464b55;
   border-radius: 6px;
   box-shadow: none;
 }
@@ -352,189 +352,189 @@
   background: transparent;
 }
 .landing .preview-workspace .sidebar {
-  background: #1c241d;
-  border-color: #354133;
+  background: #1e1f22;
+  border-color: #36393e;
 }
 .landing .preview-workspace .brand {
-  color: #d1dfc8;
+  color: #cfd2d8;
 }
 .landing .preview-workspace .brand .hound-mark {
-  background: #c0d1b5;
-  color: #20341c;
+  background: #bdc1c9;
+  color: #25272b;
 }
 .landing .preview-workspace .nav-label {
-  color: #7c9074;
+  color: #767e8f;
 }
 .landing .preview-workspace .nav-item {
-  color: #9faf98;
+  color: #9aa0ad;
   font-size: 13px !important;
 }
 .landing .preview-workspace .nav-item.selected {
-  background: #35442f;
-  color: #d2e3c8;
+  background: #36383d;
+  color: #d1d4da;
 }
 .landing .preview-workspace .nav-item:hover {
-  background: #2d3a29;
+  background: #2e3035;
 }
 .landing .preview-workspace .nav-count {
-  background: #3b4a35;
-  color: #b7c7ac;
+  background: #393d46;
+  color: #b3b7c0;
 }
 .landing .preview-workspace .topbar {
-  background: #1b221c;
-  border-color: #344030;
+  background: #1d1e20;
+  border-color: #34373c;
 }
 .landing .preview-workspace .breadcrumb strong {
-  color: #becbb7;
+  color: #bbbfc7;
 }
 .landing .preview-workspace .workspace-title {
   font-family: "Manrope", sans-serif;
   font-size: 24px;
-  color: #e0ead9;
+  color: #dce0e7;
 }
 .landing .preview-workspace .eyebrow {
-  color: #91a285;
+  color: #89909e;
   letter-spacing: 1.2px;
 }
 .landing .preview-workspace .page-heading p {
-  color: #91a28a;
+  color: #8b93a1;
   font-size: 12px !important;
 }
 .landing .preview-workspace .button {
-  background: #2d392a;
-  border-color: #47573f;
-  color: #bdcbb4;
+  background: #2e3035;
+  border-color: #444953;
+  color: #b9bdc6;
   font-size: 12px !important;
   border-radius: 5px;
 }
 .landing .preview-workspace .button.primary {
-  background: #c1d3b4;
-  border-color: #c1d3b4;
-  color: #263820;
+  background: #c7d5ff;
+  border-color: #c7d5ff;
+  color: #292b2f;
 }
 .landing .preview-workspace .button.primary:hover {
-  background: #d8e5ce;
+  background: #e3ebff;
 }
 .landing .preview-workspace .stats {
-  background: #242e23;
-  border-color: #3d4b35;
+  background: #26282b;
+  border-color: #3a3e46;
 }
 .landing .preview-workspace .stat + .stat {
-  border-color: #3d4b35;
+  border-color: #3a3e46;
 }
 .landing .preview-workspace .stat:hover {
-  background: #2c392a;
+  background: #2e3035;
 }
 .landing .preview-workspace .stat-top {
-  color: #b3c2a8;
+  color: #aeb3bc;
   font-size: 12px !important;
 }
 .landing .preview-workspace .stat > strong {
-  color: #dfebd5;
+  color: #dadee6;
   font-size: 30px;
 }
 .landing .preview-workspace .stat small {
-  color: #8d9e82;
+  color: #858c9b;
   font-size: 10px;
 }
 .landing .preview-workspace .table-title h2,
 .landing .preview-workspace .section-title h2 {
-  color: #c7d5bc;
+  color: #c3c7ce;
 }
 .landing .preview-workspace .table-tabs {
-  border-color: #354030;
+  border-color: #34373c;
 }
 .landing .preview-workspace .table-tabs button {
-  color: #95a68a;
+  color: #8e95a2;
   font-size: 12px !important;
 }
 .landing .preview-workspace .table-tabs button.chosen {
-  color: #d2e1c6;
-  border-color: #b9cbaa;
+  color: #cfd2d8;
+  border-color: #b4b8c1;
 }
 .landing .preview-workspace .search,
 .landing .preview-workspace .select-button {
-  background: #242e24;
-  border-color: #41513a;
+  background: #26282c;
+  border-color: #3f434c;
 }
 .landing .preview-workspace .search input {
-  color: #cfddc5;
+  color: #cccfd6;
   font-size: 12px !important;
 }
 .landing .preview-workspace .search input::placeholder {
-  color: #91a386;
+  color: #8a919f;
 }
 .landing .preview-workspace select {
-  background-color: #263024;
-  color: #b9caaa;
-  border-color: #45563e;
+  background-color: #27292d;
+  color: #b3b8c1;
+  border-color: #434851;
 }
 .landing .preview-workspace th {
-  background: #263023;
-  border-color: #3b4933;
-  color: #9eb18f;
+  background: #27292c;
+  border-color: #383c44;
+  color: #979daa;
   font-size: 11px;
 }
 .landing .preview-workspace td {
-  border-color: #313d2b;
+  border-color: #313337;
   padding-top: 16px;
   padding-bottom: 16px;
 }
 .landing .preview-workspace tbody tr:hover {
-  background: #283424;
+  background: #292b2f;
 }
 .landing .preview-workspace .row-link {
-  color: #d4e2c8;
+  color: #d1d4d9;
   font-size: 13px !important;
 }
 .landing .preview-workspace .company-cell > div > span {
   font-size: 11px;
-  color: #92a486;
+  color: #8a91a0;
 }
 .landing .preview-workspace .action-text,
 .landing .preview-workspace .date-cell {
   font-size: 12px !important;
-  color: #a3b497;
+  color: #9da3ae;
 }
 .landing .preview-workspace .count {
-  background: #35452e;
-  color: #b0c29f;
+  background: #36383d;
+  color: #a9aeb8;
 }
 .landing .preview-workspace .date-block {
-  background: #2e3b28;
-  border-color: #45573c;
+  background: #2e3035;
+  border-color: #424751;
 }
 .landing .preview-workspace .date-block strong {
-  color: #c5d8b7;
+  color: #c2c6cd;
 }
 .landing .preview-workspace .date-block span {
-  color: #98af85;
+  color: #9097a4;
 }
 .landing .preview-workspace .upcoming-row:hover,
 .landing .preview-workspace .followup-row:hover {
-  background: #263423;
+  background: #292b2e;
 }
 .landing .preview-workspace .upcoming-info > strong,
 .landing .preview-workspace .followup-row strong {
-  color: #c7d8bb;
+  color: #c4c8cf;
   font-size: 12px !important;
 }
 .landing .preview-workspace .upcoming-info > span,
 .landing .preview-workspace .followup-row small {
-  color: #96aa89;
+  color: #8f96a4;
   font-size: 10px;
 }
 .landing .preview-workspace .round-label {
-  background: #304127;
-  color: #b0c59e;
-  border-color: #435b36;
+  background: #313337;
+  color: #aaafb9;
+  border-color: #414650;
 }
 .landing .preview-workspace .table-footer {
-  color: #8fa27f;
+  color: #858d9c;
   font-size: 11px;
 }
 .landing .preview-workspace .text-button {
-  color: #adbf9d;
+  color: #a6abb6;
   font-size: 11px;
 }
 .landing .preview-workspace .badge {
@@ -542,17 +542,17 @@
   padding: 5px 7px;
 }
 .landing .preview-workspace .dialog {
-  color: #263224;
+  color: #282a2e;
 }
 .landing .preview-workspace .dialog .workspace-title {
-  color: #263224;
+  color: #282a2e;
 }
 .landing .preview-workspace .dialog .text-button {
-  color: #536c43;
+  color: #4f5560;
 }
 .landing .preview-workspace .dialog select {
   background: white;
-  color: #33442d;
+  color: #35373c;
 }
 @media (max-width: 1050px) {
   .landing .landing-hero {
@@ -595,8 +595,8 @@
   }
   .landing .landing-nav nav {
     top: 66px;
-    background: #1c271b;
-    border-color: #405039;
+    background: #1f2023;
+    border-color: #3e424b;
   }
   .landing .landing-hero {
     padding-top: 27px;
@@ -674,13 +674,13 @@
     gap: 14px;
   }
   .landing .preview-workspace .stat:nth-child(n + 3) {
-    border-color: #3d4b35;
+    border-color: #3a3e46;
   }
   .landing .preview-workspace .stat-top {
     font-size: 12px !important;
   }
   .landing .preview-workspace .stat small {
-    color: #9aad8d;
+    color: #939aa7;
   }
   .landing .landing-final {
     padding-top: 75px;

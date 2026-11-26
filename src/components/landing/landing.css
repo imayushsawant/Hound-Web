@@ -3,7 +3,7 @@
   --surface: #161618;
   --text: #eeeef0;
   --muted: #929298;
-  --green: #b8c7b8;
+  --green: #b9bdc6;
   background: #09090b;
   color: #ededf0;
   font-family: Arial, Helvetica, sans-serif;
@@ -202,7 +202,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #a6b9a3;
+  background: #a6abb6;
 }
 .landing .dashboard-preview {
   height: 660px;
@@ -294,7 +294,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #a1aaa2;
+  color: #9da3ae;
   margin-bottom: 24px;
 }
 .landing .applications-preview {
@@ -317,7 +317,7 @@
   gap: 8px;
 }
 .landing .application-benefits svg {
-  color: #a9baaa;
+  color: #aaafb9;
 }
 .landing .landing-interviews {
   padding-top: 104px;
@@ -523,7 +523,7 @@
   font-size: 23px;
 }
 .landing .preview-workspace .brand-period {
-  color: #b0beb0;
+  color: #b0b5be;
 }
 .landing .preview-workspace .nav-label {
   margin-top: 28px;
@@ -718,12 +718,12 @@
   color: #7b7b87;
 }
 .landing .preview-workspace .table-tabs button.chosen {
-  color: #b8c6b8;
-  border-color: #a2b29e;
+  color: #b9bdc5;
+  border-color: #9fa5b1;
 }
 .landing .preview-workspace .table-tabs button > span {
-  background: #303a31;
-  color: #aebea6;
+  background: #323438;
+  color: #aaafba;
 }
 .landing .preview-workspace .table-tools {
   padding: 13px 18px;
@@ -797,9 +797,9 @@
   color: #93b0d5;
 }
 .landing .preview-workspace .badge.offer {
-  background: #263328;
-  border-color: #3c4b35;
-  color: #a4ba8f;
+  background: #2a2c2f;
+  border-color: #3a3e46;
+  color: #9ba1ae;
 }
 .landing .preview-workspace .badge.screening {
   background: #352f21;
@@ -810,7 +810,7 @@
   color: #747480;
 }
 .landing .preview-workspace .text-button {
-  color: #8f9b89;
+  color: #878e9d;
   font-size: 10px;
 }
 .landing .preview-workspace .page-footer {
@@ -896,34 +896,34 @@
 /* Dialogs stay at viewport level, with enough contrast for real interaction. */
 .landing .preview-workspace .modal-backdrop {
   z-index: 100;
-  color: #242724;
-  --text: #242724;
-  --border: #e9ebe7;
-  --muted: #7c807b;
+  color: #232528;
+  --text: #232528;
+  --border: #e5e8ed;
+  --muted: #71798a;
   --surface: #fff;
 }
 .landing .preview-workspace .dialog select {
   color: #333;
   background-color: white;
-  border-color: #e0e6da;
+  border-color: #dadee6;
 }
 .landing .preview-workspace .dialog .button {
   background: white;
-  color: #3f5e4c;
-  border-color: #d5dfd0;
+  color: #4169d8;
+  border-color: #d0d5df;
 }
 .landing .preview-workspace .dialog .button.primary {
-  background: #3f5e4c;
+  background: #4169d8;
   color: white;
-  border-color: #3f5e4c;
+  border-color: #4169d8;
 }
 .landing .preview-workspace .dialog .badge {
-  color: #63755a;
-  background: #eef3e9;
-  border-color: #dbe5d1;
+  color: #5d6472;
+  background: #ebedf1;
+  border-color: #d5d9e1;
 }
 .landing .preview-workspace .dialog .section-title h2 {
-  color: #34482b;
+  color: #36383d;
 }
 .landing .preview-workspace .toast {
   left: 50%;
@@ -931,8 +931,8 @@
 }
 .landing .preview-workspace .company-options {
   color: #333;
-  --muted: #7c807b;
-  --border: #e9ebe7;
+  --muted: #71798a;
+  --border: #e5e8ed;
 }
 @media (max-width: 1100px) {
   .landing .landing-nav nav {
