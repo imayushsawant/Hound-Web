@@ -9,7 +9,13 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:3000. New workspaces start empty. In development only, Settings → Load examples adds sample records for UI testing. Production has no sample-data control and strips known legacy sample records without deleting user-created applications.
+Open http://127.0.0.1:3000 for the public landing page, or http://127.0.0.1:3000/app for your workspace. New account workspaces start empty. In development only, Settings → Load examples adds sample records for UI testing. Production has no sample-data control and strips known legacy sample records without deleting user-created applications.
+
+## Public product tour
+
+The landing page embeds the actual `Workspace` component twice: a dashboard and an applications view. Both are controlled by one React store, so adding or editing a record updates both views. Their records live in memory and reset on refresh; they never read or write the local account store, Neon, or R2. Uploads are disabled in this tour. Public tour records are deliberately separate from the development-only fixtures available inside account Settings.
+
+The public page is available without Clerk keys. Authentication and country onboarding lead into `/app`, while configured production account routes require sign-in.
 
 ```sh
 npm run typecheck
