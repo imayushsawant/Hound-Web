@@ -4,6 +4,9 @@
   --nav-line: light-dark(#41321f26, #ffffff24);
   --nav-hover: light-dark(#694e1112, #ffffff0d);
   --nav-highlight: var(--landing-accent-ink);
+  --nav-bleed: 40px;
+  --nav-edge-gap: 16px;
+  --nav-motion: 500ms cubic-bezier(0.22, 1, 0.36, 1);
   height: 90px;
   padding-top: 16px;
   background: transparent;
@@ -20,10 +23,10 @@
   gap: 0;
   margin: 0;
   transform: translateX(-50%);
-  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width var(--nav-motion);
 }
 .landing .floating-nav[data-floating="true"] .landing-nav-inner {
-  width: calc(100% + 32px);
+  width: calc(100% + 2 * var(--nav-bleed));
 }
 .landing .floating-nav :is(.landing-wordmark, .landing-nav-actions) {
   position: relative;
@@ -49,10 +52,24 @@
   opacity: 1;
 }
 .landing .floating-nav .landing-wordmark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   margin: 0;
   padding: 1px 20px;
   font-size: 32px;
   color: var(--landing-text);
+  transition:
+    left var(--nav-motion),
+    top var(--nav-motion),
+    transform var(--nav-motion),
+    padding-left var(--nav-motion);
+}
+.landing .floating-nav[data-floating="true"] .landing-wordmark {
+  left: 0;
+  transform: translate(0, -50%);
+  padding-left: calc(var(--nav-bleed) + var(--nav-edge-gap));
 }
 .landing .floating-nav .landing-wordmark .hound-mark {
   width: 32px;
@@ -61,10 +78,12 @@
 }
 .landing .floating-nav .landing-nav-actions {
   gap: 2px;
+  margin-left: auto;
   padding: 4px 10px;
+  transition: padding-right var(--nav-motion);
 }
 .landing .floating-nav[data-floating="true"] .landing-nav-actions {
-  padding-right: 24px;
+  padding-right: calc(var(--nav-bleed) + var(--nav-edge-gap));
 }
 .landing .floating-nav .landing-nav-actions > :is(a, button) {
   display: inline-flex;
@@ -94,6 +113,7 @@
 }
 @media (max-width: 760px) {
   .landing .floating-nav {
+    --nav-edge-gap: 12px;
     height: 78px;
     padding-top: 12px;
   }
@@ -120,6 +140,18 @@
     padding-inline: 7px;
   }
 }
+@media (max-width: 620px) {
+  /* Keep the account group in its top-right row on narrow screens. */
+  .landing .floating-nav {
+    height: 126px;
+  }
+  .landing .floating-nav .landing-wordmark {
+    top: calc(50% + 48px);
+  }
+  .landing .floating-nav[data-floating="true"] .landing-wordmark {
+    top: 50%;
+  }
+}
 @media (max-width: 380px) {
   .landing .floating-nav .landing-nav-inner {
     width: calc(100% - 12px);
@@ -138,6 +170,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .landing .floating-nav .landing-nav-inner,
+  .landing .floating-nav :is(.landing-wordmark, .landing-nav-actions),
   .landing .floating-nav :is(.landing-wordmark, .landing-nav-actions)::before,
   .landing .floating-nav .landing-nav-actions > :is(a, button) {
     transition: none;
