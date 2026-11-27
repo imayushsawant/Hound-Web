@@ -67,7 +67,7 @@ async function script(a: Act<Scene>) {
   await a.wait(2200);
 }
 
-export function ApplicationScene() {
+export function ApplicationScene({ theme }: { theme: "dark" | "light" }) {
   const [run, setRun] = useState(0);
   return (
     <div className="application-story">
@@ -77,7 +77,7 @@ export function ApplicationScene() {
           width={660}
           height={480}
           compact={{ below: 600, width: 358, height: 340 }}
-          theme="dark"
+          theme={theme}
           fidelity="realistic"
           palette="mono"
           initial={initial}
@@ -90,16 +90,6 @@ export function ApplicationScene() {
             ripple: true,
           }}
           className="hound-scene"
-          tokens={{
-            "--ss-font": "'DM Sans', sans-serif",
-            "--ss-surface": "#0f1011",
-            "--ss-canvas": "#0f1011",
-            "--ss-chrome": "#141516",
-            "--ss-line": "#37393a",
-            "--ss-text-strong": "#f7f8f8",
-            "--ss-text": "#d0d6e0",
-            "--ss-text-faint": "#d0d6e0",
-          }}
         >
           {(s, _rect, layout) => (
             <Window

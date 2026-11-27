@@ -1,9 +1,9 @@
 /* Only the two edge capsules gain a glass surface on scroll. */
 .landing .floating-nav {
-  --nav-glass: #17191bc9;
-  --nav-line: #ffffff24;
-  --nav-hover: #ffffff0d;
-  --nav-highlight: var(--landing-accent);
+  --nav-glass: light-dark(#fffbf0d4, #17191bc9);
+  --nav-line: light-dark(#41321f26, #ffffff24);
+  --nav-hover: light-dark(#694e1112, #ffffff0d);
+  --nav-highlight: var(--landing-accent-ink);
   height: 90px;
   padding-top: 16px;
   background: transparent;
@@ -63,7 +63,10 @@
   gap: 2px;
   padding: 4px 10px;
 }
-.landing .floating-nav .landing-nav-actions > a {
+.landing .floating-nav[data-floating="true"] .landing-nav-actions {
+  padding-right: 24px;
+}
+.landing .floating-nav .landing-nav-actions > :is(a, button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -77,9 +80,13 @@
 .landing .floating-nav .landing-nav-signup {
   font-weight: 600;
 }
-.landing .floating-nav .landing-nav-actions > a:hover {
+.landing .floating-nav .landing-nav-actions > :is(a, button):hover {
   color: var(--nav-highlight);
   background: var(--nav-hover);
+}
+.landing .floating-nav .landing-theme-toggle {
+  width: 44px;
+  padding-inline: 0;
 }
 .landing .floating-nav :is(a, button):focus-visible {
   outline: 2px solid var(--nav-highlight);
@@ -113,10 +120,26 @@
     padding-inline: 7px;
   }
 }
+@media (max-width: 380px) {
+  .landing .floating-nav .landing-nav-inner {
+    width: calc(100% - 12px);
+  }
+  .landing .floating-nav .landing-wordmark {
+    padding-inline: 22px 9px;
+    font-size: 22px;
+  }
+  .landing .floating-nav .landing-nav-actions {
+    padding-inline: 5px 19px;
+    gap: 0;
+  }
+  .landing .floating-nav .landing-nav-actions > a {
+    padding-inline: 6px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .landing .floating-nav .landing-nav-inner,
   .landing .floating-nav :is(.landing-wordmark, .landing-nav-actions)::before,
-  .landing .floating-nav .landing-nav-actions > a {
+  .landing .floating-nav .landing-nav-actions > :is(a, button) {
     transition: none;
   }
 }

@@ -6,13 +6,22 @@
   overflow: hidden;
   background: transparent;
   --ss-accent: var(--landing-accent);
+  --ss-accent-2: var(--landing-accent);
   --ss-accent-soft: color-mix(in srgb, var(--landing-accent) 16%, transparent);
   --ss-accent-text: var(--landing-accent-ink, var(--landing-accent));
   --ss-success-soft: var(--ss-accent-soft);
   --ss-success-text: var(--ss-accent-text);
+  --ss-font: "Switzer", "DM Sans", sans-serif;
+  --ss-surface: var(--landing-panel);
+  --ss-canvas: var(--landing-panel);
+  --ss-chrome: var(--landing-raised);
+  --ss-line: var(--landing-edge);
+  --ss-text-strong: var(--landing-text);
+  --ss-text: var(--landing-secondary);
+  --ss-text-faint: var(--landing-quiet);
 }
 .hound-scene .ss-button[data-variant="primary"] {
-  color: #08090a;
+  color: var(--landing-on-accent);
 }
 .hound-scene .story-window {
   position: absolute;
@@ -38,43 +47,43 @@
 .hound-scene .story-overline {
   font-size: 9px;
   letter-spacing: 1.4px;
-  color: #d0d6e0;
+  color: var(--landing-secondary);
 }
 .hound-scene .story-title {
   font-size: 20px;
   letter-spacing: -0.6px;
   margin-top: 9px;
   font-weight: 500;
-  color: #f7f8f8;
+  color: var(--landing-text);
 }
 .hound-scene .story-total {
   display: flex;
   gap: 8px;
   align-items: center;
   font-size: 12px;
-  color: #d0d6e0;
+  color: var(--landing-secondary);
   padding-bottom: 17px;
-  border-bottom: 1px solid #23252a;
+  border-bottom: 1px solid var(--landing-subtle);
 }
 .hound-scene .story-total-note {
   margin-left: auto;
-  color: #d0d6e0;
+  color: var(--landing-secondary);
   font-size: 11px;
 }
 .hound-scene .story-list {
   padding-top: 4px;
 }
 .hound-scene .ss-row {
-  border-bottom: 1px solid #23252a;
+  border-bottom: 1px solid var(--landing-subtle);
 }
 .hound-scene .story-new-row {
-  background: #141516;
+  background: var(--landing-raised);
 }
 .hound-scene .story-footer {
   display: flex;
   gap: 7px;
   align-items: center;
-  color: #d0d6e0;
+  color: var(--landing-secondary);
   font-size: 11px;
   padding: 20px 12px;
 }
@@ -90,16 +99,16 @@
   top: 52px;
   right: 160px;
   width: 305px;
-  --ss-popover-bg: #141516;
+  --ss-popover-bg: var(--landing-raised);
   --ss-popover-shadow: 0 20px 60px #0008;
   padding: 21px;
-  border: 1px solid #37393a;
+  border: 1px solid var(--landing-edge);
   border-radius: 10px;
 }
 .hound-scene .story-form-title {
   font-size: 17px;
   font-weight: 500;
-  color: #f7f8f8;
+  color: var(--landing-text);
   margin-bottom: 19px;
 }
 .hound-scene .ss-field + .ss-field {
@@ -112,7 +121,7 @@
   gap: 12px;
   margin-top: 22px;
   font-size: 11px;
-  color: #d0d6e0;
+  color: var(--landing-secondary);
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-window {
   left: 16px;
@@ -154,7 +163,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 28px;
-  color: #d0d6e0;
+  color: var(--landing-secondary);
   font-size: 11px;
 }
 .story-controls > button {
