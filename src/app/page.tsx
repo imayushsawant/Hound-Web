@@ -1,9 +1,19 @@
 import { Landing } from "@/components/landing/landing";
-import { Inter, Sora } from "next/font/google";
-
-const sora = Sora({ subsets: ["latin"], variable: "--landing-heading-font" });
-const inter = Inter({ subsets: ["latin"], variable: "--landing-body-font" });
 
 export default function Home() {
-  return <Landing fontClassName={`${sora.variable} ${inter.variable}`} />;
+  return (
+    <>
+      <link
+        rel="stylesheet"
+        href="https://api.fontshare.com/v2/css?f[]=switzer@1&display=swap"
+        precedence="default"
+      />
+      <link
+        rel="stylesheet"
+        href="https://api.fontshare.com/v2/css?f[]=gambetta@1&display=swap"
+        precedence="default"
+      />
+      <Landing />
+    </>
+  );
 }

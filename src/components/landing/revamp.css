@@ -4,12 +4,14 @@
   --landing-panel: #0f1011;
   --landing-text: #f7f8f8;
   --landing-secondary: #d0d6e0;
-  --landing-accent: #7170ff;
+  --landing-accent: #ffce62;
+  --landing-accent-hover: #ffdd91;
   background: var(--landing-bg);
   --border: #23252a;
   --surface: #0f1011;
   --muted: #d0d6e0;
-  font-family: var(--landing-body-font, "DM Sans"), sans-serif;
+  --landing-heading-font: "Gambetta", Georgia, serif;
+  font-family: "Switzer", "DM Sans", sans-serif;
   color: #f7f8f8;
 }
 .landing .landing-container,
@@ -29,7 +31,7 @@
   font-size: 25px;
 }
 .landing .landing-wordmark .hound-mark {
-  background: #c7d5ff;
+  background: var(--landing-accent);
   color: #141516;
 }
 .landing .landing-nav nav {
@@ -46,16 +48,19 @@
   min-height: 45px;
 }
 .landing .landing-button.light {
-  background: #e5e5e6;
-  color: #08090a;
-  border-color: #e5e5e6;
+  background: var(--landing-accent);
+  color: var(--landing-bg);
+  border-color: var(--landing-accent);
   box-shadow: none;
 }
 .landing .landing-button.light:hover {
-  background: #ffffff;
+  background: var(--landing-accent-hover);
+  border-color: var(--landing-accent-hover);
+}
+.landing .landing-button:focus-visible {
+  outline-color: var(--landing-accent);
 }
 .landing .landing-button.compact {
-  background: #e5e5e6;
   font-size: 13px;
   min-height: 35px;
 }
@@ -86,7 +91,7 @@
   border-color: #37393a;
 }
 .landing .landing-hero h1 {
-  font-family: var(--landing-heading-font, "Manrope"), sans-serif;
+  font-family: var(--landing-heading-font);
   font-weight: 600;
   font-size: clamp(40px, 4.4vw, 62px);
   line-height: 1.12;
@@ -119,6 +124,9 @@
   font-size: 12px;
   margin-top: 24px;
 }
+.landing .hero-promise svg {
+  color: var(--landing-accent);
+}
 .landing .hero-story {
   min-width: 0;
   margin-right: -22px;
@@ -136,7 +144,7 @@
   align-items: flex-end;
 }
 .landing .section-intro h2 {
-  font-family: var(--landing-heading-font, "Manrope"), sans-serif;
+  font-family: var(--landing-heading-font);
   font-weight: 500;
   font-size: clamp(31px, 3.8vw, 46px);
   line-height: 1.18;
@@ -200,7 +208,7 @@
   margin-bottom: 22px;
 }
 .landing .principle-grid h3 {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--landing-heading-font);
   font-size: 17px;
   font-weight: 550;
   color: #f7f8f8;
@@ -244,7 +252,7 @@
   padding: 44px;
 }
 .landing .interview-copy h3 {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--landing-heading-font);
   color: #f7f8f8;
   font-size: 27px;
   font-weight: 500;
@@ -272,7 +280,7 @@
   color: #d0d6e0;
 }
 .landing .interview-heading h3 {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--landing-heading-font);
   color: #f7f8f8;
   font-size: 24px;
 }
@@ -323,13 +331,13 @@
   color: #d0d6e0;
 }
 .landing .landing-final h2 {
-  font-family: var(--landing-heading-font, "Manrope"), sans-serif;
+  font-family: var(--landing-heading-font);
   font-weight: 500;
   color: #f7f8f8;
   line-height: 1.2;
 }
 .landing .landing-final .hound-mark {
-  background: #c7d5ff;
+  background: var(--landing-accent);
   color: #141516;
 }
 .landing .landing-footer {
@@ -376,7 +384,7 @@
 }
 .landing .preview-workspace .nav-item.selected {
   background: #23252a;
-  color: #f7f8f8;
+  color: var(--landing-accent);
 }
 .landing .preview-workspace .nav-item:hover {
   background: #23252a;
@@ -415,10 +423,11 @@
 .landing .preview-workspace .button.primary {
   background: var(--landing-accent);
   border-color: var(--landing-accent);
-  color: #ffffff;
+  color: var(--landing-bg);
 }
 .landing .preview-workspace .button.primary:hover {
-  background: #828fff;
+  background: var(--landing-accent-hover);
+  border-color: var(--landing-accent-hover);
 }
 .landing .preview-workspace .stats {
   background: #141516;

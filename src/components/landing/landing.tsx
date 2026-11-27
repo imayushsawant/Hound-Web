@@ -23,7 +23,7 @@ const ApplicationScene = dynamic(
 import "./revamp.css";
 import "./landing-nav.css";
 
-export function Landing({ fontClassName }: { fontClassName: string }) {
+export function Landing() {
   const [store, setStore] = useState(createShowcaseStore);
   const nextRound = store.applications
     .flatMap((a) =>
@@ -33,7 +33,7 @@ export function Landing({ fontClassName }: { fontClassName: string }) {
     )
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   return (
-    <div className={`landing ${fontClassName}`}>
+    <div className="landing">
       <a className="landing-skip" href="#main-content">
         Skip to content
       </a>

@@ -99,11 +99,11 @@
 .landing .floating-nav .landing-login:hover,
 .landing .floating-nav .landing-menu:hover {
   background: #232326;
-  color: white;
+  color: var(--landing-accent);
 }
 .landing .floating-nav a:focus-visible,
 .landing .floating-nav button:focus-visible {
-  outline: 2px solid #7170ff;
+  outline: 2px solid var(--landing-accent);
   outline-offset: 4px;
 }
 @media (max-width: 760px) {
