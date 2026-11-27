@@ -9,7 +9,7 @@
   --border: #23252a;
   --surface: #0f1011;
   --muted: #d0d6e0;
-  font-family: "DM Sans", sans-serif;
+  font-family: var(--landing-body-font, "DM Sans"), sans-serif;
   color: #f7f8f8;
 }
 .landing .landing-container,
@@ -86,7 +86,7 @@
   border-color: #37393a;
 }
 .landing .landing-hero h1 {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--landing-heading-font, "Manrope"), sans-serif;
   font-weight: 600;
   font-size: clamp(40px, 4.4vw, 62px);
   line-height: 1.12;
@@ -136,7 +136,7 @@
   align-items: flex-end;
 }
 .landing .section-intro h2 {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--landing-heading-font, "Manrope"), sans-serif;
   font-weight: 500;
   font-size: clamp(31px, 3.8vw, 46px);
   line-height: 1.18;
@@ -323,7 +323,7 @@
   color: #d0d6e0;
 }
 .landing .landing-final h2 {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--landing-heading-font, "Manrope"), sans-serif;
   font-weight: 500;
   color: #f7f8f8;
   line-height: 1.2;
