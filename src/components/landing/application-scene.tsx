@@ -91,10 +91,6 @@ export function ApplicationScene() {
           }}
           className="hound-scene"
           tokens={{
-            "--ss-accent": "#7170ff",
-            "--ss-accent-text": "#ffffff",
-            "--ss-success-soft": "#23252a",
-            "--ss-success-text": "#b4b3ff",
             "--ss-font": "'DM Sans', sans-serif",
             "--ss-surface": "#0f1011",
             "--ss-canvas": "#0f1011",

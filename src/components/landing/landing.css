@@ -168,6 +168,28 @@
   font-size: 14px;
   color: #d0d6e0;
 }
+.landing .hero-actions .landing-text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 13px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+.landing .hero-actions .landing-text-link:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--landing-accent) 8%, transparent);
+  border-color: color-mix(in srgb, var(--landing-accent) 23%, transparent);
+  color: var(--landing-text);
+}
+.landing .hero-actions .landing-text-link:focus-visible {
+  outline-color: var(--landing-accent-ink, var(--landing-accent));
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .hero-actions .landing-text-link {
+    transition: none;
+  }
+}
 .landing .hero-caption {
   display: flex;
   gap: 20px;

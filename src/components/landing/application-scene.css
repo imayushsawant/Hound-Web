@@ -5,6 +5,14 @@
 .hound-scene .ss-stage {
   overflow: hidden;
   background: transparent;
+  --ss-accent: var(--landing-accent);
+  --ss-accent-soft: color-mix(in srgb, var(--landing-accent) 16%, transparent);
+  --ss-accent-text: var(--landing-accent-ink, var(--landing-accent));
+  --ss-success-soft: var(--ss-accent-soft);
+  --ss-success-text: var(--ss-accent-text);
+}
+.hound-scene .ss-button[data-variant="primary"] {
+  color: #08090a;
 }
 .hound-scene .story-window {
   position: absolute;
@@ -153,12 +161,15 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #d0d6e0;
+  color: var(--landing-accent-ink, var(--landing-accent));
   font-size: 11px;
   padding: 8px;
-  border: 1px solid #23252a;
-  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: 999px;
 }
 .story-controls > button:hover {
-  background: #141516;
+  background: color-mix(in srgb, var(--landing-accent) 12%, transparent);
+}
+.story-controls > button:focus-visible {
+  outline-color: var(--landing-accent-ink, var(--landing-accent));
 }
