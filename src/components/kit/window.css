@@ -13,8 +13,8 @@
     box-shadow: inset 0 0 0 1px var(--ss-line-faint);
   }
 
-  /* Traffic lights go gray too */
-  .ss-stage[data-palette="mono"] .ss-window__dot {
+  /* A window can explicitly keep its traffic-light colors in a mono stage. */
+  .ss-stage[data-palette="mono"] .ss-window:not([data-lights="color"]) .ss-window__dot {
     background: var(--ss-ink-5);
     box-shadow: none;
   }

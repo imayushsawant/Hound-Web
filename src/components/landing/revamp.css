@@ -1,18 +1,20 @@
 /* Stageshow composition: one foreground gesture, then the full working product. */
 .landing {
-  color-scheme: dark;
-  --landing-bg: light-dark(#faf7ef, #08090a);
-  --landing-panel: light-dark(#fffdf8, #0f1011);
-  --landing-raised: light-dark(#f1ede3, #141516);
-  --landing-subtle: light-dark(#e7e1d5, #23252a);
-  --landing-edge: light-dark(#d6cdbd, #37393a);
-  --landing-text: light-dark(#211e19, #f7f8f8);
-  --landing-secondary: light-dark(#514a41, #d0d6e0);
-  --landing-quiet: light-dark(#645b50, #8a8f98);
-  --landing-accent: #ffce62;
-  --landing-accent-hover: #ffdd91;
-  --landing-accent-ink: light-dark(#79500b, var(--landing-accent));
-  --landing-on-accent: #08090a;
+  color-scheme: light;
+  --landing-intro-offset: 40px;
+  --landing-bg: var(--workspace-bg);
+  --landing-panel: var(--workspace-surface);
+  --landing-raised: var(--workspace-table-header);
+  --landing-subtle: var(--workspace-logo-tile);
+  --landing-edge: var(--workspace-border);
+  --landing-text: var(--workspace-text);
+  --landing-secondary: var(--workspace-muted);
+  --landing-quiet: var(--workspace-muted);
+  --landing-accent: var(--workspace-accent);
+  --landing-accent-hover: var(--workspace-accent-hover);
+  --landing-accent-ink: var(--workspace-accent);
+  --landing-on-accent: #fff;
+  --landing-shadow: #2b354814;
   background: var(--landing-bg);
   --border: var(--landing-subtle);
   --surface: var(--landing-panel);
@@ -21,17 +23,14 @@
   font-family: "Switzer", "DM Sans", sans-serif;
   color: var(--landing-text);
 }
-.landing[data-theme="light"] {
-  color-scheme: light;
-}
 .landing .landing-container,
 .landing .landing-nav-inner {
   max-width: 1240px;
   width: calc(100% - 96px);
 }
 .landing .landing-nav {
-  background: #08090aeb;
-  border-bottom-color: #f7f8f810;
+  background: var(--landing-panel);
+  border-bottom-color: var(--landing-edge);
   height: 78px;
 }
 .landing .landing-wordmark {
@@ -42,7 +41,7 @@
 }
 .landing .landing-wordmark .hound-mark {
   background: var(--landing-accent);
-  color: #141516;
+  color: var(--landing-on-accent);
 }
 .landing .landing-nav nav {
   color: var(--landing-secondary);
@@ -74,31 +73,22 @@
   font-size: 13px;
   min-height: 35px;
 }
+.landing .landing-intro-line {
+  margin-top: var(--landing-intro-offset);
+}
 .landing .landing-hero {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
   gap: 15px;
-  padding-top: 72px;
+  padding-top: calc(72px - var(--landing-intro-offset));
   padding-bottom: 81px;
   align-items: center;
-  min-height: 600px;
+  min-height: calc(600px - var(--landing-intro-offset));
 }
 .landing .hero-copy {
   position: relative;
   z-index: 1;
   padding: 24px 0;
-}
-.landing .hero-kicker {
-  font-family: inherit;
-  color: var(--landing-secondary);
-  margin-bottom: 24px;
-  font-size: 12px;
-}
-.landing .hero-kicker span:first-child {
-  color: var(--landing-secondary);
-}
-.landing .hero-kicker span + span {
-  border-color: var(--landing-edge);
 }
 .landing .landing-hero h1 {
   font-family: var(--landing-heading-font);
@@ -122,20 +112,12 @@
   gap: 23px;
   margin-top: 27px;
 }
+.landing .hero-actions :is(.landing-button, .landing-text-link) {
+  border-radius: 999px;
+}
 .landing .landing-text-link {
   color: var(--landing-secondary);
   font-family: inherit;
-}
-.landing .hero-promise {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--landing-secondary);
-  font-size: 12px;
-  margin-top: 24px;
-}
-.landing .hero-promise svg {
-  color: var(--landing-accent-ink);
 }
 .landing .hero-story {
   min-width: 0;
@@ -174,7 +156,7 @@
   border-color: var(--landing-edge);
   border-radius: 10px;
   background: var(--landing-panel);
-  box-shadow: 0 20px 70px #08090a26;
+  box-shadow: 0 8px 24px var(--landing-shadow);
 }
 .landing .product-chrome {
   background: var(--landing-raised);
@@ -278,7 +260,7 @@
 .landing .interview-surface {
   background: var(--landing-raised);
   border-color: var(--landing-quiet);
-  box-shadow: -20px 0 50px #08090a40;
+  box-shadow: 0 8px 24px var(--landing-shadow);
   margin-top: 38px;
   margin-left: 0;
 }
@@ -303,10 +285,10 @@
   border-color: var(--landing-quiet);
 }
 .landing .prep-document {
-  background: #f7f8f8;
-  border-color: #f7f8f8;
-  color: #23252a;
-  box-shadow: 0 8px 24px #08090a20;
+  background: var(--landing-panel);
+  border-color: var(--landing-edge);
+  color: var(--landing-text);
+  box-shadow: 0 8px 24px var(--landing-shadow);
 }
 .landing .prep-document > div:first-child {
   color: #8a8f98;
@@ -348,7 +330,7 @@
 }
 .landing .landing-final .hound-mark {
   background: var(--landing-accent);
-  color: #141516;
+  color: var(--landing-on-accent);
 }
 .landing .landing-footer {
   border-color: var(--landing-subtle);
@@ -359,31 +341,33 @@
 }
 /* A quieter live UI with readable rows and purposeful status color. */
 .landing .preview-workspace {
-  --border: var(--landing-subtle);
+  --border: var(--landing-edge);
   --surface: var(--landing-panel);
   --text: var(--landing-text);
   --muted: var(--landing-secondary);
-  background: var(--landing-panel);
+  background: var(--landing-bg);
 }
 .landing .preview-workspace .company-logo {
-  background: var(--landing-text);
-  color: var(--landing-edge);
+  background: var(--workspace-logo-tile);
+  color: var(--landing-secondary);
+  border: 1px solid var(--workspace-card-border);
   border-radius: 6px;
   box-shadow: none;
 }
 .landing .preview-workspace .upcoming-info .company-logo {
   background: transparent;
+  border: 0;
 }
 .landing .preview-workspace .sidebar {
-  background: var(--landing-panel);
-  border-color: var(--landing-subtle);
+  background: var(--workspace-sidebar);
+  border-color: var(--workspace-sidebar-border);
 }
 .landing .preview-workspace .brand {
   color: var(--landing-text);
 }
 .landing .preview-workspace .brand .hound-mark {
-  background: var(--landing-secondary);
-  color: #141516;
+  background: var(--landing-text);
+  color: var(--landing-panel);
 }
 .landing .preview-workspace .nav-label {
   color: var(--landing-secondary);
@@ -393,8 +377,8 @@
   font-size: 13px !important;
 }
 .landing .preview-workspace .nav-item.selected {
-  background: var(--landing-subtle);
-  color: var(--landing-accent-ink);
+  background: var(--workspace-selection);
+  color: var(--workspace-selection-text);
 }
 .landing .preview-workspace .nav-item:hover {
   background: var(--landing-subtle);
@@ -440,11 +424,11 @@
   border-color: var(--landing-accent-hover);
 }
 .landing .preview-workspace .stats {
-  background: var(--landing-raised);
-  border-color: var(--landing-edge);
+  background: var(--landing-panel);
+  border-color: var(--workspace-card-border);
 }
 .landing .preview-workspace .stat + .stat {
-  border-color: var(--landing-edge);
+  border-color: var(--workspace-card-border);
 }
 .landing .preview-workspace .stat:hover {
   background: var(--landing-subtle);
@@ -495,14 +479,17 @@
 }
 .landing .preview-workspace th {
   background: var(--landing-raised);
-  border-color: var(--landing-edge);
-  color: var(--landing-secondary);
+  border-color: var(--workspace-table-header-border);
+  color: var(--workspace-table-header-text);
   font-size: 11px;
 }
 .landing .preview-workspace td {
   border-color: var(--landing-subtle);
   padding-top: 16px;
   padding-bottom: 16px;
+}
+.landing .preview-workspace :is(.content-card, .table-card, .upcoming-card, .followup-card) {
+  border-color: var(--workspace-card-border);
 }
 .landing .preview-workspace tbody tr:hover {
   background: var(--landing-raised);
@@ -579,10 +566,13 @@
   color: #23252a;
 }
 @media (max-width: 1050px) {
+  .landing {
+    --landing-intro-offset: 26px;
+  }
   .landing .landing-hero {
     grid-template-columns: 1fr;
     gap: 8px;
-    padding-top: 50px;
+    padding-top: calc(50px - var(--landing-intro-offset));
     padding-bottom: 55px;
     min-height: 0;
   }
@@ -610,6 +600,9 @@
   }
 }
 @media (max-width: 760px) {
+  .landing {
+    --landing-intro-offset: 12px;
+  }
   .landing .landing-container,
   .landing .landing-nav-inner {
     width: calc(100% - 40px);
@@ -623,7 +616,7 @@
     border-color: var(--landing-edge);
   }
   .landing .landing-hero {
-    padding-top: 27px;
+    padding-top: calc(27px - var(--landing-intro-offset));
     padding-bottom: 45px;
   }
   .landing .hero-copy {
@@ -639,17 +632,9 @@
     line-height: 1.8;
     margin-top: 22px;
   }
-  .landing .hero-kicker {
-    font-size: 11px;
-    margin-bottom: 20px;
-  }
   .landing .hero-actions {
     gap: 20px;
     margin-top: 22px;
-  }
-  .landing .hero-promise {
-    font-size: 11px;
-    margin-top: 20px;
   }
   .landing .hero-story {
     margin-top: 15px;

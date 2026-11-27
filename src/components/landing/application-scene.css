@@ -29,8 +29,8 @@
   left: 30px;
   width: 680px;
   box-shadow:
-    0 0 0 1px #f7f8f808,
-    0 18px 70px #0005;
+    0 0 0 1px var(--landing-edge),
+    0 6px 20px var(--landing-shadow);
 }
 .hound-scene .story-body {
   min-height: 470px;

@@ -67,7 +67,7 @@ async function script(a: Act<Scene>) {
   await a.wait(2200);
 }
 
-export function ApplicationScene({ theme }: { theme: "dark" | "light" }) {
+export function ApplicationScene() {
   const [run, setRun] = useState(0);
   return (
     <div className="application-story">
@@ -77,7 +77,7 @@ export function ApplicationScene({ theme }: { theme: "dark" | "light" }) {
           width={660}
           height={480}
           compact={{ below: 600, width: 358, height: 340 }}
-          theme={theme}
+          theme="light"
           fidelity="realistic"
           palette="mono"
           initial={initial}
@@ -95,7 +95,7 @@ export function ApplicationScene({ theme }: { theme: "dark" | "light" }) {
             <Window
               title={layout === "compact" ? undefined : "Applications"}
               className="story-window"
-              lights="grey"
+              lights="color"
             >
               <div className="story-body">
                 <div className="story-header">

@@ -2,7 +2,7 @@
 import { HoundMark } from "@/components/hound-mark";
 import { LandingNav } from "./landing-nav";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   BriefcaseBusiness,
   CalendarDays,
@@ -23,29 +23,8 @@ const ApplicationScene = dynamic(
 import "./revamp.css";
 import "./landing-nav.css";
 
-const themeStorageKey = "hound-landing-theme";
-
 export function Landing() {
-  const [lightTheme, setLightTheme] = useState(false);
   const [store, setStore] = useState(createShowcaseStore);
-
-  useEffect(() => {
-    try {
-      setLightTheme(localStorage.getItem(themeStorageKey) === "light");
-    } catch {
-      // The theme can still be changed for this visit.
-    }
-  }, []);
-
-  function toggleTheme() {
-    const next = !lightTheme;
-    setLightTheme(next);
-    try {
-      localStorage.setItem(themeStorageKey, next ? "light" : "dark");
-    } catch {
-      // Storage may be unavailable in private or restricted contexts.
-    }
-  }
 
   const nextRound = store.applications
     .flatMap((a) =>
@@ -55,18 +34,18 @@ export function Landing() {
     )
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   return (
-    <div className="landing" data-theme={lightTheme ? "light" : "dark"}>
+    <div className="landing">
       <a className="landing-skip" href="#main-content">
         Skip to content
       </a>
-      <LandingNav lightTheme={lightTheme} onThemeToggle={toggleTheme} />
+      <LandingNav />
       <main id="main-content" className="landing-main">
+        <p className="landing-intro-line">
+          <span>Meet Hound</span>
+          <span>A clearer way forward</span>
+        </p>
         <section className="landing-hero landing-container">
           <div className="hero-copy">
-            <div className="hero-kicker">
-              <span>Meet Hound</span>
-              <span>A clearer way forward</span>
-            </div>
             <h1>
               Your next chapter.
               <br />
@@ -84,12 +63,9 @@ export function Landing() {
                 Explore Hound
               </a>
             </div>
-            <div className="hero-promise">
-              <Check size={14} /> Your search. Your pace.
-            </div>
           </div>
           <div className="hero-story">
-            <ApplicationScene theme={lightTheme ? "light" : "dark"} />
+            <ApplicationScene />
           </div>
         </section>
         <section

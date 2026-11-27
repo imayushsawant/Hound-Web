@@ -1,14 +1,14 @@
 .app-layout:not(.preview-workspace) {
-  --bg: #f6f7f8;
-  --border: #dcdfe6;
-  --surface: #fff;
-  --text: #282a2d;
-  --muted: #6a7281;
+  --bg: var(--workspace-bg);
+  --border: var(--workspace-border);
+  --surface: var(--workspace-surface);
+  --text: var(--workspace-text);
+  --muted: var(--workspace-muted);
   background: var(--bg);
 }
 .app-layout:not(.preview-workspace) .sidebar {
-  background: #eaecf1;
-  border-color: #d6dae2;
+  background: var(--workspace-sidebar);
+  border-color: var(--workspace-sidebar-border);
 }
 .app-layout:not(.preview-workspace) .nav-item {
   padding: 12px 14px;
@@ -16,8 +16,8 @@
   color: #687080;
 }
 .app-layout:not(.preview-workspace) .nav-item.selected {
-  background: #d6dae3;
-  color: #3d424b;
+  background: var(--workspace-selection);
+  color: var(--workspace-selection-text);
 }
 .app-layout:not(.preview-workspace) .nav-count {
   background: #dadee5;
@@ -51,13 +51,13 @@
   color: #505662;
 }
 .app-layout:not(.preview-workspace) .button.primary {
-  background: #4169d8;
-  border-color: #4169d8;
+  background: var(--workspace-accent);
+  border-color: var(--workspace-accent);
   color: white;
   box-shadow: none;
 }
 .app-layout:not(.preview-workspace) .button.primary:hover {
-  background: #3455b8;
+  background: var(--workspace-accent-hover);
 }
 .app-layout:not(.preview-workspace) .stats {
   gap: 14px;
@@ -67,7 +67,7 @@
 }
 .app-layout:not(.preview-workspace) .stat {
   background: white;
-  border: 1px solid #dadee6;
+  border: 1px solid var(--workspace-card-border);
   border-radius: 8px;
   padding: 21px;
 }
@@ -89,7 +89,7 @@
 .app-layout:not(.preview-workspace) .table-card,
 .app-layout:not(.preview-workspace) .upcoming-card,
 .app-layout:not(.preview-workspace) .followup-card {
-  border-color: #dadee6;
+  border-color: var(--workspace-card-border);
   box-shadow: none;
   border-radius: 8px;
 }
@@ -107,11 +107,11 @@
   font-size: 13px !important;
 }
 .app-layout:not(.preview-workspace) th {
-  background: #f2f3f6;
-  border-color: #e0e3ea;
+  background: var(--workspace-table-header);
+  border-color: var(--workspace-table-header-border);
   font-size: 12px;
   padding: 13px 16px;
-  color: #747d8e;
+  color: var(--workspace-table-header-text);
 }
 .app-layout:not(.preview-workspace) td {
   padding-top: 17px;
@@ -129,8 +129,8 @@
   margin-top: 4px;
 }
 .app-layout:not(.preview-workspace) .company-logo {
-  background: #e9ebef;
-  border: 1px solid #dadee6;
+  background: var(--workspace-logo-tile);
+  border: 1px solid var(--workspace-card-border);
   border-radius: 6px;
   box-shadow: none;
 }

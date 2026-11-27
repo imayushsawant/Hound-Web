@@ -186,7 +186,7 @@ export function Window({ url, urlShape, tabs, nav, title, sidebar, sidebarWidth 
   }
 
   return (
-    <div {...rest} className={cls} data-receded={receded || undefined} data-url-shape={urlShape} data-lights={lights === 'grey' ? 'grey' : undefined} data-lights-size={large} data-bar={tall}>
+    <div {...rest} className={cls} data-receded={receded || undefined} data-url-shape={urlShape} data-lights={lights === 'color' || lights === 'grey' ? lights : undefined} data-lights-size={large} data-bar={tall}>
       <div className="ss-window__bar">
         <Lights />
         {address}

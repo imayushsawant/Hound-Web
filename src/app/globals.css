@@ -6,7 +6,23 @@
   --text: #232528;
   --muted: #71798a;
   --border: #e5e8ed;
-  --green: #4169d8;
+  --workspace-bg: #f6f7f8;
+  --workspace-surface: #fff;
+  --workspace-text: #282a2d;
+  --workspace-muted: #6a7281;
+  --workspace-border: #dcdfe6;
+  --workspace-sidebar: #eaecf1;
+  --workspace-sidebar-border: #d6dae2;
+  --workspace-selection: #d6dae3;
+  --workspace-selection-text: #3d424b;
+  --workspace-table-header: #f2f3f6;
+  --workspace-table-header-border: #e0e3ea;
+  --workspace-table-header-text: #747d8e;
+  --workspace-logo-tile: #e9ebef;
+  --workspace-card-border: #dadee6;
+  --workspace-accent: #4169d8;
+  --workspace-accent-hover: #3455b8;
+  --green: var(--workspace-accent);
   --green-light: #edeff3;
   --sidebar: 232px;
   font-family: "DM Sans", Arial, sans-serif;
@@ -538,9 +554,9 @@ h1,
   background: #f1f2f5;
 }
 .button.primary {
-  background: #4169d8;
+  background: var(--workspace-accent);
   color: #fff;
-  border-color: #4169d8;
+  border-color: var(--workspace-accent);
   box-shadow: 0 2px 3px #35383d1a;
   padding: 10px 15px;
 }

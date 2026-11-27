@@ -22,6 +22,20 @@
   margin: 0;
   padding: 0;
 }
+.landing .landing-intro-line {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding-inline: 16px;
+  color: var(--landing-secondary);
+  font-size: 12px;
+}
+.landing .landing-intro-line span + span {
+  padding-left: 12px;
+  border-left: 1px solid var(--landing-edge);
+}
 .landing .landing-skip {
   position: fixed;
   top: -80px;
@@ -39,7 +53,7 @@
   top: 0;
   z-index: 60;
   height: 72px;
-  background: #08090ae8;
+  background: var(--landing-panel);
   backdrop-filter: blur(20px);
   border-bottom: 1px solid #f7f8f80d;
 }
@@ -122,21 +136,6 @@
 .landing .landing-hero {
   padding-top: 107px;
   padding-bottom: 65px;
-}
-.landing .hero-kicker {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 12px;
-  color: var(--landing-secondary);
-  margin-bottom: 27px;
-}
-.landing .hero-kicker span:first-child {
-  color: var(--landing-text);
-}
-.landing .hero-kicker span + span {
-  border-left: 1px solid var(--landing-subtle);
-  padding-left: 14px;
 }
 .landing .landing-hero h1 {
   font-family: Arial, Helvetica, sans-serif;
@@ -803,30 +802,7 @@
   color: var(--landing-secondary);
 }
 .landing .preview-workspace .badge {
-  background: var(--landing-raised);
-  border-color: var(--landing-edge);
-  color: var(--landing-secondary);
   font-size: 10px !important;
-}
-.landing .preview-workspace .badge.interview {
-  background: var(--landing-raised);
-  border-color: var(--landing-edge);
-  color: var(--landing-secondary);
-}
-.landing .preview-workspace .badge.applied {
-  background: var(--landing-raised);
-  border-color: var(--landing-edge);
-  color: #93b0d5;
-}
-.landing .preview-workspace .badge.offer {
-  background: var(--landing-raised);
-  border-color: var(--landing-edge);
-  color: var(--landing-secondary);
-}
-.landing .preview-workspace .badge.screening {
-  background: var(--landing-raised);
-  border-color: var(--landing-edge);
-  color: #bca46e;
 }
 .landing .preview-workspace .table-footer {
   color: var(--landing-secondary);
@@ -932,13 +908,13 @@
 }
 .landing .preview-workspace .dialog .button {
   background: white;
-  color: #4169d8;
+  color: var(--landing-accent);
   border-color: #f7f8f8;
 }
 .landing .preview-workspace .dialog .button.primary {
-  background: #4169d8;
-  color: white;
-  border-color: #4169d8;
+  background: var(--landing-accent);
+  color: var(--landing-on-accent);
+  border-color: var(--landing-accent);
 }
 .landing .preview-workspace .dialog .badge {
   color: #8a8f98;
@@ -1025,10 +1001,6 @@
   .landing .landing-hero > p {
     font-size: 16px;
     margin-top: 23px;
-  }
-  .landing .hero-kicker {
-    font-size: 11px;
-    margin-bottom: 24px;
   }
   .landing .hero-actions {
     gap: 20px;
