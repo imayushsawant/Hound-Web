@@ -76,7 +76,7 @@ export function ApplicationScene({ theme }: { theme: "light" | "dark" }) {
           key={run}
           width={660}
           height={480}
-          compact={{ below: 600, width: 358, height: 340 }}
+          compact={{ below: 440, width: 358, height: 340 }}
           theme={theme}
           fidelity="realistic"
           palette="mono"

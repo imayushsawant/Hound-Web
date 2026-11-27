@@ -17,8 +17,10 @@ import {
   Download,
   Ellipsis,
   ExternalLink,
-  Globe2,
-  LayoutDashboard,
+  PanelsTopLeft,
+  LayoutGrid,
+  Files,
+  CalendarClock,
   ListFilter,
   Menu,
   Plus,
@@ -65,11 +67,11 @@ type Page =
   | "Job boards"
   | "Settings";
 const navigation = [
-  { name: "Overview", icon: LayoutDashboard },
-  { name: "Applications", icon: BriefcaseBusiness },
-  { name: "Interviews", icon: CalendarDays },
+  { name: "Overview", icon: LayoutGrid },
+  { name: "Applications", icon: Files },
+  { name: "Interviews", icon: CalendarClock },
   { name: "Companies", icon: Building2 },
-  { name: "Job boards", icon: Globe2 },
+  { name: "Job boards", icon: PanelsTopLeft },
 ] as const;
 function Logo({ name }: { name: string }) {
   const brand = name.trim().toLowerCase() as BrandName;
@@ -508,7 +510,7 @@ export function Workspace({
               className={clsx("nav-item", page === name && "selected")}
               onClick={() => navigate(name)}
             >
-              <Icon size={18} />
+              <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
               {name}
               {name === "Applications" && (
                 <span className="nav-count">{store.applications.length}</span>
@@ -625,7 +627,7 @@ export function Workspace({
                     ))}
                   {dueBoards.map((b) => (
                     <button key={b.id} onClick={() => navigate("Job boards")}>
-                      <Globe2 size={17} />
+                      <PanelsTopLeft size={17} />
                       <span>
                         Check {b.name}
                         <small>Ready for your next check-in</small>
@@ -1006,7 +1008,7 @@ export function Workspace({
               {store.boards.map((b) => (
                 <section className="content-card board-card" key={b.id}>
                   <span className="board-icon">
-                    <Globe2 size={23} />
+                    <PanelsTopLeft size={23} />
                   </span>
                   <div>
                     <h2>
@@ -1088,7 +1090,7 @@ export function Workspace({
               ))}
               {!store.boards.length && (
                 <Empty
-                  icon={Globe2}
+                  icon={PanelsTopLeft}
                   title="Build your search routine"
                   text="Add the job boards you visit and choose how often to check them."
                 />
