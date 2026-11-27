@@ -2,7 +2,7 @@
 import { HoundMark } from "@/components/hound-mark";
 import { LandingNav } from "./landing-nav";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BriefcaseBusiness,
   CalendarDays,
@@ -23,8 +23,30 @@ const ApplicationScene = dynamic(
 import "./revamp.css";
 import "./landing-nav.css";
 
+type LandingTheme = "light" | "dark";
+const themeStorageKey = "hound-landing-theme";
+
 export function Landing() {
+  const [theme, setTheme] = useState<LandingTheme>("light");
   const [store, setStore] = useState(createShowcaseStore);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(themeStorageKey) === "dark") setTheme("dark");
+    } catch {
+      // The switch still works when storage is unavailable.
+    }
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    try {
+      localStorage.setItem(themeStorageKey, next);
+    } catch {
+      // The selection still applies for this visit.
+    }
+  }
 
   const nextRound = store.applications
     .flatMap((a) =>
@@ -34,11 +56,11 @@ export function Landing() {
     )
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   return (
-    <div className="landing">
+    <div className="landing" data-theme={theme}>
       <a className="landing-skip" href="#main-content">
         Skip to content
       </a>
-      <LandingNav />
+      <LandingNav darkTheme={theme === "dark"} onThemeToggle={toggleTheme} />
       <main id="main-content" className="landing-main">
         <p className="landing-intro-line">
           <span>Meet Hound</span>
@@ -65,7 +87,7 @@ export function Landing() {
             </div>
           </div>
           <div className="hero-story">
-            <ApplicationScene />
+            <ApplicationScene theme={theme} />
           </div>
         </section>
         <section

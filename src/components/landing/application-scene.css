@@ -32,6 +32,11 @@
     0 0 0 1px var(--landing-edge),
     0 6px 20px var(--landing-shadow);
 }
+.landing[data-theme="dark"] .hound-scene .story-window {
+  box-shadow:
+    0 0 0 1px #f7f8f808,
+    0 18px 70px #0005;
+}
 .hound-scene .story-body {
   min-height: 470px;
   padding: 24px 76px 0 25px;

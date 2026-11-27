@@ -1,8 +1,8 @@
 /* The centered brand stays put as the account capsule docks on scroll. */
 .landing .floating-nav {
-  --nav-glass: color-mix(in srgb, var(--workspace-surface) 85%, transparent);
-  --nav-line: var(--workspace-border);
-  --nav-hover: var(--workspace-table-header);
+  --nav-glass: light-dark(color-mix(in srgb, var(--workspace-surface) 85%, transparent), #17191bc9);
+  --nav-line: light-dark(var(--workspace-border), #ffffff24);
+  --nav-hover: light-dark(var(--workspace-table-header), #ffffff0d);
   --nav-highlight: var(--landing-accent-ink);
   --nav-bleed: 40px;
   --nav-edge-gap: 16px;
@@ -95,6 +95,10 @@
 .landing .floating-nav .landing-nav-actions > :is(a, button):hover {
   color: var(--nav-highlight);
   background: var(--nav-hover);
+}
+.landing .floating-nav .landing-theme-toggle {
+  width: 44px;
+  padding-inline: 0;
 }
 .landing .floating-nav :is(a, button):focus-visible {
   outline: 2px solid var(--nav-highlight);
