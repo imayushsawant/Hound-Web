@@ -1,6 +1,10 @@
 // Adapted from Rare UI Bounce Sidebar. Copyright (c) 2026 Swami Malode.
 // See rare-ui-license.txt for license and attribution terms.
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { arc } from "motion";
+import { motion, useAnimate, useReducedMotion } from "motion/react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+
+const dotSize = 6;
 
 type Destination = {
   label: string;
@@ -17,31 +21,41 @@ export function RareUiBounceNav({
   active: number;
   onSelect: (index: number) => void;
 }) {
-  const dot = useRef<HTMLSpanElement>(null);
-  const previous = useRef(active);
+  const [dot, animate] = useAnimate<HTMLSpanElement>();
+  const rows = useRef<(HTMLButtonElement | null)[]>([]);
+  const previousY = useRef<number | null>(null);
+  const reduceMotion = useReducedMotion();
 
-  useEffect(() => {
-    const from = previous.current;
-    previous.current = active;
-    if (
-      from < 0 ||
-      active < 0 ||
-      from === active ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
+  useLayoutEffect(() => {
+    const row = rows.current[active];
+    if (!row || !dot.current || !row.offsetHeight) {
+      previousY.current = null;
       return;
+    }
 
-    // The indicator leaves its gutter briefly as it moves between rows.
-    const arc = dot.current?.animate(
-      [
-        { translate: "0" },
-        { translate: "6px", offset: 0.42 },
-        { translate: "0" },
-      ],
-      { duration: 240, easing: "ease-out" },
+    const dpr = window.devicePixelRatio || 1;
+    const y =
+      Math.round((row.offsetTop + (row.offsetHeight - dotSize) / 2) * dpr) /
+      dpr;
+    const from = previousY.current;
+    previousY.current = y;
+    if (from === null || reduceMotion) {
+      void animate(dot.current, { x: 0, y }, { duration: 0 });
+      return;
+    }
+
+    const delta = y - from;
+    if (delta === 0) return;
+    const path = arc({
+      strength: Math.min(0.8, 14 / Math.abs(delta)),
+      direction: delta > 0 ? "ccw" : "cw",
+    });
+    void animate(
+      dot.current,
+      { x: 0, y },
+      { duration: 0.25, ease: "easeOut", path },
     );
-    return () => arc?.cancel();
-  }, [active]);
+  }, [active, animate, dot, reduceMotion]);
 
   return (
     <nav className="bounce-nav" aria-label="Workspace">
@@ -51,13 +65,17 @@ export function RareUiBounceNav({
           ref={dot}
           className="bounce-nav-indicator"
           data-visible={active >= 0}
-          style={{ "--active-row": Math.max(0, active) } as CSSProperties}
           aria-hidden="true"
         />
         {destinations.map(({ label, icon, count }, index) => (
-          <button
+          <motion.button
             key={label}
+            ref={(row) => {
+              rows.current[index] = row;
+            }}
             type="button"
+            data-slot="bounce-sidebar-item"
+            data-active={active === index}
             className={`nav-item${active === index ? " selected" : ""}`}
             aria-current={active === index ? "page" : undefined}
             aria-label={label}
@@ -69,7 +87,7 @@ export function RareUiBounceNav({
             <span className="sidebar-tooltip" aria-hidden="true">
               {label}
             </span>
-          </button>
+          </motion.button>
         ))}
       </div>
     </nav>
