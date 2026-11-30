@@ -15,6 +15,10 @@ export type Round = {
   title: string;
   date: string;
   status: "Upcoming" | "Completed" | "Skipped";
+  time?: string;
+  nextAction?: string;
+  technicalTopics?: string;
+  outcome?: string;
   prep: string;
   notes: string;
 };
@@ -29,6 +33,9 @@ export type Application = {
   applied: string;
   updated: string;
   employment: string;
+  workMode?: string;
+  compensation?: string;
+  outcome?: string;
   nextAction: string;
   followUpDone: boolean;
   resumeId: string | null;
@@ -81,10 +88,20 @@ export function nextAction(a: Application, followUpDays = 7, today = day()) {
   if (a.nextAction.trim()) return a.nextAction.trim();
   if (terminal.includes(a.stage))
     return a.stage === "Offer" ? "Review offer" : "";
-  const round = a.rounds
-    .filter((r) => r.status === "Upcoming" && r.date)
-    .sort((x, y) => x.date.localeCompare(y.date))[0];
-  if (round) return `${round.title} · ${formatDate(round.date)}`;
+  const upcoming = a.rounds.filter((r) => r.status === "Upcoming");
+  const round =
+    upcoming
+      .filter((r) => r.date)
+      .sort((x, y) =>
+        `${x.date}T${x.time ?? ""}`.localeCompare(`${y.date}T${y.time ?? ""}`),
+      )[0] ?? upcoming[0];
+  if (round)
+    return (
+      round.nextAction?.trim() ||
+      [round.title, round.date && formatDate(round.date), round.time]
+        .filter(Boolean)
+        .join(" · ")
+    );
   if (
     a.applied &&
     active(a) &&
@@ -198,6 +215,7 @@ export function validStore(value: unknown): value is Store {
   const s = value as Store;
   const text = (v: unknown): v is string =>
     typeof v === "string" && v.length <= 200000;
+  const optionalText = (v: unknown) => v === undefined || text(v);
   const date = (v: unknown) =>
     text(v) &&
     (v === "" ||
@@ -231,6 +249,7 @@ export function validStore(value: unknown): value is Store {
             a.offer,
             a.rejection,
           ].every(text) &&
+          [a.workMode, a.compensation, a.outcome].every(optionalText) &&
           date(a.applied) &&
           date(a.updated) &&
           (a.resumeId === null || text(a.resumeId)) &&
@@ -245,6 +264,13 @@ export function validStore(value: unknown): value is Store {
               text(r.title) &&
               !!r.title.trim() &&
               date(r.date) &&
+              (r.time === undefined ||
+                r.time === "" ||
+                (typeof r.time === "string" &&
+                  /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(r.time))) &&
+              [r.nextAction, r.technicalTopics, r.outcome].every(
+                optionalText,
+              ) &&
               ["Upcoming", "Completed", "Skipped"].includes(r.status) &&
               text(r.prep) &&
               text(r.notes),

@@ -63,6 +63,31 @@ describe("next actions", () => {
     expect(nextAction(a, 7, "2026-11-20")).toContain("Technical");
     expect(nextAction({ ...a, stage: "Rejected" }, 7, "2026-11-20")).toBe("");
   });
+  it("uses the earliest scheduled time and its round action", () => {
+    const a = base();
+    const round = {
+      id: "late",
+      title: "Panel",
+      date: "2026-11-23",
+      time: "14:30",
+      status: "Upcoming" as const,
+      prep: "",
+      notes: "",
+    };
+    a.rounds = [
+      round,
+      {
+        ...round,
+        id: "early",
+        title: "Screen",
+        time: "09:30",
+        nextAction: "Review the brief",
+      },
+    ];
+    expect(nextAction(a)).toBe("Review the brief");
+    a.rounds[1].status = "Completed";
+    expect(nextAction(a)).toContain("14:30");
+  });
   it("handles month and year boundaries", () => {
     expect(addDays("2026-12-29", 7)).toBe("2027-01-05");
   });
