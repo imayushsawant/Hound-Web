@@ -29,8 +29,8 @@ import {
   Maximize2,
   Pencil,
   ExternalLink,
-  PanelsTopLeft,
-  CompassRose,
+  JobBoardsIcon,
+  OverviewIcon,
   StackSimple,
   ChatsTeardrop,
   ListFilter,
@@ -97,11 +97,11 @@ type CloudWorkspace = {
   flush: () => Promise<boolean>;
 };
 const navigation = [
-  { name: "Overview", icon: CompassRose },
+  { name: "Overview", icon: OverviewIcon },
   { name: "Applications", icon: StackSimple },
   { name: "Interviews", icon: ChatsTeardrop },
   { name: "Companies", icon: Building2 },
-  { name: "Job boards", icon: PanelsTopLeft },
+  { name: "Job boards", icon: JobBoardsIcon },
 ] as const;
 const CompanyDirectory = createContext<Company[]>([]);
 const mobileNavigationQuery = "(max-width: 760px)";
@@ -980,7 +980,7 @@ export function Workspace({
                       ))}
                     {dueBoards.map((b) => (
                       <button key={b.id} onClick={() => navigate("Job boards")}>
-                        <PanelsTopLeft size={17} />
+                        <JobBoardsIcon size={17} />
                         <span>
                           Check {b.name}
                           <small>Ready for your next check-in</small>
@@ -1392,7 +1392,7 @@ export function Workspace({
                 {store.boards.map((b) => (
                   <section className="content-card board-card" key={b.id}>
                     <span className="board-icon">
-                      <PanelsTopLeft size={23} />
+                      <JobBoardsIcon size={23} />
                     </span>
                     <div>
                       <h2>
@@ -1475,7 +1475,7 @@ export function Workspace({
                 ))}
                 {!store.boards.length && (
                   <Empty
-                    icon={PanelsTopLeft}
+                    icon={JobBoardsIcon}
                     title="Build your search routine"
                     text="Add the job boards you visit and choose how often to check them."
                   />
