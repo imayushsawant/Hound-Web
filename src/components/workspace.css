@@ -200,3 +200,118 @@
     font-size: 13px;
   }
 }
+
+.app-layout.application-layout {
+  display: block;
+  min-height: 100dvh;
+}
+
+.application-detail {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 56px) 48px;
+}
+
+.application-detail-nav,
+.application-detail-header,
+.application-detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.application-detail-nav {
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.application-detail-header {
+  align-items: flex-start;
+  margin-bottom: 28px;
+}
+
+.application-detail-header h1 {
+  font-size: clamp(26px, 4vw, 36px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.application-detail-header p {
+  margin: 7px 0 12px;
+  color: var(--muted);
+}
+
+.application-detail-meta {
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.application-section {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 26px);
+  margin: 0 0 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.application-section h2 {
+  font-size: 17px;
+  margin-bottom: 16px;
+}
+
+.application-section .section-title h2 {
+  margin-bottom: 0;
+}
+
+.application-section.detail-form > label:last-child {
+  margin-bottom: 0;
+}
+
+.application-section input[aria-label="Next action"] {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: white;
+  padding: 10px 11px;
+  font-size: 13px;
+}
+
+.application-section .form-grid > label {
+  min-width: 0;
+}
+
+.application-section .round-title,
+.application-section .resume-actions {
+  flex-wrap: wrap;
+}
+
+.application-section .round-title button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.application-section .round-card:last-child {
+  margin-bottom: 0;
+}
+
+.round-notes {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.application-section .resume-preview {
+  width: 100%;
+  height: min(68dvh, 680px);
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.application-layout .toast {
+  left: 50%;
+}

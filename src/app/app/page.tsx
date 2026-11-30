@@ -1,9 +1,13 @@
 import { Workspace } from "@/components/workspace";
+import { WorkspaceAccount } from "@/components/workspace-account";
 import { UserButton } from "@clerk/nextjs";
 import { currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { clerkConfigured } from "@/lib/auth-config";
 import { COUNTRIES } from "@/lib/options";
+import { cleanResumes, resumesConfigured } from "@/lib/server/resumes";
+import { loadWorkspace } from "@/lib/server/workspaces";
 
 export const dynamic = "force-dynamic";
 export default async function Home() {
@@ -21,11 +25,32 @@ export default async function Home() {
   const country = user.publicMetadata.country;
   if (typeof country !== "string" || !COUNTRIES.includes(country))
     redirect("/onboarding");
+  let workspace;
+  try {
+    workspace = await loadWorkspace(user.id, country);
+  } catch {
+    console.error("Workspace database could not be reached");
+    return (
+      <main className="auth-shell">
+        <h1>Your workspace is temporarily unavailable</h1>
+        <p>Please try reloading in a moment.</p>
+      </main>
+    );
+  }
+  const resumesEnabled = resumesConfigured();
+  if (resumesEnabled) {
+    after(() =>
+      cleanResumes(user.id).catch(() =>
+        console.error("Resume cleanup could not run"),
+      ),
+    );
+  }
   return (
-    <Workspace
+    <WorkspaceAccount
       key={user.id}
-      storageKey={`hound-web-user-${user.id}`}
-      preferredCountry={country}
+      initialStore={workspace.store}
+      initialRevision={workspace.revision}
+      resumesEnabled={resumesEnabled}
       account={
         <div className="profile">
           <UserButton />
