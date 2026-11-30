@@ -301,10 +301,6 @@
   color: #546981;
 }
 
-.app-layout:not(.preview-workspace) .application-round-summary {
-  margin-top: 7px;
-}
-
 .app-layout:not(.preview-workspace)
   :is(.upcoming-row, .schedule-row, .followup-row) {
   padding: 14px 20px;

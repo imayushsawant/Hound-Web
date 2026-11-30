@@ -459,14 +459,12 @@ export function Workspace({
               <th>
                 Applied <ArrowDown size={12} />
               </th>
+              <th>Last updated</th>
               <th aria-label="Open application" />
             </tr>
           </thead>
           <tbody>
             {results.slice(safePage * 7, safePage * 7 + 7).map((a) => {
-              const round =
-                a.rounds.find((entry) => entry.status === "Upcoming") ??
-                a.rounds.at(-1);
               return (
                 <tr key={a.id} onClick={() => setSelected(a.id)}>
                   <td>
@@ -489,17 +487,6 @@ export function Workspace({
                       label={`Stage for ${a.company} · ${a.role}`}
                       onChange={(stage) => update(a.id, { stage })}
                     />
-                    {round && (
-                      <div className="application-round-summary">
-                        <span title={round.title}>{round.title}</span>
-                        <RoundStatusSelect
-                          round={round}
-                          onChange={(status) =>
-                            updateRoundStatus(a, round.id, status)
-                          }
-                        />
-                      </div>
-                    )}
                   </td>
                   <td>
                     <span
@@ -521,6 +508,15 @@ export function Workspace({
                           { month: "short", day: "numeric", year: "numeric" },
                         )
                       : formatDate(a.applied)}
+                  </td>
+                  <td className="date-cell">
+                    {a.updated ? (
+                      <time dateTime={a.updated} title={a.updated}>
+                        {formatDate(a.updated)}
+                      </time>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td>
                     <button
@@ -743,7 +739,14 @@ export function Workspace({
               <Menu size={20} />
             </button>
             <span className="breadcrumb">
-              Workspace <ChevronRight size={13} /> <strong>{page}</strong>
+              <button
+                type="button"
+                className="workspace-home"
+                onClick={() => navigate("Overview")}
+              >
+                Workspace
+              </button>
+              <ChevronRight size={13} /> <strong>{page}</strong>
             </span>
           </div>
           <div className="topbar-actions">
