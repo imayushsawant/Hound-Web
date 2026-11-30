@@ -13,9 +13,9 @@
 .markdown-note-toolbar {
   justify-content: space-between;
 }
-.markdown-note-toolbar h4 {
+.markdown-note-toolbar h2 {
   margin: 0;
-  font-size: 13px;
+  font-size: 17px;
 }
 .markdown-note-toolbar button[aria-pressed="true"] {
   color: #3455b8;
@@ -24,13 +24,22 @@
 }
 .markdown-note textarea {
   width: 100%;
-  min-height: 110px;
+  min-height: 180px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface, white);
+  color: var(--text, #222);
+  font-size: 14px;
   resize: vertical;
   font-family: ui-monospace, monospace;
 }
 .markdown-note-preview {
   min-width: 0;
-  padding: 12px 14px;
+  min-height: 180px;
+  background: var(--surface, white);
+  padding: 14px 16px;
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow-wrap: anywhere;
@@ -53,12 +62,6 @@
 .markdown-note-preview .task-list-item {
   list-style: none;
 }
-.shared-application-note {
-  padding: 10px 0;
-}
-.shared-application-note[open] > summary {
-  margin-bottom: 12px;
-}
 .workspace-save-status {
   position: fixed;
   z-index: 150;
@@ -76,79 +79,29 @@
   font-size: 13px;
 }
 
-.markdown-editor {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: clamp(16px, 4vw, 44px);
-  border: 0;
-  background: var(--bg, #f6f7f9);
-  color: var(--text, #26282d);
-  overflow: auto;
+.markdown-note-preview {
+  font-size: 15px;
+  line-height: 1.65;
 }
 
-.markdown-editor-header,
-.markdown-editor-header > div {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+.markdown-note-preview :is(ul, ol) {
+  padding-inline-start: 22px;
 }
 
-.markdown-editor-header {
-  justify-content: space-between;
-  margin-bottom: 20px;
+.markdown-note-preview :is(h1, h2, h3, h4) {
+  line-height: 1.3;
 }
 
-.markdown-editor-header h2 {
-  margin: 0;
-  font-size: 23px;
+.round-note-workspace > h1 {
+  font-size: clamp(23px, 4vw, 32px);
+  margin: 18px 0 6px;
 }
 
-.markdown-editor-panes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+.round-note-workspace > p {
+  color: var(--muted);
+  margin-bottom: 24px;
 }
 
-.markdown-editor-pane {
-  display: grid;
-  grid-template-rows: auto minmax(280px, 65dvh) auto;
-  align-content: start;
-  gap: 8px;
-}
-
-.markdown-editor-pane h3,
-.markdown-editor-pane > label {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.markdown-editor-pane textarea,
-.markdown-editor-pane .markdown-note-preview {
-  margin: 0;
-  background: var(--surface, white);
-  overflow: auto;
-}
-
-.markdown-editor-pane textarea {
-  resize: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 14px;
-}
-
-@media (max-width: 700px) {
-  .markdown-editor-panes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .markdown-editor-pane {
-    grid-template-rows: auto minmax(220px, 45dvh) auto;
-  }
+.round-note-workspace .markdown-note :is(textarea, .markdown-note-preview) {
+  min-height: clamp(280px, 56dvh, 680px);
 }

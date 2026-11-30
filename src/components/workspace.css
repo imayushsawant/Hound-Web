@@ -302,7 +302,9 @@
 }
 
 .round-notes {
-  display: grid;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin-top: 12px;
 }
@@ -334,13 +336,12 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: clamp(12px, 2.5vw, 24px);
-  background: linear-gradient(120deg, #111d3a, #203f79);
+  background: #192b50;
   color: white;
   border: 1px solid #17294e;
   border-radius: 14px;
   padding: clamp(18px, 3vw, 34px);
   margin-bottom: 18px;
-  box-shadow: 0 8px 20px #152b581a;
 }
 
 .application-detail .application-detail-header .company-logo {
@@ -413,7 +414,8 @@
   margin-bottom: 16px;
 }
 
-.application-detail .application-section-heading h2 {
+.application-detail .application-section-heading h2,
+.application-detail .markdown-note-toolbar h2 {
   margin: 0;
 }
 
@@ -458,9 +460,8 @@
 }
 
 .application-detail .application-next-action {
-  background: #edf3ff;
-  border: 1px solid #a8bfed;
-  border-left: 4px solid #335fd0;
+  background: #f4f6fb;
+  border: 1px solid var(--detail-border);
   border-radius: 8px;
   padding: 14px 16px;
   margin-top: 16px;

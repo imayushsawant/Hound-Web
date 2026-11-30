@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useId, useRef, useState } from "react";
-import { Download, Pencil } from "lucide-react";
+import { createContext, useContext, useId, useState } from "react";
+import { Download } from "lucide-react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { downloadMarkdown, toggleMarkdownTask } from "@/lib/notes";
@@ -31,97 +31,63 @@ function PreviewTask({ checked }: { checked: boolean }) {
 export function MarkdownNote({
   label,
   value,
-  template,
   filename,
   onSave,
 }: {
   label: string;
   value: string;
-  template: string;
   filename: string;
   onSave: (markdown: string) => void;
 }) {
   const id = useId();
-  const editor = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState("");
-  function open() {
-    setDraft(value);
-    editor.current?.showModal();
+  const [preview, setPreview] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? value;
+
+  function save(markdown: string) {
+    if (markdown !== value) onSave(markdown);
+    setDraft(null);
   }
-  function save() {
-    if (draft !== value) onSave(draft);
-    editor.current?.close();
-  }
+
   return (
     <section className="markdown-note" aria-labelledby={id}>
       <div className="markdown-note-toolbar">
-        <h4 id={id}>{label}</h4>
+        <h2 id={id}>{label}</h2>
         <div role="group" aria-label={`${label} controls`}>
           <button
             type="button"
             className="button small"
-            onClick={open}
-            aria-label={`Edit ${label.toLowerCase()}`}
+            aria-pressed={preview}
+            onClick={() => {
+              save(text);
+              setPreview(!preview);
+            }}
           >
-            <Pencil size={14} /> {value.trim() ? "Edit note" : "Write note"}
+            {preview ? "Write" : "Preview"}
           </button>
           <button
             type="button"
-            className="text-button"
-            aria-label={`Export ${label.toLowerCase()}`}
-            onClick={() => downloadMarkdown(filename, value)}
+            className="button small"
+            aria-label={`Download ${label.toLowerCase()}`}
+            onClick={() => downloadMarkdown(filename, text)}
           >
-            <Download size={14} /> .md
+            <Download size={14} /> Download
           </button>
         </div>
       </div>
-      {value.trim() && <MarkdownPreview text={value} onChange={onSave} />}
-      <dialog
-        ref={editor}
-        className="markdown-editor"
-        aria-labelledby={`${id}-editor`}
-      >
-        <div className="markdown-editor-header">
-          <h2 id={`${id}-editor`}>{label}</h2>
-          <div>
-            <button
-              type="button"
-              className="button"
-              onClick={() => editor.current?.close()}
-            >
-              Cancel
-            </button>
-            <button type="button" className="button primary" onClick={save}>
-              Save note
-            </button>
-          </div>
-        </div>
-        <div className="markdown-editor-panes">
-          <div className="markdown-editor-pane">
-            <label htmlFor={`${id}-write`}>Markdown</label>
-            <textarea
-              id={`${id}-write`}
-              value={draft}
-              placeholder="Write in Markdown…"
-              onChange={(event) => setDraft(event.target.value)}
-              autoFocus
-            />
-            {!draft.trim() && (
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => setDraft(template)}
-              >
-                Insert starter headings
-              </button>
-            )}
-          </div>
-          <div className="markdown-editor-pane">
-            <h3>Preview</h3>
-            <MarkdownPreview text={draft} onChange={setDraft} />
-          </div>
-        </div>
-      </dialog>
+      {preview ? (
+        <MarkdownPreview text={text} onChange={save} />
+      ) : (
+        <textarea
+          aria-labelledby={id}
+          value={text}
+          rows={7}
+          maxLength={200000}
+          placeholder="Write in Markdown…"
+          onChange={(event) => setDraft(event.currentTarget.value)}
+          onBlur={(event) => save(event.currentTarget.value)}
+        />
+      )}
     </section>
   );
 }

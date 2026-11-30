@@ -1,39 +1,5 @@
 import type { Application, Round } from "./domain";
 
-export const applicationNoteTemplate = `## Contacts
-- Name and role:
-- LinkedIn:
-- Email:
-
-## Job links
-- Original posting:
-- Company careers page:
-- Job board or listing to check for updates:
-
-## Other context
-`;
-export const preparationNoteTemplate = `## Topics to revise
-- [ ] Topic or skill to review
-
-## Practice questions and prep notes
-- Question:
-- How I’d answer:
-
-## Questions to ask the interviewer
-- [ ] Question I want to ask
-`;
-export const interviewNoteTemplate = `## Questions asked
-- Question:
-- What I answered or want to revisit:
-
-## How it went
-- What went well:
-- What I’d improve:
-
-## Follow-ups
-- [ ] Send a thank-you email
-`;
-
 // A parsed task-list item supplies the offset of its actual list marker.
 export function toggleMarkdownTask(
   markdown: string,

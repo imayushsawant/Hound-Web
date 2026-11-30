@@ -57,14 +57,7 @@ import {
   previewResume,
   uploadResume,
 } from "@/lib/resume-client";
-import {
-  applicationNoteTemplate,
-  downloadMarkdown,
-  exportApplicationNotes,
-  exportRoundNotes,
-  interviewNoteTemplate,
-  preparationNoteTemplate,
-} from "@/lib/notes";
+import { downloadMarkdown, exportRoundNotes } from "@/lib/notes";
 import { MarkdownNote } from "./markdown-note";
 import {
   CompanySelect,
@@ -1633,6 +1626,31 @@ function Detail({
   }, [a.id, flush, isPdf, resumeId]);
   const [busy, setBusy] = useState(false);
   const [addRound, setAddRound] = useState(false);
+  const [roundNote, setRoundNote] = useState<{
+    roundId: string;
+    field: "prep" | "notes";
+  } | null>(null);
+  const noteHeading = useRef<HTMLHeadingElement>(null);
+  const noteOrigin = useRef<{
+    button: HTMLButtonElement;
+    scroll: number;
+  } | null>(null);
+  const noteRoundIndex = a.rounds.findIndex(
+    (round) => round.id === roundNote?.roundId,
+  );
+  const noteRound = a.rounds[noteRoundIndex];
+  const editingRoundNote = Boolean(roundNote && noteRound);
+  useEffect(() => {
+    if (editingRoundNote) {
+      noteHeading.current?.focus();
+      if (!preview) window.scrollTo(0, 0);
+    } else if (noteOrigin.current) {
+      const { button, scroll } = noteOrigin.current;
+      button.focus({ preventScroll: true });
+      window.scrollTo(0, scroll);
+      noteOrigin.current = null;
+    }
+  }, [editingRoundNote, preview]);
   const onUpload = async (file?: File) => {
     if (!file) return;
     if (preview) {
@@ -1670,686 +1688,696 @@ function Detail({
       setBusy(false);
     }
   };
-  const applicationNotes = (
-    <MarkdownNote
-      label="Application notes"
-      value={a.notes}
-      template={applicationNoteTemplate}
-      filename={`${a.company}-${a.role}-application-notes`}
-      onSave={(notes) => onUpdate({ notes })}
-    />
-  );
   const noteFilename = `${a.company}-${a.role}`;
   return (
     <>
-      <div className="application-detail-nav">
-        <button ref={back} className="text-button" onClick={onClose}>
-          <ChevronLeft size={16} /> Back to workspace
-        </button>
-      </div>
-      <header className="application-detail-header">
-        <Logo name={a.company} />
-        <div className="application-identity">
-          <h1>{a.company}</h1>
-          <p>
-            {a.role} <span>· {a.employment}</span>
-          </p>
-          <div className="application-detail-meta">
-            {a.location && <span>{a.location}</span>}
-            {a.applied && <span>Applied {a.applied}</span>}
-            <span>Updated {a.updated || "—"}</span>
-          </div>
-        </div>
-        <div className="application-header-actions">
-          <button
-            className="icon-button"
-            onClick={onDelete}
-            aria-label="Delete application"
-          >
-            <Trash2 size={17} />
+      <div hidden={editingRoundNote}>
+        <div className="application-detail-nav">
+          <button ref={back} className="text-button" onClick={onClose}>
+            <ChevronLeft size={16} /> Back to workspace
           </button>
-          <StageSelect
-            stage={a.stage}
-            label="Application stage"
-            onChange={(stage) => onUpdate({ stage })}
-          />
         </div>
-      </header>
-      <section className="application-section application-overview">
-        <div className="application-section-heading">
-          <h2>Application overview</h2>
-          {!overviewDraft && (
+        <header className="application-detail-header">
+          <Logo name={a.company} />
+          <div className="application-identity">
+            <h1>{a.company}</h1>
+            <p>
+              {a.role} <span>· {a.employment}</span>
+            </p>
+            <div className="application-detail-meta">
+              {a.location && <span>{a.location}</span>}
+              {a.applied && <span>Applied {a.applied}</span>}
+              <span>Updated {a.updated || "—"}</span>
+            </div>
+          </div>
+          <div className="application-header-actions">
             <button
-              type="button"
-              className="button small"
-              onClick={() =>
-                setOverviewDraft({ location: a.location, source: a.source })
-              }
+              className="icon-button"
+              onClick={onDelete}
+              aria-label="Delete application"
             >
-              <Pencil size={14} /> Edit overview
+              <Trash2 size={17} />
             </button>
+            <StageSelect
+              stage={a.stage}
+              label="Application stage"
+              onChange={(stage) => onUpdate({ stage })}
+            />
+          </div>
+        </header>
+        <section className="application-section application-overview">
+          <div className="application-section-heading">
+            <h2>Application overview</h2>
+            {!overviewDraft && (
+              <button
+                type="button"
+                className="button small"
+                onClick={() =>
+                  setOverviewDraft({ location: a.location, source: a.source })
+                }
+              >
+                <Pencil size={14} /> Edit overview
+              </button>
+            )}
+          </div>
+          {overviewDraft ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                const company = String(data.get("company")).trim();
+                const role = String(data.get("role")).trim();
+                if (!company || !role) return;
+                onSaveOverview(company, {
+                  role,
+                  location: overviewDraft.location,
+                  source: overviewDraft.source,
+                  employment: String(data.get("employment")),
+                  workMode: String(data.get("workMode")),
+                  compensation: String(data.get("compensation")).trim(),
+                  applied: String(data.get("applied")),
+                  url: String(data.get("url")).trim(),
+                });
+                setOverviewDraft(null);
+              }}
+            >
+              <div className="form-grid">
+                <label>
+                  Company
+                  <input
+                    name="company"
+                    defaultValue={a.company}
+                    required
+                    maxLength={120}
+                    autoFocus
+                  />
+                </label>
+                <label>
+                  Role
+                  <input
+                    name="role"
+                    defaultValue={a.role}
+                    required
+                    maxLength={160}
+                  />
+                </label>
+                <label>
+                  Location
+                  <LocationSelect
+                    country={country}
+                    value={overviewDraft.location}
+                    onChange={(location) =>
+                      setOverviewDraft({ ...overviewDraft, location })
+                    }
+                  />
+                </label>
+                <label>
+                  Employment type
+                  <select name="employment" defaultValue={a.employment}>
+                    {Array.from(
+                      new Set([
+                        a.employment,
+                        "Full-time",
+                        "Internship",
+                        "Contract",
+                        "Part-time",
+                      ]),
+                    )
+                      .filter(Boolean)
+                      .map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Work mode
+                  <select name="workMode" defaultValue={a.workMode ?? ""}>
+                    <option value="">Select work mode</option>
+                    {Array.from(
+                      new Set([a.workMode, "Remote", "Hybrid", "On-site"]),
+                    )
+                      .filter(Boolean)
+                      .map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Compensation
+                  <input
+                    name="compensation"
+                    defaultValue={a.compensation ?? ""}
+                    placeholder={
+                      a.employment === "Internship"
+                        ? "e.g. ₹30,000 per month"
+                        : "e.g. ₹15 lakh CTC"
+                    }
+                  />
+                </label>
+                <label>
+                  Applied date
+                  <input name="applied" type="date" defaultValue={a.applied} />
+                </label>
+                <label>
+                  Source
+                  <SourceSelect
+                    value={overviewDraft.source}
+                    onChange={(source) =>
+                      setOverviewDraft({ ...overviewDraft, source })
+                    }
+                  />
+                </label>
+                <label>
+                  Posting URL
+                  <input
+                    name="url"
+                    defaultValue={a.url}
+                    placeholder="https://…"
+                  />
+                </label>
+              </div>
+              <div className="application-section-actions">
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => setOverviewDraft(null)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="button primary">
+                  Save overview
+                </button>
+              </div>
+            </form>
+          ) : (
+            <dl className="application-facts">
+              {[
+                ["Work mode", a.workMode],
+                ["Compensation", a.compensation],
+                ["Source", a.source],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value || "—"}</dd>
+                </div>
+              ))}
+              <div>
+                <dt>Posting URL</dt>
+                <dd>
+                  {a.url && safeUrl(a.url) ? (
+                    <a href={safeUrl(a.url)} target="_blank" rel="noreferrer">
+                      Open job posting <ExternalLink size={13} />
+                    </a>
+                  ) : (
+                    a.url || "—"
+                  )}
+                </dd>
+              </div>
+            </dl>
           )}
-        </div>
-        {overviewDraft ? (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              const company = String(data.get("company")).trim();
-              const role = String(data.get("role")).trim();
-              if (!company || !role) return;
-              onSaveOverview(company, {
-                role,
-                location: overviewDraft.location,
-                source: overviewDraft.source,
-                employment: String(data.get("employment")),
-                workMode: String(data.get("workMode")),
-                compensation: String(data.get("compensation")).trim(),
-                applied: String(data.get("applied")),
-                url: String(data.get("url")).trim(),
-              });
-              setOverviewDraft(null);
-            }}
-          >
-            <div className="form-grid">
+          <div className="application-next-action">
+            <h3>
+              <Clock3 size={18} /> Next action
+            </h3>
+            <input
+              aria-label="Next action"
+              key={a.nextAction || computedAction}
+              defaultValue={a.nextAction || computedAction}
+              placeholder="Add a next action"
+              onBlur={(e) => {
+                const value = e.currentTarget.value.trim();
+                if (value !== (a.nextAction || computedAction))
+                  onUpdate({ nextAction: value });
+                if (!value) e.currentTarget.value = computedAction;
+              }}
+            />
+            {nextAction(a, followUpDays) === "Follow up" && (
+              <button
+                className="text-button"
+                onClick={() => onUpdate({ followUpDone: true })}
+              >
+                <Check size={15} />
+                Mark follow-up done
+              </button>
+            )}
+          </div>
+        </section>
+        <section className="application-section">
+          <h2>Company overview</h2>
+          <label>
+            Team size, culture, and mission
+            <textarea
+              key={a.company}
+              rows={4}
+              defaultValue={companyOverview}
+              onBlur={(e) => {
+                if (e.target.value !== companyOverview)
+                  onCompanyOverviewChange(e.target.value);
+              }}
+            />
+          </label>
+        </section>
+        <section className="application-section application-notes">
+          <MarkdownNote
+            label="Application notes"
+            value={a.notes}
+            filename={`${noteFilename}-application-notes`}
+            onSave={(notes) => onUpdate({ notes })}
+          />
+        </section>
+        {terminal.includes(a.stage) && (
+          <section className="application-section detail-form">
+            <h2>Outcome</h2>
+            <label>
+              Application outcome
+              <textarea
+                rows={3}
+                defaultValue={a.outcome ?? ""}
+                onBlur={(e) => {
+                  if (e.target.value !== (a.outcome ?? ""))
+                    onUpdate({ outcome: e.target.value });
+                }}
+              />
+            </label>
+            {a.stage === "Offer" && (
               <label>
-                Company
+                Offer details
+                <textarea
+                  rows={3}
+                  defaultValue={a.offer}
+                  placeholder="Compensation, benefits, joining date…"
+                  onBlur={(e) => onUpdate({ offer: e.target.value })}
+                />
+              </label>
+            )}
+            {a.stage === "Rejected" && (
+              <label>
+                Rejection notes
+                <textarea
+                  rows={2}
+                  defaultValue={a.rejection}
+                  placeholder="Feedback or reason, if shared"
+                  onBlur={(e) => onUpdate({ rejection: e.target.value })}
+                />
+              </label>
+            )}
+            <p className="save-hint">
+              <Check size={13} />
+              Changes save when you leave a field.
+            </p>
+          </section>
+        )}
+        <section className="application-section application-resume">
+          <div className="application-section-heading">
+            <div>
+              <h2>Resume</h2>
+              {a.resumeName && (
+                <p className="resume-filename">{a.resumeName}</p>
+              )}
+            </div>
+            <div className="application-section-actions">
+              {previewUrl && (
+                <button
+                  type="button"
+                  className="button small"
+                  onClick={async () => {
+                    const dialog = resumeDialog.current;
+                    if (!dialog) return;
+                    setFullscreenUrl(flush ? "" : previewUrl);
+                    dialog.showModal();
+                    if (flush) {
+                      try {
+                        const url = await previewResume(a.id);
+                        if (dialog.open) setFullscreenUrl(url);
+                      } catch {
+                        if (dialog.open) setFullscreenUrl(previewUrl);
+                      }
+                    }
+                  }}
+                >
+                  <Maximize2 size={15} /> Preview full screen
+                </button>
+              )}
+              <button
+                type="button"
+                className="button small"
+                disabled={busy || Boolean(cloud && !cloud.resumesEnabled)}
+                onClick={() => resumeInput.current?.click()}
+              >
+                <Upload size={15} />{" "}
+                {busy ? "Uploading…" : resumeId ? "Replace" : "Upload resume"}
+              </button>
+              <input
+                ref={resumeInput}
+                type="file"
+                accept=".pdf,.doc,.docx"
+                aria-label="Resume file"
+                hidden
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  void onUpload(file);
+                }}
+              />
+              {resumeId && (
+                <>
+                  <button
+                    className="icon-button"
+                    aria-label="Download resume"
+                    title="Download resume"
+                    onClick={async () => {
+                      try {
+                        if (cloud) {
+                          if (await cloud.flush()) await downloadResume(a.id);
+                        } else {
+                          const file = await readFile(resumeId);
+                          if (!file) throw new Error("Resume unavailable");
+                          download(file, a.resumeName);
+                        }
+                      } catch {
+                        notify("Could not read the resume.");
+                      }
+                    }}
+                  >
+                    <Download size={17} />
+                  </button>
+                  <button
+                    className="icon-button danger"
+                    aria-label="Remove resume"
+                    title="Remove resume"
+                    onClick={() => onUpdate({ resumeId: null, resumeName: "" })}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+          {previewUrl ? (
+            <iframe
+              className="resume-preview"
+              title="Resume PDF preview"
+              src={previewUrl}
+            />
+          ) : (
+            <p className="resume-empty" role="status">
+              {resumeId
+                ? isPdf
+                  ? resumePreview?.id === resumeId
+                    ? "Preview unavailable. Try downloading the resume."
+                    : "Loading resume…"
+                  : "Download this Word document to view it."
+                : cloud && !cloud.resumesEnabled
+                  ? "Resume storage is unavailable."
+                  : "Upload a PDF, DOC or DOCX up to 10 MB."}
+            </p>
+          )}
+          {previewUrl && (
+            <dialog
+              className="resume-fullscreen"
+              ref={resumeDialog}
+              onClose={() => setFullscreenUrl("")}
+              aria-label="Full-screen resume"
+            >
+              <form method="dialog" className="resume-fullscreen-bar">
+                <strong>{a.resumeName}</strong>
+                <button className="button" aria-label="Close resume preview">
+                  <X size={16} /> Close preview
+                </button>
+              </form>
+              {fullscreenUrl ? (
+                <iframe title="Full-screen resume PDF" src={fullscreenUrl} />
+              ) : (
+                <p role="status">Loading resume…</p>
+              )}
+            </dialog>
+          )}
+        </section>
+        <section className="application-section rounds-panel">
+          <div className="section-title">
+            <h2>Rounds and timeline</h2>
+            <button
+              className="button small"
+              onClick={() => setAddRound(!addRound)}
+            >
+              <Plus size={15} />
+              Add round
+            </button>
+          </div>
+          {addRound && (
+            <form
+              className="round-add"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                const title = String(data.get("title")).trim();
+                if (!title) return;
+                onUpdate({
+                  rounds: [
+                    ...a.rounds,
+                    {
+                      id: crypto.randomUUID(),
+                      title,
+                      date: String(data.get("date") || day()),
+                      status: "Upcoming",
+                      time: String(data.get("time") || ""),
+                      prep: "",
+                      notes: "",
+                    },
+                  ],
+                  stage: ["Saved", "Applied", "Screening", "OA"].includes(
+                    a.stage,
+                  )
+                    ? "Interview"
+                    : a.stage,
+                });
+                setAddRound(false);
+              }}
+            >
+              <label>
+                Round name
                 <input
-                  name="company"
-                  defaultValue={a.company}
+                  name="title"
+                  defaultValue={`Round ${a.rounds.length + 1}`}
+                  placeholder="e.g. Technical interview"
                   required
-                  maxLength={120}
                   autoFocus
                 />
               </label>
               <label>
-                Role
-                <input
-                  name="role"
-                  defaultValue={a.role}
-                  required
-                  maxLength={160}
-                />
+                Date
+                <input name="date" type="date" defaultValue={day(1)} required />
               </label>
               <label>
-                Location
-                <LocationSelect
-                  country={country}
-                  value={overviewDraft.location}
-                  onChange={(location) =>
-                    setOverviewDraft({ ...overviewDraft, location })
+                Time
+                <input name="time" type="time" />
+              </label>
+              <button className="button primary small">Save round</button>
+            </form>
+          )}
+          {a.rounds.map((r, i) => (
+            <section key={r.id} className="round-card">
+              <div className="round-title">
+                <span className="round-number">{i + 1}</span>
+                <div>
+                  <h3>{r.title}</h3>
+                  <span>
+                    {[formatDate(r.date), r.time].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
+                <select
+                  aria-label={`Status of ${r.title}`}
+                  value={r.status}
+                  onChange={(e) =>
+                    onUpdate({
+                      rounds: a.rounds.map((x) =>
+                        x.id === r.id
+                          ? { ...x, status: e.target.value as typeof r.status }
+                          : x,
+                      ),
+                    })
                   }
-                />
-              </label>
-              <label>
-                Employment type
-                <select name="employment" defaultValue={a.employment}>
-                  {Array.from(
-                    new Set([
-                      a.employment,
-                      "Full-time",
-                      "Internship",
-                      "Contract",
-                      "Part-time",
-                    ]),
-                  )
-                    .filter(Boolean)
-                    .map((option) => (
-                      <option key={option}>{option}</option>
-                    ))}
+                >
+                  <option>Upcoming</option>
+                  <option>Completed</option>
+                  <option>Skipped</option>
                 </select>
-              </label>
-              <label>
-                Work mode
-                <select name="workMode" defaultValue={a.workMode ?? ""}>
-                  <option value="">Select work mode</option>
-                  {Array.from(
-                    new Set([a.workMode, "Remote", "Hybrid", "On-site"]),
-                  )
-                    .filter(Boolean)
-                    .map((option) => (
-                      <option key={option}>{option}</option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                Compensation
-                <input
-                  name="compensation"
-                  defaultValue={a.compensation ?? ""}
-                  placeholder={
-                    a.employment === "Internship"
-                      ? "e.g. ₹30,000 per month"
-                      : "e.g. ₹15 lakh CTC"
-                  }
-                />
-              </label>
-              <label>
-                Applied date
-                <input name="applied" type="date" defaultValue={a.applied} />
-              </label>
-              <label>
-                Source
-                <SourceSelect
-                  value={overviewDraft.source}
-                  onChange={(source) =>
-                    setOverviewDraft({ ...overviewDraft, source })
-                  }
-                />
-              </label>
-              <label>
-                Posting URL
-                <input
-                  name="url"
-                  defaultValue={a.url}
-                  placeholder="https://…"
-                />
-              </label>
-            </div>
-            <div className="application-section-actions">
-              <button
-                type="button"
-                className="button"
-                onClick={() => setOverviewDraft(null)}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="button primary">
-                Save overview
-              </button>
-            </div>
-          </form>
-        ) : (
-          <dl className="application-facts">
-            {[
-              ["Company", a.company],
-              ["Role", a.role],
-              ["Location", a.location],
-              ["Employment type", a.employment],
-              ["Work mode", a.workMode],
-              ["Compensation", a.compensation],
-              ["Source", a.source],
-              ["Applied date", a.applied],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value || "—"}</dd>
-              </div>
-            ))}
-            <div>
-              <dt>Posting URL</dt>
-              <dd>
-                {a.url && safeUrl(a.url) ? (
-                  <a href={safeUrl(a.url)} target="_blank" rel="noreferrer">
-                    Open job posting <ExternalLink size={13} />
-                  </a>
-                ) : (
-                  a.url || "—"
-                )}
-              </dd>
-            </div>
-          </dl>
-        )}
-        <div className="application-next-action">
-          <h3>
-            <Clock3 size={18} /> Next action
-          </h3>
-          <input
-            aria-label="Next action"
-            key={a.nextAction || computedAction}
-            defaultValue={a.nextAction || computedAction}
-            placeholder="Add a next action"
-            onBlur={(e) => {
-              const value = e.currentTarget.value.trim();
-              if (value !== (a.nextAction || computedAction))
-                onUpdate({ nextAction: value });
-              if (!value) e.currentTarget.value = computedAction;
-            }}
-          />
-          {nextAction(a, followUpDays) === "Follow up" && (
-            <button
-              className="text-button"
-              onClick={() => onUpdate({ followUpDone: true })}
-            >
-              <Check size={15} />
-              Mark follow-up done
-            </button>
-          )}
-        </div>
-      </section>
-      <section className="application-section">
-        <h2>Company overview</h2>
-        <label>
-          Team size, culture, and mission
-          <textarea
-            key={a.company}
-            rows={4}
-            defaultValue={companyOverview}
-            onBlur={(e) => {
-              if (e.target.value !== companyOverview)
-                onCompanyOverviewChange(e.target.value);
-            }}
-          />
-        </label>
-      </section>
-      <section className="application-section">
-        <h2>Notes</h2>
-        {applicationNotes}
-        <button
-          type="button"
-          className="text-button"
-          onClick={() =>
-            downloadMarkdown(
-              `${noteFilename}-all-notes`,
-              exportApplicationNotes(a),
-            )
-          }
-        >
-          <Download size={14} /> Export all application notes
-        </button>
-      </section>
-      {terminal.includes(a.stage) && (
-        <section className="application-section detail-form">
-          <h2>Outcome</h2>
-          <label>
-            Application outcome
-            <textarea
-              rows={3}
-              defaultValue={a.outcome ?? ""}
-              onBlur={(e) => {
-                if (e.target.value !== (a.outcome ?? ""))
-                  onUpdate({ outcome: e.target.value });
-              }}
-            />
-          </label>
-          {a.stage === "Offer" && (
-            <label>
-              Offer details
-              <textarea
-                rows={3}
-                defaultValue={a.offer}
-                placeholder="Compensation, benefits, joining date…"
-                onBlur={(e) => onUpdate({ offer: e.target.value })}
-              />
-            </label>
-          )}
-          {a.stage === "Rejected" && (
-            <label>
-              Rejection notes
-              <textarea
-                rows={2}
-                defaultValue={a.rejection}
-                placeholder="Feedback or reason, if shared"
-                onBlur={(e) => onUpdate({ rejection: e.target.value })}
-              />
-            </label>
-          )}
-          <p className="save-hint">
-            <Check size={13} />
-            Changes save when you leave a field.
-          </p>
-        </section>
-      )}
-      <section className="application-section application-resume">
-        <div className="application-section-heading">
-          <div>
-            <h2>Resume</h2>
-            {a.resumeName && <p className="resume-filename">{a.resumeName}</p>}
-          </div>
-          <div className="application-section-actions">
-            {previewUrl && (
-              <button
-                type="button"
-                className="button small"
-                onClick={async () => {
-                  const dialog = resumeDialog.current;
-                  if (!dialog) return;
-                  setFullscreenUrl(flush ? "" : previewUrl);
-                  dialog.showModal();
-                  if (flush) {
-                    try {
-                      const url = await previewResume(a.id);
-                      if (dialog.open) setFullscreenUrl(url);
-                    } catch {
-                      if (dialog.open) setFullscreenUrl(previewUrl);
-                    }
-                  }
-                }}
-              >
-                <Maximize2 size={15} /> Preview full screen
-              </button>
-            )}
-            <button
-              type="button"
-              className="button small"
-              disabled={busy || Boolean(cloud && !cloud.resumesEnabled)}
-              onClick={() => resumeInput.current?.click()}
-            >
-              <Upload size={15} />{" "}
-              {busy ? "Uploading…" : resumeId ? "Replace" : "Upload resume"}
-            </button>
-            <input
-              ref={resumeInput}
-              type="file"
-              accept=".pdf,.doc,.docx"
-              aria-label="Resume file"
-              hidden
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                void onUpload(file);
-              }}
-            />
-            {resumeId && (
-              <>
+                <button
+                  type="button"
+                  className="icon-button"
+                  disabled={i === 0}
+                  aria-label={`Move ${r.title} up`}
+                  onClick={() => moveRound(i, i - 1)}
+                >
+                  <ArrowUp size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button"
+                  disabled={i === a.rounds.length - 1}
+                  aria-label={`Move ${r.title} down`}
+                  onClick={() => moveRound(i, i + 1)}
+                >
+                  <ArrowDown size={15} />
+                </button>
                 <button
                   className="icon-button"
-                  aria-label="Download resume"
-                  title="Download resume"
-                  onClick={async () => {
-                    try {
-                      if (cloud) {
-                        if (await cloud.flush()) await downloadResume(a.id);
-                      } else {
-                        const file = await readFile(resumeId);
-                        if (!file) throw new Error("Resume unavailable");
-                        download(file, a.resumeName);
-                      }
-                    } catch {
-                      notify("Could not read the resume.");
-                    }
+                  aria-label={`Delete ${r.title}`}
+                  onClick={() => {
+                    if (confirm(`Delete ${r.title} and its notes?`))
+                      onUpdate({
+                        rounds: a.rounds.filter((x) => x.id !== r.id),
+                      });
                   }}
                 >
-                  <Download size={17} />
+                  <Trash2 size={14} />
                 </button>
-                <button
-                  className="icon-button danger"
-                  aria-label="Remove resume"
-                  title="Remove resume"
-                  onClick={() => onUpdate({ resumeId: null, resumeName: "" })}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-        {previewUrl ? (
-          <iframe
-            className="resume-preview"
-            title="Resume PDF preview"
-            src={previewUrl}
-          />
-        ) : (
-          <p className="resume-empty" role="status">
-            {resumeId
-              ? isPdf
-                ? resumePreview?.id === resumeId
-                  ? "Preview unavailable. Try downloading the resume."
-                  : "Loading resume…"
-                : "Download this Word document to view it."
-              : cloud && !cloud.resumesEnabled
-                ? "Resume storage is unavailable."
-                : "Upload a PDF, DOC or DOCX up to 10 MB."}
-          </p>
-        )}
-        {previewUrl && (
-          <dialog
-            className="resume-fullscreen"
-            ref={resumeDialog}
-            onClose={() => setFullscreenUrl("")}
-            aria-label="Full-screen resume"
-          >
-            <form method="dialog" className="resume-fullscreen-bar">
-              <strong>{a.resumeName}</strong>
-              <button className="button" aria-label="Close resume preview">
-                <X size={16} /> Close preview
-              </button>
-            </form>
-            {fullscreenUrl ? (
-              <iframe title="Full-screen resume PDF" src={fullscreenUrl} />
-            ) : (
-              <p role="status">Loading resume…</p>
-            )}
-          </dialog>
-        )}
-      </section>
-      <section className="application-section rounds-panel">
-        <div className="section-title">
-          <h2>Rounds and timeline</h2>
-          <button
-            className="button small"
-            onClick={() => setAddRound(!addRound)}
-          >
-            <Plus size={15} />
-            Add round
-          </button>
-        </div>
-        {addRound && (
-          <form
-            className="round-add"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              const title = String(data.get("title")).trim();
-              if (!title) return;
-              onUpdate({
-                rounds: [
-                  ...a.rounds,
-                  {
-                    id: crypto.randomUUID(),
-                    title,
-                    date: String(data.get("date") || day()),
-                    status: "Upcoming",
-                    time: String(data.get("time") || ""),
-                    prep: "",
-                    notes: "",
-                  },
-                ],
-                stage: ["Saved", "Applied", "Screening", "OA"].includes(a.stage)
-                  ? "Interview"
-                  : a.stage,
-              });
-              setAddRound(false);
-            }}
-          >
-            <label>
-              Round name
-              <input
-                name="title"
-                placeholder="e.g. Technical interview"
-                required
-                autoFocus
-              />
-            </label>
-            <label>
-              Date
-              <input name="date" type="date" defaultValue={day(1)} required />
-            </label>
-            <label>
-              Time
-              <input name="time" type="time" />
-            </label>
-            <button className="button primary small">Save round</button>
-          </form>
-        )}
-        {a.rounds.map((r, i) => (
-          <section key={r.id} className="round-card">
-            <div className="round-title">
-              <span className="round-number">{i + 1}</span>
-              <div>
-                <h3>{r.title}</h3>
-                <span>
-                  {[formatDate(r.date), r.time].filter(Boolean).join(" · ")}
-                </span>
               </div>
-              <select
-                aria-label={`Status of ${r.title}`}
-                value={r.status}
-                onChange={(e) =>
-                  onUpdate({
-                    rounds: a.rounds.map((x) =>
-                      x.id === r.id
-                        ? { ...x, status: e.target.value as typeof r.status }
-                        : x,
-                    ),
-                  })
-                }
-              >
-                <option>Upcoming</option>
-                <option>Completed</option>
-                <option>Skipped</option>
-              </select>
-              <button
-                type="button"
-                className="icon-button"
-                disabled={i === 0}
-                aria-label={`Move ${r.title} up`}
-                onClick={() => moveRound(i, i - 1)}
-              >
-                <ArrowUp size={15} />
-              </button>
-              <button
-                type="button"
-                className="icon-button"
-                disabled={i === a.rounds.length - 1}
-                aria-label={`Move ${r.title} down`}
-                onClick={() => moveRound(i, i + 1)}
-              >
-                <ArrowDown size={15} />
-              </button>
-              <button
-                className="icon-button"
-                aria-label={`Delete ${r.title}`}
-                onClick={() => {
-                  if (confirm(`Delete ${r.title} and its notes?`))
-                    onUpdate({
-                      rounds: a.rounds.filter((x) => x.id !== r.id),
-                    });
-                }}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-            <div className="form-grid">
-              <label>
-                Round name
-                <input
-                  defaultValue={r.title}
-                  onBlur={(e) => {
-                    const title = e.target.value.trim();
-                    e.target.value = title || r.title;
-                    if (title && title !== r.title)
-                      updateRound(r.id, { title });
-                  }}
-                />
-              </label>
-              <label>
-                Scheduled date
-                <input
-                  type="date"
-                  defaultValue={r.date}
-                  onBlur={(e) => {
-                    if (!e.target.value) e.target.value = r.date;
-                    else if (e.target.value !== r.date)
-                      updateRound(r.id, { date: e.target.value });
-                  }}
-                />
-              </label>
-              <label>
-                Scheduled time
-                <input
-                  type="time"
-                  defaultValue={r.time ?? ""}
-                  onBlur={(e) => {
-                    if (e.target.value !== (r.time ?? ""))
-                      updateRound(r.id, { time: e.target.value });
-                  }}
-                />
-              </label>
-              <label>
-                Next action
-                <input
-                  defaultValue={r.nextAction ?? ""}
-                  onBlur={(e) => {
-                    if (e.target.value !== (r.nextAction ?? ""))
-                      updateRound(r.id, { nextAction: e.target.value });
-                  }}
-                />
-              </label>
-              <label>
-                Technical topics asked
-                <textarea
-                  rows={3}
-                  defaultValue={r.technicalTopics ?? ""}
-                  onBlur={(e) => {
-                    if (e.target.value !== (r.technicalTopics ?? ""))
-                      updateRound(r.id, { technicalTopics: e.target.value });
-                  }}
-                />
-              </label>
-              <label>
-                Round outcome
-                <textarea
-                  rows={3}
-                  defaultValue={r.outcome ?? ""}
-                  onBlur={(e) => {
-                    if (e.target.value !== (r.outcome ?? ""))
-                      updateRound(r.id, { outcome: e.target.value });
-                  }}
-                />
-              </label>
-            </div>
-            <div className="round-notes">
-              <MarkdownNote
-                label="Preparation notes"
-                value={r.prep}
-                template={preparationNoteTemplate}
-                filename={`${noteFilename}-round-${i + 1}-prep`}
-                onSave={(prep) =>
-                  onUpdate({
-                    rounds: a.rounds.map((x) =>
-                      x.id === r.id ? { ...x, prep } : x,
-                    ),
-                  })
-                }
-              />
-              <MarkdownNote
-                label="Interview notes"
-                value={r.notes}
-                template={interviewNoteTemplate}
-                filename={`${noteFilename}-round-${i + 1}-interview`}
-                onSave={(notes) =>
-                  onUpdate({
-                    rounds: a.rounds.map((x) =>
-                      x.id === r.id ? { ...x, notes } : x,
-                    ),
-                  })
-                }
-              />
-              <button
-                type="button"
-                className="text-button"
-                onClick={() =>
-                  downloadMarkdown(
-                    `${noteFilename}-round-${i + 1}`,
-                    exportRoundNotes(a, r, i),
-                  )
-                }
-              >
-                <Download size={14} /> Export round notes
-              </button>
-            </div>
-          </section>
-        ))}
-        {!a.rounds.length && !addRound && (
-          <Empty
-            icon={CalendarDays}
-            title="Prepare for what’s next"
-            text="Add your first round to keep interview dates and notes together."
+              <div className="form-grid">
+                <label>
+                  Round name
+                  <input
+                    defaultValue={r.title}
+                    onBlur={(e) => {
+                      const title = e.target.value.trim();
+                      e.target.value = title || r.title;
+                      if (title && title !== r.title)
+                        updateRound(r.id, { title });
+                    }}
+                  />
+                </label>
+                <label>
+                  Scheduled date
+                  <input
+                    type="date"
+                    defaultValue={r.date}
+                    onBlur={(e) => {
+                      if (!e.target.value) e.target.value = r.date;
+                      else if (e.target.value !== r.date)
+                        updateRound(r.id, { date: e.target.value });
+                    }}
+                  />
+                </label>
+                <label>
+                  Scheduled time
+                  <input
+                    type="time"
+                    defaultValue={r.time ?? ""}
+                    onBlur={(e) => {
+                      if (e.target.value !== (r.time ?? ""))
+                        updateRound(r.id, { time: e.target.value });
+                    }}
+                  />
+                </label>
+                <label>
+                  Next action
+                  <input
+                    defaultValue={r.nextAction ?? ""}
+                    onBlur={(e) => {
+                      if (e.target.value !== (r.nextAction ?? ""))
+                        updateRound(r.id, { nextAction: e.target.value });
+                    }}
+                  />
+                </label>
+                <label>
+                  Technical topics asked
+                  <textarea
+                    rows={3}
+                    defaultValue={r.technicalTopics ?? ""}
+                    onBlur={(e) => {
+                      if (e.target.value !== (r.technicalTopics ?? ""))
+                        updateRound(r.id, { technicalTopics: e.target.value });
+                    }}
+                  />
+                </label>
+                <label>
+                  Round outcome
+                  <textarea
+                    rows={3}
+                    defaultValue={r.outcome ?? ""}
+                    onBlur={(e) => {
+                      if (e.target.value !== (r.outcome ?? ""))
+                        updateRound(r.id, { outcome: e.target.value });
+                    }}
+                  />
+                </label>
+              </div>
+              <div className="round-notes">
+                {(
+                  [
+                    ["prep", "Preparation notes"],
+                    ["notes", "Interview notes"],
+                  ] as const
+                ).map(([field, label]) => (
+                  <button
+                    key={field}
+                    type="button"
+                    className="button small"
+                    onClick={(event) => {
+                      noteOrigin.current = {
+                        button: event.currentTarget,
+                        scroll: window.scrollY,
+                      };
+                      setRoundNote({ roundId: r.id, field });
+                    }}
+                  >
+                    <Pencil size={14} /> {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() =>
+                    downloadMarkdown(
+                      `${noteFilename}-round-${i + 1}`,
+                      exportRoundNotes(a, r, i),
+                    )
+                  }
+                >
+                  <Download size={14} /> Export round notes
+                </button>
+              </div>
+            </section>
+          ))}
+          {!a.rounds.length && !addRound && (
+            <Empty
+              icon={CalendarDays}
+              title="Prepare for what’s next"
+              text="Add your first round to keep interview dates and notes together."
+            />
+          )}
+        </section>
+      </div>
+      {roundNote && noteRound && (
+        <div className="round-note-workspace">
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => setRoundNote(null)}
+          >
+            <ChevronLeft size={16} /> Back to application
+          </button>
+          <h1 ref={noteHeading} tabIndex={-1}>
+            {noteRound.title}
+          </h1>
+          <p>
+            {a.company} · {a.role}
+          </p>
+          <MarkdownNote
+            key={`${noteRound.id}-${roundNote.field}`}
+            label={
+              roundNote.field === "prep"
+                ? "Preparation notes"
+                : "Interview notes"
+            }
+            value={noteRound[roundNote.field]}
+            filename={`${noteFilename}-round-${noteRoundIndex + 1}-${roundNote.field === "prep" ? "prep" : "interview"}`}
+            onSave={(value) =>
+              updateRound(noteRound.id, { [roundNote.field]: value })
+            }
           />
-        )}
-      </section>
+        </div>
+      )}
     </>
   );
 }
