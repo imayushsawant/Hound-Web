@@ -394,11 +394,11 @@
 }
 
 .app-layout:not(.preview-workspace) .application-overview {
-  grid-row: span 2;
+  grid-row: auto;
 }
 
 .app-layout:not(.preview-workspace) .application-notes {
-  grid-column: 2;
+  grid-column: 1 / -1;
 }
 
 .app-layout:not(.preview-workspace) .application-resume {
@@ -594,7 +594,7 @@
 }
 
 .app-layout:not(.preview-workspace) .application-overview {
-  align-self: start;
+  align-self: stretch;
 }
 
 .app-layout:not(.preview-workspace) .application-notes h2 > label {
