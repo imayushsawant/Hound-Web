@@ -509,79 +509,72 @@ export function Workspace({
         <p>Opening Hound…</p>
       </div>
     );
-  if (current) {
-    const companyOverview =
-      store.companies.find((entry) => entry.name === current.company)
-        ?.overview ?? "";
-    return (
-      <div
-        className={clsx(
-          "app-layout application-layout",
-          preview && "preview-workspace",
-        )}
-      >
-        <Detail
-          key={current.id}
-          application={current}
-          preview={preview}
-          cloud={cloud}
-          country={store.settings.country}
-          followUpDays={store.settings.followUpDays}
-          companyOverview={companyOverview}
-          onCompanyChange={(name) =>
-            setStore((s) => {
-              const existing = s.companies.find(
-                (entry) => entry.name.toLowerCase() === name.toLowerCase(),
-              );
-              const canonical = existing?.name ?? name;
-              return {
-                ...s,
-                companies: existing
-                  ? s.companies
-                  : [
-                      ...s.companies,
-                      { name, domain: "", overview: "", notes: "" },
-                    ],
-                applications: s.applications.map((a) =>
-                  a.id === current.id
-                    ? { ...a, company: canonical, updated: day() }
-                    : a,
-                ),
-              };
-            })
-          }
-          onCompanyOverviewChange={(overview) =>
-            setStore((s) => ({
-              ...s,
-              companies: s.companies.map((entry) =>
-                entry.name === current.company ? { ...entry, overview } : entry,
-              ),
-            }))
-          }
-          onClose={() => setSelected(null)}
-          onUpdate={(patch) => update(current.id, patch)}
-          onDelete={() => {
-            if (
-              confirm(
-                `Delete your ${current.role} application at ${current.company}?`,
-              )
-            ) {
-              setStore((s) => ({
-                ...s,
-                applications: s.applications.filter((a) => a.id !== current.id),
-              }));
-              setSelected(null);
-              setToast("Application deleted");
-            }
-          }}
-          notify={setToast}
-        />
-        {notification}
-      </div>
-    );
-  }
+  const detail = current && (
+    <Detail
+      key={current.id}
+      application={current}
+      preview={preview}
+      cloud={cloud}
+      country={store.settings.country}
+      followUpDays={store.settings.followUpDays}
+      companyOverview={
+        store.companies.find((entry) => entry.name === current.company)
+          ?.overview ?? ""
+      }
+      onCompanyChange={(name) =>
+        setStore((s) => {
+          const existing = s.companies.find(
+            (entry) => entry.name.toLowerCase() === name.toLowerCase(),
+          );
+          const canonical = existing?.name ?? name;
+          return {
+            ...s,
+            companies: existing
+              ? s.companies
+              : [...s.companies, { name, domain: "", overview: "", notes: "" }],
+            applications: s.applications.map((a) =>
+              a.id === current.id
+                ? { ...a, company: canonical, updated: day() }
+                : a,
+            ),
+          };
+        })
+      }
+      onCompanyOverviewChange={(overview) =>
+        setStore((s) => ({
+          ...s,
+          companies: s.companies.map((entry) =>
+            entry.name === current.company ? { ...entry, overview } : entry,
+          ),
+        }))
+      }
+      onClose={() => setSelected(null)}
+      onUpdate={(patch) => update(current.id, patch)}
+      onDelete={() => {
+        if (
+          confirm(
+            `Delete your ${current.role} application at ${current.company}?`,
+          )
+        ) {
+          setStore((s) => ({
+            ...s,
+            applications: s.applications.filter((a) => a.id !== current.id),
+          }));
+          setSelected(null);
+          setToast("Application deleted");
+        }
+      }}
+      notify={setToast}
+    />
+  );
   return (
-    <div className={clsx("app-layout", preview && "preview-workspace")}>
+    <div
+      className={clsx(
+        "app-layout",
+        preview && "preview-workspace",
+        current && "has-application-detail",
+      )}
+    >
       {mobile && (
         <button
           className="sidebar-scrim"
@@ -738,7 +731,12 @@ export function Workspace({
             </div>
           </div>
         </header>
-        <Content className="workspace-content">
+        {detail && (
+          <Content className="workspace-content application-detail">
+            {detail}
+          </Content>
+        )}
+        <Content className="workspace-content" hidden={Boolean(current)}>
           <div className="page-heading">
             <div>
               <div className="eyebrow">YOUR NEXT CHAPTER</div>
@@ -1488,9 +1486,9 @@ function Detail({
 }) {
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    if (!preview) window.scrollTo(0, 0);
     back.current?.focus();
-    window.scrollTo(0, 0);
-  }, []);
+  }, [preview]);
   const computedAction = nextAction({ ...a, nextAction: "" }, followUpDays);
   const updateRound = (id: string, patch: Partial<Round>) =>
     onUpdate({
@@ -1565,7 +1563,7 @@ function Detail({
   );
   const noteFilename = `${a.company}-${a.role}`;
   return (
-    <main className="application-detail">
+    <>
       <div className="application-detail-nav">
         <button ref={back} className="button" onClick={onClose}>
           <ChevronLeft size={16} /> Back to workspace
@@ -2166,7 +2164,7 @@ function Detail({
           Changes save when you leave a field.
         </p>
       </section>
-    </main>
+    </>
   );
 }
 

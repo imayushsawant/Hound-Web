@@ -201,15 +201,18 @@
   }
 }
 
-.app-layout.application-layout {
-  display: block;
-  min-height: 100dvh;
+.app-layout.has-application-detail:not(.preview-workspace) .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
 }
 
-.application-detail {
-  width: min(1120px, 100%);
-  margin: 0 auto;
-  padding: 28px clamp(16px, 4vw, 56px) 48px;
+.workspace-content[hidden] {
+  display: none;
+}
+
+.workspace-content.application-detail {
+  padding-bottom: 32px;
 }
 
 .application-detail-nav,
@@ -310,8 +313,4 @@
   margin-top: 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
-}
-
-.application-layout .toast {
-  left: 50%;
 }
