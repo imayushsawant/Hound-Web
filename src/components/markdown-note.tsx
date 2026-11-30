@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useId, useState } from "react";
-import { Download } from "lucide-react";
+import { Download } from "./hound-icons";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { downloadMarkdown, toggleMarkdownTask } from "@/lib/notes";

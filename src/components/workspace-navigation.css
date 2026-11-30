@@ -80,8 +80,25 @@
     padding 160ms;
 }
 
-.app-layout:not(.preview-workspace) .sidebar .nav-item > svg {
+.sidebar-nav-icon {
+  display: inline-grid;
   flex: none;
+  place-items: center;
+}
+
+.app-layout:not(.preview-workspace) .sidebar-nav-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #22314d;
+  color: #c3d2ee;
+}
+
+.app-layout:not(.preview-workspace)
+  .nav-item:is(.selected, :hover)
+  .sidebar-nav-icon {
+  background: #344b76;
+  color: #deebff;
 }
 
 .app-layout:not(.preview-workspace) .sidebar .nav-item:hover {
@@ -199,6 +216,13 @@
     .sidebar
     .nav-item {
     padding-left: 19px;
+  }
+
+  .app-layout:not(.preview-workspace)[data-sidebar-collapsed]
+    .sidebar
+    .sidebar-nav-icon {
+    width: 18px;
+    background: transparent;
   }
 
   [data-sidebar-collapsed] .bounce-nav {

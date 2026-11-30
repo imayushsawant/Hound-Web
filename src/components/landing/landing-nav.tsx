@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "../hound-icons";
 import { HoundMark } from "@/components/hound-mark";
 
 export function LandingNav({

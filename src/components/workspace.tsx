@@ -30,9 +30,9 @@ import {
   Pencil,
   ExternalLink,
   PanelsTopLeft,
-  LayoutGrid,
-  Files,
-  CalendarClock,
+  CompassRose,
+  StackSimple,
+  ChatsTeardrop,
   ListFilter,
   Menu,
   PanelLeftClose,
@@ -43,7 +43,7 @@ import {
   Trash2,
   Upload,
   X,
-} from "lucide-react";
+} from "./hound-icons";
 import clsx from "clsx";
 import {
   active,
@@ -97,9 +97,9 @@ type CloudWorkspace = {
   flush: () => Promise<boolean>;
 };
 const navigation = [
-  { name: "Overview", icon: LayoutGrid },
-  { name: "Applications", icon: Files },
-  { name: "Interviews", icon: CalendarClock },
+  { name: "Overview", icon: CompassRose },
+  { name: "Applications", icon: StackSimple },
+  { name: "Interviews", icon: ChatsTeardrop },
   { name: "Companies", icon: Building2 },
   { name: "Job boards", icon: PanelsTopLeft },
 ] as const;
@@ -123,7 +123,7 @@ function Logo({ name }: { name: string }) {
           onError={() => setFailedSource(source)}
         />
       ) : (
-        <BriefcaseBusiness size={18} aria-hidden="true" />
+        <Building2 size={18} />
       )}
     </span>
   );
@@ -827,7 +827,7 @@ export function Workspace({
           <RareUiBounceNav
             destinations={navigation.map(({ name, icon: Icon }) => ({
               label: name,
-              icon: <Icon size={18} strokeWidth={1.75} aria-hidden="true" />,
+              icon: <Icon size={18} />,
               count:
                 name === "Applications"
                   ? store.applications.length
@@ -847,7 +847,9 @@ export function Workspace({
                 aria-current={page === "Settings" ? "page" : undefined}
                 onClick={() => navigate("Settings")}
               >
-                <Settings2 size={18} aria-hidden="true" />
+                <span className="sidebar-nav-icon">
+                  <Settings2 size={18} />
+                </span>
                 <span className="sidebar-item-label">Settings</span>
                 <span className="sidebar-tooltip" aria-hidden="true">
                   Settings

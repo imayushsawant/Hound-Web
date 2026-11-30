@@ -8,9 +8,9 @@ import {
   CalendarDays,
   Check,
   FileText,
-  Layers3,
+  CardsThree,
   ListChecks,
-} from "lucide-react";
+} from "../hound-icons";
 import { Workspace } from "@/components/workspace";
 import { createShowcaseStore } from "@/lib/showcase";
 import { formatDate } from "@/lib/domain";
@@ -131,7 +131,7 @@ export function Landing() {
             </div>
             <div className="product-footnote">
               <span>
-                <Layers3 size={14} /> One workspace. Every possibility.
+                <CardsThree size={14} /> One workspace. Every possibility.
               </span>
               <a href="#applications">Explore your applications</a>
             </div>

@@ -7,7 +7,7 @@ import {
   FileText,
   Plus,
   RotateCcw,
-} from "lucide-react";
+} from "../hound-icons";
 import { Stage } from "../kit/stage";
 import { Window } from "../kit/window";
 import { Row } from "../kit/parts/Row";

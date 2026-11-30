@@ -81,7 +81,7 @@ export function RareUiBounceNav({
             aria-label={label}
             onClick={() => onSelect(index)}
           >
-            {icon}
+            <span className="sidebar-nav-icon">{icon}</span>
             <span className="sidebar-item-label">{label}</span>
             {count !== undefined && <span className="nav-count">{count}</span>}
             <span className="sidebar-tooltip" aria-hidden="true">
