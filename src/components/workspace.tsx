@@ -1,7 +1,15 @@
 "use client";
 import { HoundMark } from "@/components/hound-mark";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowDown,
   ArrowUpDown,
@@ -38,6 +46,7 @@ import {
   active,
   addDays,
   Application,
+  Company,
   Round,
   Board,
   day,
@@ -68,6 +77,8 @@ import {
 import { removeFixtures } from "@/lib/fixtures";
 import { BrandMark } from "./kit/parts/BrandMark";
 import { brandMarks, type BrandName } from "./kit/brands";
+import { companyFavicon } from "@/lib/company-logo";
+import { CompanyBranding } from "./company-branding";
 import "./workspace.css";
 import "./workspace-revamp.css";
 
@@ -89,11 +100,26 @@ const navigation = [
   { name: "Companies", icon: Building2 },
   { name: "Job boards", icon: PanelsTopLeft },
 ] as const;
+const CompanyDirectory = createContext<Company[]>([]);
 function Logo({ name }: { name: string }) {
+  const companies = useContext(CompanyDirectory);
+  const source = companyFavicon(
+    companies.find((company) => company.name === name),
+  );
+  const [failedSource, setFailedSource] = useState("");
+
   const brand = name.trim().toLowerCase() as BrandName;
   return (
     <span className="company-logo">
-      {brand in brandMarks ? (
+      {source && failedSource !== source ? (
+        <img
+          src={source}
+          alt=""
+          className="company-favicon"
+          referrerPolicy="no-referrer"
+          onError={() => setFailedSource(source)}
+        />
+      ) : brand in brandMarks ? (
         <BrandMark brand={brand} tile={false} surface="light" size={21} />
       ) : (
         <BriefcaseBusiness size={18} aria-hidden="true" />
@@ -257,6 +283,18 @@ export function Workspace({
       setSelected(application.id);
     }
   };
+  const updateCompany = (name: string, patch: Partial<Company>) =>
+    setStore((store) => ({
+      ...store,
+      companies: store.companies.map((company) =>
+        company.name === name ? { ...company, ...patch } : company,
+      ),
+      applications: store.applications.map((application) =>
+        application.company === name
+          ? { ...application, updated: day() }
+          : application,
+      ),
+    }));
   const navigate = (p: Page) => {
     setRoundCompletion(null);
     setPage(p);
@@ -593,6 +631,10 @@ export function Workspace({
       cloud={cloud}
       country={store.settings.country}
       followUpDays={store.settings.followUpDays}
+      companyBranding={store.companies.find(
+        (entry) => entry.name === current.company,
+      )!}
+      onCompanyBrandingChange={(patch) => updateCompany(current.company, patch)}
       companyOverview={
         store.companies.find((entry) => entry.name === current.company)
           ?.overview ?? ""
@@ -653,598 +695,787 @@ export function Workspace({
     />
   );
   return (
-    <div
-      className={clsx(
-        "app-layout",
-        preview && "preview-workspace",
-        current && "has-application-detail",
-      )}
-    >
-      {mobile && (
-        <button
-          className="sidebar-scrim"
-          aria-label="Close navigation"
-          onClick={() => setMobile(false)}
-        />
-      )}
-      <aside className={clsx("sidebar", mobile && "mobile-open")}>
-        <a
-          className="brand"
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            navigate("Overview");
-          }}
-        >
-          <HoundMark /> hound
-          <span className="brand-period">.</span>
-        </a>
-        <div className="nav-label">WORKSPACE</div>
-        <nav>
-          {navigation.map(({ name, icon: Icon }) => (
-            <button
-              key={name}
-              className={clsx("nav-item", page === name && "selected")}
-              onClick={() => navigate(name)}
-            >
-              <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-              {name}
-              {name === "Applications" && (
-                <span className="nav-count">{store.applications.length}</span>
-              )}
-              {name === "Interviews" && rounds.length > 0 && (
-                <span className="nav-count">{rounds.length}</span>
-              )}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          {!preview && (
-            <button
-              className={clsx("nav-item", page === "Settings" && "selected")}
-              onClick={() => navigate("Settings")}
-            >
-              <Settings2 size={18} />
-              Settings
-            </button>
-          )}
-          {account || (
-            <div className="profile">
-              <span className="profile-avatar">
-                {store.settings.name.slice(0, 1) || "Y"}
-              </span>
-              <div>
-                <strong>{store.settings.name || "Your account"}</strong>
-                <span>Personal</span>
-              </div>
+    <CompanyDirectory.Provider value={store.companies}>
+      <div
+        className={clsx(
+          "app-layout",
+          preview && "preview-workspace",
+          current && "has-application-detail",
+        )}
+      >
+        {mobile && (
+          <button
+            className="sidebar-scrim"
+            aria-label="Close navigation"
+            onClick={() => setMobile(false)}
+          />
+        )}
+        <aside className={clsx("sidebar", mobile && "mobile-open")}>
+          <a
+            className="brand"
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate("Overview");
+            }}
+          >
+            <HoundMark /> hound
+            <span className="brand-period">.</span>
+          </a>
+          <div className="nav-label">WORKSPACE</div>
+          <nav>
+            {navigation.map(({ name, icon: Icon }) => (
               <button
-                className="icon-button"
-                aria-label="Account settings"
+                key={name}
+                className={clsx("nav-item", page === name && "selected")}
+                onClick={() => navigate(name)}
+              >
+                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                {name}
+                {name === "Applications" && (
+                  <span className="nav-count">{store.applications.length}</span>
+                )}
+                {name === "Interviews" && rounds.length > 0 && (
+                  <span className="nav-count">{rounds.length}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+          <div className="sidebar-bottom">
+            {!preview && (
+              <button
+                className={clsx("nav-item", page === "Settings" && "selected")}
                 onClick={() => navigate("Settings")}
               >
-                <Ellipsis size={18} />
+                <Settings2 size={18} />
+                Settings
               </button>
-            </div>
-          )}
-        </div>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <div>
-            <button
-              className="icon-button mobile-menu"
-              aria-label="Open navigation"
-              onClick={() => setMobile(true)}
-            >
-              <Menu size={20} />
-            </button>
-            <span className="breadcrumb">
-              <button
-                type="button"
-                className="workspace-home"
-                onClick={() => navigate("Overview")}
-              >
-                Workspace
-              </button>
-              <ChevronRight size={13} /> <strong>{page}</strong>
-            </span>
+            )}
+            {account || (
+              <div className="profile">
+                <span className="profile-avatar">
+                  {store.settings.name.slice(0, 1) || "Y"}
+                </span>
+                <div>
+                  <strong>{store.settings.name || "Your account"}</strong>
+                  <span>Personal</span>
+                </div>
+                <button
+                  className="icon-button"
+                  aria-label="Account settings"
+                  onClick={() => navigate("Settings")}
+                >
+                  <Ellipsis size={18} />
+                </button>
+              </div>
+            )}
           </div>
-          <div className="topbar-actions">
-            <span className="today">
-              {new Date().toLocaleDateString("en-US", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-              })}
-            </span>
-            <div className="notification-wrap">
+        </aside>
+        <div className="main-shell">
+          <header className="topbar">
+            <div>
               <button
-                className={clsx("icon-button", reminders && "pressed")}
-                aria-label={`Reminders, ${reminderCount} due`}
-                aria-expanded={reminders}
-                onClick={() => setReminders(!reminders)}
+                className="icon-button mobile-menu"
+                aria-label="Open navigation"
+                onClick={() => setMobile(true)}
               >
-                <Bell size={18} />
-                {reminderCount > 0 && <i />}
+                <Menu size={20} />
               </button>
-              {reminders && (
-                <div className="popover">
-                  <h3>
-                    Reminders <span className="count">{reminderCount}</span>
-                  </h3>
-                  {!reminderCount && (
-                    <p className="muted">You’re all caught up.</p>
-                  )}
-                  {followups.map((a) => (
-                    <button
-                      key={a.id}
-                      onClick={() => {
-                        setSelected(a.id);
-                        setReminders(false);
-                      }}
-                    >
-                      <Clock3 size={17} />
-                      <span>
-                        Follow up with {a.company}
-                        <small>{a.role}</small>
-                      </span>
-                    </button>
-                  ))}
-                  {rounds
-                    .filter((r) => r.date <= day())
-                    .map((r) => (
+              <span className="breadcrumb">
+                <button
+                  type="button"
+                  className="workspace-home"
+                  onClick={() => navigate("Overview")}
+                >
+                  Workspace
+                </button>
+                <ChevronRight size={13} /> <strong>{page}</strong>
+              </span>
+            </div>
+            <div className="topbar-actions">
+              <span className="today">
+                {new Date().toLocaleDateString("en-US", {
+                  weekday: "short",
+                  month: "short",
+                  day: "numeric",
+                })}
+              </span>
+              <div className="notification-wrap">
+                <button
+                  className={clsx("icon-button", reminders && "pressed")}
+                  aria-label={`Reminders, ${reminderCount} due`}
+                  aria-expanded={reminders}
+                  onClick={() => setReminders(!reminders)}
+                >
+                  <Bell size={18} />
+                  {reminderCount > 0 && <i />}
+                </button>
+                {reminders && (
+                  <div className="popover">
+                    <h3>
+                      Reminders <span className="count">{reminderCount}</span>
+                    </h3>
+                    {!reminderCount && (
+                      <p className="muted">You’re all caught up.</p>
+                    )}
+                    {followups.map((a) => (
                       <button
-                        key={r.id}
+                        key={a.id}
                         onClick={() => {
-                          setSelected(r.application.id);
+                          setSelected(a.id);
                           setReminders(false);
                         }}
                       >
-                        <CalendarDays size={17} />
+                        <Clock3 size={17} />
                         <span>
-                          {r.title}
-                          <small>
-                            {r.application.company} · {formatDate(r.date)}
-                          </small>
+                          Follow up with {a.company}
+                          <small>{a.role}</small>
                         </span>
                       </button>
                     ))}
-                  {dueBoards.map((b) => (
-                    <button key={b.id} onClick={() => navigate("Job boards")}>
-                      <PanelsTopLeft size={17} />
-                      <span>
-                        Check {b.name}
-                        <small>Ready for your next check-in</small>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
-        {detail && (
-          <Content className="workspace-content application-detail">
-            {detail}
-          </Content>
-        )}
-        <Content className="workspace-content" hidden={Boolean(current)}>
-          <div className="page-heading">
-            <div>
-              <PageTitle className="workspace-title">
-                {company ||
-                  (page === "Overview" ? "Your search, in motion." : page)}
-              </PageTitle>
-              <p>
-                {page === "Overview"
-                  ? "Your applications, conversations, and what comes next."
-                  : page === "Applications"
-                    ? "Every opportunity, from the first save to the final offer."
-                    : page === "Interviews"
-                      ? "Know what’s coming. Walk in prepared."
-                      : page === "Companies"
-                        ? "Research and applications, organised by company."
-                        : page === "Job boards"
-                          ? "Keep your job sources on a regular check-in."
-                          : "Make this workspace yours."}
-              </p>
-            </div>
-            {["Overview", "Applications", "Companies"].includes(page) && (
-              <button
-                className="button primary"
-                onClick={() => setModal("application")}
-              >
-                <Plus size={17} />
-                Add application
-              </button>
-            )}
-            {page === "Job boards" && (
-              <button
-                className="button primary"
-                onClick={() => setModal("board")}
-              >
-                <Plus size={17} />
-                Add job board
-              </button>
-            )}
-          </div>
-          {page === "Overview" && (
-            <>
-              <div className="stats">
-                {[
-                  {
-                    label: "Active applications",
-                    value: store.applications.filter(active).length,
-                    icon: BriefcaseBusiness,
-                    detail: "Opportunities in progress",
-                    tone: "green",
-                    onClick: () => {
-                      navigate("Applications");
-                      setTab("Active");
-                    },
-                  },
-                  {
-                    label: "Interviews ahead",
-                    value: rounds.length,
-                    icon: CalendarDays,
-                    detail: rounds[0]
-                      ? `Next up ${formatDate(rounds[0].date)}`
-                      : "Nothing scheduled yet",
-                    tone: "purple",
-                    onClick: () => navigate("Interviews"),
-                  },
-                  {
-                    label: "Offers received",
-                    value: store.applications.filter((a) => a.stage === "Offer")
-                      .length,
-                    icon: CheckCheck,
-                    detail: "A step toward your next chapter",
-                    tone: "amber",
-                    onClick: () => {
-                      navigate("Applications");
-                      setFilter("Offer");
-                    },
-                  },
-                  {
-                    label: "Follow-ups due",
-                    value: followups.length,
-                    icon: Clock3,
-                    detail: followups.length
-                      ? "A good time to reconnect"
-                      : "You’re all caught up",
-                    tone: "blue",
-                    onClick: () => {
-                      navigate("Applications");
-                      setTab("Follow-ups");
-                    },
-                  },
-                ].map(({ label, value, icon: Icon, detail, tone, onClick }) => (
-                  <button className="stat" key={label} onClick={onClick}>
-                    <div className="stat-top">
-                      <span>{label}</span>
-                      <Icon size={17} className={tone} />
-                    </div>
-                    <strong>{value}</strong>
-                    <small>{detail}</small>
-                  </button>
-                ))}
-              </div>
-              <div className="overview-grid">
-                <section className="upcoming-card">
-                  <div className="section-title">
-                    <h2>
-                      <CalendarDays size={17} />
-                      Coming up
-                    </h2>
-                    <button
-                      className="text-button"
-                      onClick={() => navigate("Interviews")}
-                    >
-                      View schedule <ChevronRight size={14} />
-                    </button>
-                  </div>
-                  {rounds.length ? (
-                    rounds.slice(0, 2).map((r) => (
-                      <div className="dashboard-round-row" key={r.id}>
+                    {rounds
+                      .filter((r) => r.date <= day())
+                      .map((r) => (
                         <button
-                          className="upcoming-row"
-                          onClick={() => setSelected(r.application.id)}
+                          key={r.id}
+                          onClick={() => {
+                            setSelected(r.application.id);
+                            setReminders(false);
+                          }}
                         >
-                          <div className="date-block">
-                            <span>
-                              {new Date(
-                                `${r.date}T12:00:00`,
-                              ).toLocaleDateString("en-US", { month: "short" })}
-                            </span>
-                            <strong>{r.date.slice(8, 10)}</strong>
-                          </div>
-                          <div className="upcoming-info">
-                            <strong>{r.title}</strong>
-                            <span>
-                              <Logo name={r.application.company} />
-                              {r.application.company}
-                              <span className="separator">·</span>
-                              {r.application.role}
-                            </span>
-                          </div>
-                          <span className="round-label">
-                            {r.date < day()
-                              ? "Overdue"
-                              : r.date === day()
-                                ? "Today"
-                                : r.date === day(1)
-                                  ? "Tomorrow"
-                                  : new Date(
-                                      `${r.date}T12:00:00`,
-                                    ).toLocaleDateString("en-US", {
-                                      weekday: "long",
-                                    })}
+                          <CalendarDays size={17} />
+                          <span>
+                            {r.title}
+                            <small>
+                              {r.application.company} · {formatDate(r.date)}
+                            </small>
                           </span>
-                          <ChevronRight size={16} />
                         </button>
-                        <RoundStatusSelect
-                          round={r}
-                          onChange={(status) =>
-                            updateRoundStatus(r.application, r.id, status)
-                          }
-                        />
-                      </div>
-                    ))
-                  ) : (
-                    <div className="compact-empty">
-                      Your upcoming interviews will appear here.
-                    </div>
-                  )}
-                </section>
-                <section className="followup-card">
-                  <div className="section-title">
-                    <h2>
-                      <Clock3 size={17} />
-                      Worth a follow-up
-                    </h2>
-                    <span className="count">{followups.length}</span>
-                  </div>
-                  {followups.length ? (
-                    followups.slice(0, 2).map((a) => (
-                      <button
-                        className="followup-row"
-                        key={a.id}
-                        onClick={() => setSelected(a.id)}
-                      >
-                        <Logo name={a.company} />
+                      ))}
+                    {dueBoards.map((b) => (
+                      <button key={b.id} onClick={() => navigate("Job boards")}>
+                        <PanelsTopLeft size={17} />
                         <span>
-                          <strong>{a.company}</strong>
-                          <small>{a.role}</small>
+                          Check {b.name}
+                          <small>Ready for your next check-in</small>
                         </span>
-                        <span className="followup-age">
-                          Applied {formatDate(a.applied)}
-                        </span>
-                        <ChevronRight size={15} />
                       </button>
-                    ))
-                  ) : (
-                    <div className="compact-empty">
-                      No follow-ups due. Keep the momentum going.
-                    </div>
-                  )}
-                </section>
-              </div>
-              {table}
-            </>
-          )}
-          {page === "Applications" && table}
-          {page === "Interviews" && (
-            <section className="content-card">
-              <div className="section-title">
-                <h2>
-                  Upcoming rounds <span className="count">{rounds.length}</span>
-                </h2>
-              </div>
-              {rounds.length ? (
-                rounds.map((r) => (
-                  <div className="dashboard-round-row" key={r.id}>
-                    <button
-                      className="schedule-row"
-                      onClick={() => setSelected(r.application.id)}
-                    >
-                      <div className="date-block">
-                        <span>
-                          {new Date(`${r.date}T12:00:00`).toLocaleDateString(
-                            "en-US",
-                            { month: "short" },
-                          )}
-                        </span>
-                        <strong>{r.date.slice(8, 10)}</strong>
-                      </div>
-                      <Logo name={r.application.company} />
-                      <div>
-                        <strong>{r.title}</strong>
-                        <p>
-                          {r.application.company} · {r.application.role}
-                        </p>
-                      </div>
-                      <span className={r.date < day() ? "due" : "muted"}>
-                        {r.date < day() ? "Overdue" : "Upcoming"}
-                      </span>
-                      <ChevronRight size={16} />
-                    </button>
-                    <RoundStatusSelect
-                      round={r}
-                      onChange={(status) =>
-                        updateRoundStatus(r.application, r.id, status)
-                      }
-                    />
+                    ))}
                   </div>
-                ))
-              ) : (
-                <Empty
-                  icon={CalendarDays}
-                  title="Room for your next conversation"
-                  text="Add interview rounds inside an application to see your schedule here."
-                />
-              )}
-            </section>
+                )}
+              </div>
+            </div>
+          </header>
+          {detail && (
+            <Content className="workspace-content application-detail">
+              {detail}
+            </Content>
           )}
-          {page === "Companies" &&
-            (company ? (
-              <>
+          <Content className="workspace-content" hidden={Boolean(current)}>
+            <div className="page-heading">
+              <div>
+                <PageTitle className="workspace-title">
+                  {company ||
+                    (page === "Overview" ? "Your search, in motion." : page)}
+                </PageTitle>
+                <p>
+                  {page === "Overview"
+                    ? "Your applications, conversations, and what comes next."
+                    : page === "Applications"
+                      ? "Every opportunity, from the first save to the final offer."
+                      : page === "Interviews"
+                        ? "Know what’s coming. Walk in prepared."
+                        : page === "Companies"
+                          ? "Research and applications, organised by company."
+                          : page === "Job boards"
+                            ? "Keep your job sources on a regular check-in."
+                            : "Make this workspace yours."}
+                </p>
+              </div>
+              {["Overview", "Applications", "Companies"].includes(page) && (
                 <button
-                  className="text-button back-link"
-                  onClick={() => setCompany(null)}
+                  className="button primary"
+                  onClick={() => setModal("application")}
                 >
-                  <ChevronLeft size={15} />
-                  All companies
+                  <Plus size={17} />
+                  Add application
                 </button>
-                <section className="content-card company-overview">
-                  <Logo name={company} />
-                  <div>
-                    <h2>{company}</h2>
-                    <p>
-                      {store.companies.find((c) => c.name === company)
-                        ?.domain || "Add company details below"}
-                    </p>
-                  </div>
-                </section>
-                <section className="content-card company-fields">
-                  {(["domain", "overview", "notes"] as const).map((field) => (
-                    <label key={field}>
-                      {field === "domain"
-                        ? "Website"
-                        : field === "overview"
+              )}
+              {page === "Job boards" && (
+                <button
+                  className="button primary"
+                  onClick={() => setModal("board")}
+                >
+                  <Plus size={17} />
+                  Add job board
+                </button>
+              )}
+            </div>
+            {page === "Overview" && (
+              <>
+                <div className="stats">
+                  {[
+                    {
+                      label: "Active applications",
+                      value: store.applications.filter(active).length,
+                      icon: BriefcaseBusiness,
+                      detail: "Opportunities in progress",
+                      tone: "green",
+                      onClick: () => {
+                        navigate("Applications");
+                        setTab("Active");
+                      },
+                    },
+                    {
+                      label: "Interviews ahead",
+                      value: rounds.length,
+                      icon: CalendarDays,
+                      detail: rounds[0]
+                        ? `Next up ${formatDate(rounds[0].date)}`
+                        : "Nothing scheduled yet",
+                      tone: "purple",
+                      onClick: () => navigate("Interviews"),
+                    },
+                    {
+                      label: "Offers received",
+                      value: store.applications.filter(
+                        (a) => a.stage === "Offer",
+                      ).length,
+                      icon: CheckCheck,
+                      detail: "A step toward your next chapter",
+                      tone: "amber",
+                      onClick: () => {
+                        navigate("Applications");
+                        setFilter("Offer");
+                      },
+                    },
+                    {
+                      label: "Follow-ups due",
+                      value: followups.length,
+                      icon: Clock3,
+                      detail: followups.length
+                        ? "A good time to reconnect"
+                        : "You’re all caught up",
+                      tone: "blue",
+                      onClick: () => {
+                        navigate("Applications");
+                        setTab("Follow-ups");
+                      },
+                    },
+                  ].map(
+                    ({ label, value, icon: Icon, detail, tone, onClick }) => (
+                      <button className="stat" key={label} onClick={onClick}>
+                        <div className="stat-top">
+                          <span>{label}</span>
+                          <Icon size={17} className={tone} />
+                        </div>
+                        <strong>{value}</strong>
+                        <small>{detail}</small>
+                      </button>
+                    ),
+                  )}
+                </div>
+                <div className="overview-grid">
+                  <section className="upcoming-card">
+                    <div className="section-title">
+                      <h2>
+                        <CalendarDays size={17} />
+                        Coming up
+                      </h2>
+                      <button
+                        className="text-button"
+                        onClick={() => navigate("Interviews")}
+                      >
+                        View schedule <ChevronRight size={14} />
+                      </button>
+                    </div>
+                    {rounds.length ? (
+                      rounds.slice(0, 2).map((r) => (
+                        <div className="dashboard-round-row" key={r.id}>
+                          <button
+                            className="upcoming-row"
+                            onClick={() => setSelected(r.application.id)}
+                          >
+                            <div className="date-block">
+                              <span>
+                                {new Date(
+                                  `${r.date}T12:00:00`,
+                                ).toLocaleDateString("en-US", {
+                                  month: "short",
+                                })}
+                              </span>
+                              <strong>{r.date.slice(8, 10)}</strong>
+                            </div>
+                            <div className="upcoming-info">
+                              <strong>{r.title}</strong>
+                              <span>
+                                <Logo name={r.application.company} />
+                                {r.application.company}
+                                <span className="separator">·</span>
+                                {r.application.role}
+                              </span>
+                            </div>
+                            <span className="round-label">
+                              {r.date < day()
+                                ? "Overdue"
+                                : r.date === day()
+                                  ? "Today"
+                                  : r.date === day(1)
+                                    ? "Tomorrow"
+                                    : new Date(
+                                        `${r.date}T12:00:00`,
+                                      ).toLocaleDateString("en-US", {
+                                        weekday: "long",
+                                      })}
+                            </span>
+                            <ChevronRight size={16} />
+                          </button>
+                          <RoundStatusSelect
+                            round={r}
+                            onChange={(status) =>
+                              updateRoundStatus(r.application, r.id, status)
+                            }
+                          />
+                        </div>
+                      ))
+                    ) : (
+                      <div className="compact-empty">
+                        Your upcoming interviews will appear here.
+                      </div>
+                    )}
+                  </section>
+                  <section className="followup-card">
+                    <div className="section-title">
+                      <h2>
+                        <Clock3 size={17} />
+                        Worth a follow-up
+                      </h2>
+                      <span className="count">{followups.length}</span>
+                    </div>
+                    {followups.length ? (
+                      followups.slice(0, 2).map((a) => (
+                        <button
+                          className="followup-row"
+                          key={a.id}
+                          onClick={() => setSelected(a.id)}
+                        >
+                          <Logo name={a.company} />
+                          <span>
+                            <strong>{a.company}</strong>
+                            <small>{a.role}</small>
+                          </span>
+                          <span className="followup-age">
+                            Applied {formatDate(a.applied)}
+                          </span>
+                          <ChevronRight size={15} />
+                        </button>
+                      ))
+                    ) : (
+                      <div className="compact-empty">
+                        No follow-ups due. Keep the momentum going.
+                      </div>
+                    )}
+                  </section>
+                </div>
+                {table}
+              </>
+            )}
+            {page === "Applications" && table}
+            {page === "Interviews" && (
+              <section className="content-card">
+                <div className="section-title">
+                  <h2>
+                    Upcoming rounds{" "}
+                    <span className="count">{rounds.length}</span>
+                  </h2>
+                </div>
+                {rounds.length ? (
+                  rounds.map((r) => (
+                    <div className="dashboard-round-row" key={r.id}>
+                      <button
+                        className="schedule-row"
+                        onClick={() => setSelected(r.application.id)}
+                      >
+                        <div className="date-block">
+                          <span>
+                            {new Date(`${r.date}T12:00:00`).toLocaleDateString(
+                              "en-US",
+                              { month: "short" },
+                            )}
+                          </span>
+                          <strong>{r.date.slice(8, 10)}</strong>
+                        </div>
+                        <Logo name={r.application.company} />
+                        <div>
+                          <strong>{r.title}</strong>
+                          <p>
+                            {r.application.company} · {r.application.role}
+                          </p>
+                        </div>
+                        <span className={r.date < day() ? "due" : "muted"}>
+                          {r.date < day() ? "Overdue" : "Upcoming"}
+                        </span>
+                        <ChevronRight size={16} />
+                      </button>
+                      <RoundStatusSelect
+                        round={r}
+                        onChange={(status) =>
+                          updateRoundStatus(r.application, r.id, status)
+                        }
+                      />
+                    </div>
+                  ))
+                ) : (
+                  <Empty
+                    icon={CalendarDays}
+                    title="Room for your next conversation"
+                    text="Add interview rounds inside an application to see your schedule here."
+                  />
+                )}
+              </section>
+            )}
+            {page === "Companies" &&
+              (company ? (
+                <>
+                  <button
+                    className="text-button back-link"
+                    onClick={() => setCompany(null)}
+                  >
+                    <ChevronLeft size={15} />
+                    All companies
+                  </button>
+                  <section className="content-card company-overview">
+                    <Logo name={company} />
+                    <div>
+                      <h2>{company}</h2>
+                      <p>
+                        {store.companies.find((c) => c.name === company)
+                          ?.domain || "Add company details below"}
+                      </p>
+                    </div>
+                  </section>
+                  <section className="content-card company-fields">
+                    <CompanyBranding
+                      company={store.companies.find(
+                        (entry) => entry.name === company,
+                      )!}
+                      onSave={(patch) => updateCompany(company, patch)}
+                    />
+                    {(["overview", "notes"] as const).map((field) => (
+                      <label key={field}>
+                        {field === "overview"
                           ? "Company overview"
                           : "Company notes"}
-                      <textarea
-                        rows={field === "domain" ? 1 : 3}
-                        defaultValue={
-                          store.companies.find((c) => c.name === company)?.[
-                            field
-                          ] || ""
-                        }
-                        placeholder={
-                          field === "domain"
-                            ? "company.com"
-                            : "What would you like to remember?"
-                        }
-                        onBlur={(e) =>
+                        <textarea
+                          rows={3}
+                          defaultValue={
+                            store.companies.find((c) => c.name === company)?.[
+                              field
+                            ] || ""
+                          }
+                          placeholder="What would you like to remember?"
+                          onBlur={(e) =>
+                            setStore((s) => ({
+                              ...s,
+                              companies: s.companies.map((c) =>
+                                c.name === company
+                                  ? { ...c, [field]: e.target.value }
+                                  : c,
+                              ),
+                            }))
+                          }
+                        />
+                      </label>
+                    ))}
+                  </section>
+                  {table}
+                </>
+              ) : (
+                <>
+                  <label className="search company-search">
+                    <Search size={17} />
+                    <input
+                      placeholder="Find a company…"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      aria-label="Find a company"
+                    />
+                  </label>
+                  <div className="company-grid">
+                    {store.companies
+                      .filter((c) =>
+                        c.name.toLowerCase().includes(query.toLowerCase()),
+                      )
+                      .map((c) => (
+                        <button
+                          className="company-card"
+                          key={c.name}
+                          onClick={() => {
+                            setCompany(c.name);
+                            setQuery("");
+                          }}
+                        >
+                          <div>
+                            <Logo name={c.name} />
+                            <ChevronRight size={16} />
+                          </div>
+                          <h2>{c.name}</h2>
+                          <p>{c.domain || "Company profile"}</p>
+                          <footer>
+                            <span>
+                              {
+                                store.applications.filter(
+                                  (a) => a.company === c.name,
+                                ).length
+                              }{" "}
+                              applications
+                            </span>
+                            <span>
+                              {
+                                store.applications.filter(
+                                  (a) => a.company === c.name && active(a),
+                                ).length
+                              }{" "}
+                              active
+                            </span>
+                          </footer>
+                        </button>
+                      ))}
+                  </div>
+                  {!store.companies.length && (
+                    <Empty
+                      icon={Building2}
+                      title="Your future teams"
+                      text="Companies are created automatically when you add an application."
+                    />
+                  )}
+                </>
+              ))}
+            {page === "Job boards" && (
+              <div className="board-list">
+                {store.boards.map((b) => (
+                  <section className="content-card board-card" key={b.id}>
+                    <span className="board-icon">
+                      <PanelsTopLeft size={23} />
+                    </span>
+                    <div>
+                      <h2>
+                        {b.name}{" "}
+                        {safeUrl(b.url) && (
+                          <a
+                            href={safeUrl(b.url)}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`Visit ${b.name}`}
+                          >
+                            <ExternalLink size={14} />
+                          </a>
+                        )}
+                      </h2>
+                      <p>
+                        {!b.checked
+                          ? "Not checked yet"
+                          : `Last checked ${formatDate(b.checked)}`}
+                      </p>
+                    </div>
+                    <label className="board-frequency">
+                      Check every{" "}
+                      <select
+                        aria-label={`Check frequency for ${b.name}`}
+                        value={b.frequency}
+                        onChange={(e) =>
                           setStore((s) => ({
                             ...s,
-                            companies: s.companies.map((c) =>
-                              c.name === company
-                                ? { ...c, [field]: e.target.value }
-                                : c,
+                            boards: s.boards.map((x) =>
+                              x.id === b.id
+                                ? { ...x, frequency: Number(e.target.value) }
+                                : x,
                             ),
                           }))
                         }
-                      />
-                    </label>
-                  ))}
-                </section>
-                {table}
-              </>
-            ) : (
-              <>
-                <label className="search company-search">
-                  <Search size={17} />
-                  <input
-                    placeholder="Find a company…"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    aria-label="Find a company"
-                  />
-                </label>
-                <div className="company-grid">
-                  {store.companies
-                    .filter((c) =>
-                      c.name.toLowerCase().includes(query.toLowerCase()),
-                    )
-                    .map((c) => (
-                      <button
-                        className="company-card"
-                        key={c.name}
-                        onClick={() => {
-                          setCompany(c.name);
-                          setQuery("");
-                        }}
                       >
-                        <div>
-                          <Logo name={c.name} />
-                          <ChevronRight size={16} />
-                        </div>
-                        <h2>{c.name}</h2>
-                        <p>{c.domain || "Company profile"}</p>
-                        <footer>
-                          <span>
-                            {
-                              store.applications.filter(
-                                (a) => a.company === c.name,
-                              ).length
-                            }{" "}
-                            applications
-                          </span>
-                          <span>
-                            {
-                              store.applications.filter(
-                                (a) => a.company === c.name && active(a),
-                              ).length
-                            }{" "}
-                            active
-                          </span>
-                        </footer>
-                      </button>
-                    ))}
-                </div>
-                {!store.companies.length && (
-                  <Empty
-                    icon={Building2}
-                    title="Your future teams"
-                    text="Companies are created automatically when you add an application."
-                  />
-                )}
-              </>
-            ))}
-          {page === "Job boards" && (
-            <div className="board-list">
-              {store.boards.map((b) => (
-                <section className="content-card board-card" key={b.id}>
-                  <span className="board-icon">
-                    <PanelsTopLeft size={23} />
-                  </span>
-                  <div>
-                    <h2>
-                      {b.name}{" "}
-                      {safeUrl(b.url) && (
-                        <a
-                          href={safeUrl(b.url)}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`Visit ${b.name}`}
-                        >
-                          <ExternalLink size={14} />
-                        </a>
+                        {[1, 2, 3, 7, 14].map((n) => (
+                          <option key={n} value={n}>
+                            {n} {n === 1 ? "day" : "days"}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      className={clsx(
+                        "button",
+                        !dueBoards.some((x) => x.id === b.id) &&
+                          "checked-button",
                       )}
-                    </h2>
-                    <p>
-                      {!b.checked
-                        ? "Not checked yet"
-                        : `Last checked ${formatDate(b.checked)}`}
-                    </p>
-                  </div>
-                  <label className="board-frequency">
-                    Check every{" "}
-                    <select
-                      aria-label={`Check frequency for ${b.name}`}
-                      value={b.frequency}
-                      onChange={(e) =>
+                      onClick={() => {
                         setStore((s) => ({
                           ...s,
                           boards: s.boards.map((x) =>
-                            x.id === b.id
-                              ? { ...x, frequency: Number(e.target.value) }
-                              : x,
+                            x.id === b.id ? { ...x, checked: day() } : x,
                           ),
-                        }))
-                      }
+                        }));
+                        setToast(`${b.name} marked as checked`);
+                      }}
                     >
+                      <Check size={16} />
+                      {dueBoards.some((x) => x.id === b.id)
+                        ? "Mark checked"
+                        : "Checked"}
+                    </button>
+                    <button
+                      className="icon-button"
+                      aria-label={`Remove ${b.name}`}
+                      onClick={() => {
+                        if (confirm(`Remove ${b.name}?`))
+                          setStore((s) => ({
+                            ...s,
+                            boards: s.boards.filter((x) => x.id !== b.id),
+                          }));
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </section>
+                ))}
+                {!store.boards.length && (
+                  <Empty
+                    icon={PanelsTopLeft}
+                    title="Build your search routine"
+                    text="Add the job boards you visit and choose how often to check them."
+                  />
+                )}
+              </div>
+            )}
+            {page === "Settings" && (
+              <Settings
+                store={store}
+                setStore={setStore}
+                notify={setToast}
+                cloud={Boolean(cloud)}
+              />
+            )}
+            <footer className="page-footer">
+              <span>One opportunity at a time.</span>
+              <span>Hound · Your next chapter</span>
+            </footer>
+          </Content>
+        </div>
+        {modal && (
+          <Dialog
+            title={
+              modal === "application" ? "A new possibility" : "Add a job board"
+            }
+            description={
+              modal === "application"
+                ? "Start with the essentials. Fill in the rest as you go."
+                : "Keep your favorite sources on a regular check-in rhythm."
+            }
+            onClose={() => setModal(null)}
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const d = new FormData(e.currentTarget);
+                if (modal === "application") addApplication(d);
+                else {
+                  const b: Board = {
+                    id: crypto.randomUUID(),
+                    name: String(d.get("name")).trim(),
+                    url: String(d.get("url") || ""),
+                    frequency: Number(d.get("frequency")),
+                    checked: "",
+                  };
+                  setStore((s) => ({ ...s, boards: [...s.boards, b] }));
+                  setModal(null);
+                  setToast("Job board added");
+                }
+              }}
+            >
+              {modal === "application" ? (
+                <>
+                  <label>
+                    Company <span className="required">*</span>
+                    <CompanySelect
+                      companies={store.companies}
+                      applications={store.applications}
+                    />
+                  </label>
+                  <label>
+                    Role <span className="required">*</span>
+                    <input
+                      name="role"
+                      required
+                      maxLength={160}
+                      placeholder="e.g. Product Designer"
+                    />
+                  </label>
+                  <div className="form-grid">
+                    <label>
+                      Status
+                      <select name="stage" defaultValue="Applied">
+                        {stages.map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Applied date
+                      <input name="applied" type="date" defaultValue={day()} />
+                    </label>
+                  </div>
+                  <details>
+                    <summary>
+                      More details <Plus size={14} />
+                    </summary>
+                    <div className="form-grid">
+                      <label>
+                        Location
+                        <LocationSelect country={store.settings.country} />
+                      </label>
+                      <label>
+                        Employment type
+                        <select name="employment">
+                          <option>Full-time</option>
+                          <option>Internship</option>
+                          <option>Contract</option>
+                          <option>Part-time</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label>
+                      Source
+                      <SourceSelect />
+                    </label>
+                    <label>
+                      Posting URL
+                      <input name="url" type="url" placeholder="https://…" />
+                    </label>
+                  </details>
+                </>
+              ) : (
+                <>
+                  <label>
+                    Name
+                    <input
+                      name="name"
+                      required
+                      maxLength={120}
+                      placeholder="e.g. Wellfound"
+                      autoFocus
+                    />
+                  </label>
+                  <label>
+                    Website
+                    <input
+                      name="url"
+                      type="url"
+                      required
+                      placeholder="https://…"
+                    />
+                  </label>
+                  <label>
+                    Check every
+                    <select name="frequency">
                       {[1, 2, 3, 7, 14].map((n) => (
                         <option key={n} value={n}>
                           {n} {n === 1 ? "day" : "days"}
@@ -1252,207 +1483,27 @@ export function Workspace({
                       ))}
                     </select>
                   </label>
-                  <button
-                    className={clsx(
-                      "button",
-                      !dueBoards.some((x) => x.id === b.id) && "checked-button",
-                    )}
-                    onClick={() => {
-                      setStore((s) => ({
-                        ...s,
-                        boards: s.boards.map((x) =>
-                          x.id === b.id ? { ...x, checked: day() } : x,
-                        ),
-                      }));
-                      setToast(`${b.name} marked as checked`);
-                    }}
-                  >
-                    <Check size={16} />
-                    {dueBoards.some((x) => x.id === b.id)
-                      ? "Mark checked"
-                      : "Checked"}
-                  </button>
-                  <button
-                    className="icon-button"
-                    aria-label={`Remove ${b.name}`}
-                    onClick={() => {
-                      if (confirm(`Remove ${b.name}?`))
-                        setStore((s) => ({
-                          ...s,
-                          boards: s.boards.filter((x) => x.id !== b.id),
-                        }));
-                    }}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </section>
-              ))}
-              {!store.boards.length && (
-                <Empty
-                  icon={PanelsTopLeft}
-                  title="Build your search routine"
-                  text="Add the job boards you visit and choose how often to check them."
-                />
+                </>
               )}
-            </div>
-          )}
-          {page === "Settings" && (
-            <Settings
-              store={store}
-              setStore={setStore}
-              notify={setToast}
-              cloud={Boolean(cloud)}
-            />
-          )}
-          <footer className="page-footer">
-            <span>One opportunity at a time.</span>
-            <span>Hound · Your next chapter</span>
-          </footer>
-        </Content>
+              <div className="dialog-footer">
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => setModal(null)}
+                >
+                  Cancel
+                </button>
+                <button className="button primary" type="submit">
+                  <Plus size={16} />
+                  {modal === "application" ? "Add application" : "Add board"}
+                </button>
+              </div>
+            </form>
+          </Dialog>
+        )}
+        {notification}
       </div>
-      {modal && (
-        <Dialog
-          title={
-            modal === "application" ? "A new possibility" : "Add a job board"
-          }
-          description={
-            modal === "application"
-              ? "Start with the essentials. Fill in the rest as you go."
-              : "Keep your favorite sources on a regular check-in rhythm."
-          }
-          onClose={() => setModal(null)}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const d = new FormData(e.currentTarget);
-              if (modal === "application") addApplication(d);
-              else {
-                const b: Board = {
-                  id: crypto.randomUUID(),
-                  name: String(d.get("name")).trim(),
-                  url: String(d.get("url") || ""),
-                  frequency: Number(d.get("frequency")),
-                  checked: "",
-                };
-                setStore((s) => ({ ...s, boards: [...s.boards, b] }));
-                setModal(null);
-                setToast("Job board added");
-              }
-            }}
-          >
-            {modal === "application" ? (
-              <>
-                <label>
-                  Company <span className="required">*</span>
-                  <CompanySelect
-                    companies={store.companies}
-                    applications={store.applications}
-                  />
-                </label>
-                <label>
-                  Role <span className="required">*</span>
-                  <input
-                    name="role"
-                    required
-                    maxLength={160}
-                    placeholder="e.g. Product Designer"
-                  />
-                </label>
-                <div className="form-grid">
-                  <label>
-                    Status
-                    <select name="stage" defaultValue="Applied">
-                      {stages.map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Applied date
-                    <input name="applied" type="date" defaultValue={day()} />
-                  </label>
-                </div>
-                <details>
-                  <summary>
-                    More details <Plus size={14} />
-                  </summary>
-                  <div className="form-grid">
-                    <label>
-                      Location
-                      <LocationSelect country={store.settings.country} />
-                    </label>
-                    <label>
-                      Employment type
-                      <select name="employment">
-                        <option>Full-time</option>
-                        <option>Internship</option>
-                        <option>Contract</option>
-                        <option>Part-time</option>
-                      </select>
-                    </label>
-                  </div>
-                  <label>
-                    Source
-                    <SourceSelect />
-                  </label>
-                  <label>
-                    Posting URL
-                    <input name="url" type="url" placeholder="https://…" />
-                  </label>
-                </details>
-              </>
-            ) : (
-              <>
-                <label>
-                  Name
-                  <input
-                    name="name"
-                    required
-                    maxLength={120}
-                    placeholder="e.g. Wellfound"
-                    autoFocus
-                  />
-                </label>
-                <label>
-                  Website
-                  <input
-                    name="url"
-                    type="url"
-                    required
-                    placeholder="https://…"
-                  />
-                </label>
-                <label>
-                  Check every
-                  <select name="frequency">
-                    {[1, 2, 3, 7, 14].map((n) => (
-                      <option key={n} value={n}>
-                        {n} {n === 1 ? "day" : "days"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </>
-            )}
-            <div className="dialog-footer">
-              <button
-                type="button"
-                className="button"
-                onClick={() => setModal(null)}
-              >
-                Cancel
-              </button>
-              <button className="button primary" type="submit">
-                <Plus size={16} />
-                {modal === "application" ? "Add application" : "Add board"}
-              </button>
-            </div>
-          </form>
-        </Dialog>
-      )}
-      {notification}
-    </div>
+    </CompanyDirectory.Provider>
   );
 }
 
@@ -1566,6 +1617,8 @@ function Detail({
   country,
   followUpDays,
   companyOverview,
+  companyBranding,
+  onCompanyBrandingChange,
   completionRoundId,
   onFinishCompletion,
   onSaveOverview,
@@ -1581,6 +1634,10 @@ function Detail({
   country: string;
   followUpDays: number;
   companyOverview: string;
+  companyBranding: Company;
+  onCompanyBrandingChange: (
+    patch: Pick<Company, "domain" | "faviconUrl">,
+  ) => void;
   completionRoundId?: string;
   onFinishCompletion: () => void;
   onSaveOverview: (name: string, patch: Partial<Application>) => void;
@@ -1979,6 +2036,10 @@ function Detail({
           </section>
           <section className="application-section">
             <h2>Company overview</h2>
+            <CompanyBranding
+              company={companyBranding}
+              onSave={onCompanyBrandingChange}
+            />
             <label>
               Team size, culture, and mission
               <textarea

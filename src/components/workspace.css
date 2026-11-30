@@ -692,3 +692,26 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.company-favicon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.company-branding {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.company-branding > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.company-branding > button {
+  justify-self: start;
+}

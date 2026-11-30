@@ -45,6 +45,15 @@ try {
       "utf8",
     ),
   );
+  await db.query(
+    readFileSync(
+      new URL(
+        "../database/migrations/003_company_favicon.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   const {
     rows: [{ count }],
   } = await db.query(
