@@ -69,6 +69,7 @@ import { removeFixtures } from "@/lib/fixtures";
 import { BrandMark } from "./kit/parts/BrandMark";
 import { brandMarks, type BrandName } from "./kit/brands";
 import "./workspace.css";
+import "./workspace-revamp.css";
 
 type Page =
   | "Overview"
@@ -827,24 +828,21 @@ export function Workspace({
         <Content className="workspace-content" hidden={Boolean(current)}>
           <div className="page-heading">
             <div>
-              <div className="eyebrow">YOUR NEXT CHAPTER</div>
               <PageTitle className="workspace-title">
                 {company ||
-                  (page === "Overview"
-                    ? "A little progress, every day."
-                    : page)}
+                  (page === "Overview" ? "Your search, in motion." : page)}
               </PageTitle>
               <p>
                 {page === "Overview"
-                  ? "Keep your search in focus. Make your next move count."
+                  ? "Your applications, conversations, and what comes next."
                   : page === "Applications"
                     ? "Every opportunity, from the first save to the final offer."
                     : page === "Interviews"
                       ? "Know what’s coming. Walk in prepared."
                       : page === "Companies"
-                        ? "The places you could call your next team."
+                        ? "Research and applications, organised by company."
                         : page === "Job boards"
-                          ? "A simple rhythm for finding your next opportunity."
+                          ? "Keep your job sources on a regular check-in."
                           : "Make this workspace yours."}
               </p>
             </div>
