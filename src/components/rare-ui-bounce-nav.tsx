@@ -2,9 +2,7 @@
 // See rare-ui-license.txt for license and attribution terms.
 import { arc } from "motion";
 import { motion, useAnimate, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
-
-const dotSize = 6;
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 type Destination = {
   label: string;
@@ -22,49 +20,96 @@ export function RareUiBounceNav({
   onSelect: (index: number) => void;
 }) {
   const [dot, animate] = useAnimate<HTMLSpanElement>();
+  const track = useRef<HTMLDivElement>(null);
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
-  const previousY = useRef<number | null>(null);
+  const hasPosition = useRef(false);
+  const [positioned, setPositioned] = useState(false);
   const reduceMotion = useReducedMotion();
 
   useLayoutEffect(() => {
     const row = rows.current[active];
-    if (!row || !dot.current || !row.offsetHeight) {
-      previousY.current = null;
+    const marker = dot.current;
+    const list = track.current;
+    if (!row || !marker || !list) {
+      hasPosition.current = false;
+      setPositioned(false);
       return;
     }
 
-    const dpr = window.devicePixelRatio || 1;
-    const y =
-      Math.round((row.offsetTop + (row.offsetHeight - dotSize) / 2) * dpr) /
-      dpr;
-    const from = previousY.current;
-    previousY.current = y;
-    if (from === null || reduceMotion) {
-      void animate(dot.current, { x: 0, y }, { duration: 0 });
-      return;
-    }
+    let targetY: number | undefined;
+    let inFlight: ReturnType<typeof animate> | undefined;
 
-    const delta = y - from;
-    if (delta === 0) return;
-    const path = arc({
-      strength: Math.min(0.8, 14 / Math.abs(delta)),
-      direction: delta > 0 ? "ccw" : "cw",
-    });
-    void animate(
-      dot.current,
-      { x: 0, y },
-      { duration: 0.25, ease: "easeOut", path },
-    );
+    const position = (allowBounce: boolean) => {
+      const rowHeight = row.offsetHeight;
+      const markerHeight = marker.offsetHeight;
+      if (!rowHeight || !markerHeight) {
+        inFlight?.stop();
+        inFlight = undefined;
+        targetY = undefined;
+        hasPosition.current = false;
+        setPositioned(false);
+        return;
+      }
+
+      const dpr = window.devicePixelRatio || 1;
+      const y =
+        Math.round((row.offsetTop + (rowHeight - markerHeight) / 2) * dpr) /
+        dpr;
+      if (y === targetY) return;
+      targetY = y;
+
+      const from =
+        marker.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      const delta = y - from;
+      const shouldBounce =
+        allowBounce &&
+        !reduceMotion &&
+        hasPosition.current &&
+        Math.abs(delta) >= 1;
+      inFlight?.stop();
+      const playback = animate(
+        marker,
+        { x: 0, y },
+        shouldBounce
+          ? {
+              duration: 0.25,
+              ease: "easeOut",
+              path: arc({
+                strength: Math.min(0.8, 14 / Math.abs(delta)),
+                direction: delta > 0 ? "ccw" : "cw",
+              }),
+            }
+          : { duration: 0 },
+      );
+      inFlight = playback;
+
+      if (!hasPosition.current) {
+        void playback.then(() => {
+          if (inFlight !== playback) return;
+          hasPosition.current = true;
+          setPositioned(true);
+        });
+      }
+    };
+
+    position(true);
+    const observer = new ResizeObserver(() => position(false));
+    observer.observe(list);
+    return () => {
+      observer.disconnect();
+      inFlight?.stop();
+      inFlight = undefined;
+    };
   }, [active, animate, dot, reduceMotion]);
 
   return (
     <nav className="bounce-nav" aria-label="Workspace">
       <div className="nav-label">Workspace</div>
-      <div className="bounce-nav-list" data-slot="bounce-sidebar">
+      <div ref={track} className="bounce-nav-list" data-slot="bounce-sidebar">
         <span
           ref={dot}
           className="bounce-nav-indicator"
-          data-visible={active >= 0}
+          data-visible={active >= 0 && positioned}
           aria-hidden="true"
         />
         {destinations.map(({ label, icon, count }, index) => (

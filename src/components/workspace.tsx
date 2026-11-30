@@ -84,6 +84,7 @@ import { RareUiBounceNav } from "./rare-ui-bounce-nav";
 import "./workspace.css";
 import "./workspace-revamp.css";
 import "./workspace-navigation.css";
+import "./workspace-floating-sidebar.css";
 
 type Page =
   | "Overview"
