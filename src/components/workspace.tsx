@@ -1,7 +1,7 @@
 "use client";
 import { HoundMark } from "@/components/hound-mark";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUpDown,
@@ -183,6 +183,10 @@ export function Workspace({
   const [tab, setTab] = useState("All applications");
   const [sort, setSort] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [roundCompletion, setRoundCompletion] = useState<{
+    applicationId: string;
+    roundId: string;
+  } | null>(null);
   const [modal, setModal] = useState<"application" | "board" | null>(null);
   const [toast, setToast] = useState("");
   const [reminders, setReminders] = useState(false);
@@ -235,13 +239,25 @@ export function Workspace({
     application: Application,
     id: string,
     status: Round["status"],
-  ) =>
+  ) => {
     update(application.id, {
       rounds: application.rounds.map((round) =>
         round.id === id ? { ...round, status } : round,
       ),
     });
+    if (
+      page === "Overview" &&
+      status === "Completed" &&
+      application.rounds.some(
+        (round) => round.id === id && round.status === "Upcoming",
+      )
+    ) {
+      setRoundCompletion({ applicationId: application.id, roundId: id });
+      setSelected(application.id);
+    }
+  };
   const navigate = (p: Page) => {
+    setRoundCompletion(null);
     setPage(p);
     setTab("All applications");
     setFilter("All stages");
@@ -611,7 +627,16 @@ export function Workspace({
           ),
         }))
       }
-      onClose={() => setSelected(null)}
+      completionRoundId={
+        roundCompletion?.applicationId === current.id
+          ? roundCompletion.roundId
+          : undefined
+      }
+      onFinishCompletion={() => setRoundCompletion(null)}
+      onClose={() => {
+        setRoundCompletion(null);
+        setSelected(null);
+      }}
       onUpdate={(patch) => update(current.id, patch)}
       onDelete={() => {
         if (
@@ -1540,6 +1565,8 @@ function Detail({
   country,
   followUpDays,
   companyOverview,
+  completionRoundId,
+  onFinishCompletion,
   onSaveOverview,
   onCompanyOverviewChange,
   onClose,
@@ -1553,6 +1580,8 @@ function Detail({
   country: string;
   followUpDays: number;
   companyOverview: string;
+  completionRoundId?: string;
+  onFinishCompletion: () => void;
   onSaveOverview: (name: string, patch: Partial<Application>) => void;
   onCompanyOverviewChange: (overview: string) => void;
   onClose: () => void;
@@ -1581,9 +1610,23 @@ function Detail({
     location: string;
     source: string;
   } | null>(null);
-  const resumeDialog = useRef<HTMLDialogElement>(null);
+  const applicationNotesId = useId();
+  const completedRoundNextAction = useRef<HTMLInputElement>(null);
+  const [resumeExpanded, setResumeExpanded] = useState(false);
+  const resumeSection = useRef<HTMLElement>(null);
+  const previewWasExpanded = useRef(false);
+  useEffect(() => {
+    if (resumeExpanded || previewWasExpanded.current)
+      resumeSection.current?.scrollIntoView({ block: "start" });
+    previewWasExpanded.current = resumeExpanded;
+  }, [resumeExpanded]);
+  useEffect(() => {
+    if (!completionRoundId) return;
+    const field = completedRoundNextAction.current;
+    field?.closest(".round-card")?.scrollIntoView({ block: "start" });
+    field?.focus();
+  }, [completionRoundId]);
   const resumeInput = useRef<HTMLInputElement>(null);
-  const [fullscreenUrl, setFullscreenUrl] = useState("");
   const [resumePreview, setResumePreview] = useState<{
     id: string;
     url: string;
@@ -1593,7 +1636,7 @@ function Detail({
   const isPdf = /\.pdf$/i.test(a.resumeName);
   const previewUrl = resumePreview?.id === resumeId ? resumePreview.url : "";
   useEffect(() => {
-    if (!resumeId || !isPdf) return;
+    if (!resumeExpanded || !resumeId || !isPdf) return;
     let cancelled = false;
     let objectUrl = "";
     async function loadPreview(id: string) {
@@ -1623,7 +1666,7 @@ function Detail({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [a.id, flush, isPdf, resumeId]);
+  }, [a.id, flush, isPdf, resumeExpanded, resumeId]);
   const [busy, setBusy] = useState(false);
   const [addRound, setAddRound] = useState(false);
   const [roundNote, setRoundNote] = useState<{
@@ -1691,7 +1734,13 @@ function Detail({
   const noteFilename = `${a.company}-${a.role}`;
   return (
     <>
-      <div hidden={editingRoundNote}>
+      <div
+        className={clsx(
+          "application-detail-body",
+          resumeExpanded && "is-resume-expanded",
+        )}
+        hidden={editingRoundNote}
+      >
         <div className="application-detail-nav">
           <button ref={back} className="text-button" onClick={onClose}>
             <ChevronLeft size={16} /> Back to workspace
@@ -1725,226 +1774,347 @@ function Detail({
             />
           </div>
         </header>
-        <section className="application-section application-overview">
-          <div className="application-section-heading">
-            <h2>Application overview</h2>
-            {!overviewDraft && (
-              <button
-                type="button"
-                className="button small"
-                onClick={() =>
-                  setOverviewDraft({ location: a.location, source: a.source })
-                }
-              >
-                <Pencil size={14} /> Edit overview
-              </button>
-            )}
-          </div>
-          {overviewDraft ? (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                const data = new FormData(event.currentTarget);
-                const company = String(data.get("company")).trim();
-                const role = String(data.get("role")).trim();
-                if (!company || !role) return;
-                onSaveOverview(company, {
-                  role,
-                  location: overviewDraft.location,
-                  source: overviewDraft.source,
-                  employment: String(data.get("employment")),
-                  workMode: String(data.get("workMode")),
-                  compensation: String(data.get("compensation")).trim(),
-                  applied: String(data.get("applied")),
-                  url: String(data.get("url")).trim(),
-                });
-                setOverviewDraft(null);
-              }}
-            >
-              <div className="form-grid">
-                <label>
-                  Company
-                  <input
-                    name="company"
-                    defaultValue={a.company}
-                    required
-                    maxLength={120}
-                    autoFocus
-                  />
-                </label>
-                <label>
-                  Role
-                  <input
-                    name="role"
-                    defaultValue={a.role}
-                    required
-                    maxLength={160}
-                  />
-                </label>
-                <label>
-                  Location
-                  <LocationSelect
-                    country={country}
-                    value={overviewDraft.location}
-                    onChange={(location) =>
-                      setOverviewDraft({ ...overviewDraft, location })
-                    }
-                  />
-                </label>
-                <label>
-                  Employment type
-                  <select name="employment" defaultValue={a.employment}>
-                    {Array.from(
-                      new Set([
-                        a.employment,
-                        "Full-time",
-                        "Internship",
-                        "Contract",
-                        "Part-time",
-                      ]),
-                    )
-                      .filter(Boolean)
-                      .map((option) => (
-                        <option key={option}>{option}</option>
-                      ))}
-                  </select>
-                </label>
-                <label>
-                  Work mode
-                  <select name="workMode" defaultValue={a.workMode ?? ""}>
-                    <option value="">Select work mode</option>
-                    {Array.from(
-                      new Set([a.workMode, "Remote", "Hybrid", "On-site"]),
-                    )
-                      .filter(Boolean)
-                      .map((option) => (
-                        <option key={option}>{option}</option>
-                      ))}
-                  </select>
-                </label>
-                <label>
-                  Compensation
-                  <input
-                    name="compensation"
-                    defaultValue={a.compensation ?? ""}
-                    placeholder={
-                      a.employment === "Internship"
-                        ? "e.g. ₹30,000 per month"
-                        : "e.g. ₹15 lakh CTC"
-                    }
-                  />
-                </label>
-                <label>
-                  Applied date
-                  <input name="applied" type="date" defaultValue={a.applied} />
-                </label>
-                <label>
-                  Source
-                  <SourceSelect
-                    value={overviewDraft.source}
-                    onChange={(source) =>
-                      setOverviewDraft({ ...overviewDraft, source })
-                    }
-                  />
-                </label>
-                <label>
-                  Posting URL
-                  <input
-                    name="url"
-                    defaultValue={a.url}
-                    placeholder="https://…"
-                  />
-                </label>
-              </div>
-              <div className="application-section-actions">
+        <div className="application-overview-group">
+          <section className="application-section application-overview">
+            <div className="application-section-heading">
+              <h2>Application overview</h2>
+              {!overviewDraft && (
                 <button
                   type="button"
-                  className="button"
-                  onClick={() => setOverviewDraft(null)}
+                  className="button small"
+                  onClick={() =>
+                    setOverviewDraft({ location: a.location, source: a.source })
+                  }
                 >
-                  Cancel
+                  <Pencil size={14} /> Edit overview
                 </button>
-                <button type="submit" className="button primary">
-                  Save overview
-                </button>
-              </div>
-            </form>
-          ) : (
-            <dl className="application-facts">
-              {[
-                ["Work mode", a.workMode],
-                ["Compensation", a.compensation],
-                ["Source", a.source],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value || "—"}</dd>
-                </div>
-              ))}
-              <div>
-                <dt>Posting URL</dt>
-                <dd>
-                  {a.url && safeUrl(a.url) ? (
-                    <a href={safeUrl(a.url)} target="_blank" rel="noreferrer">
-                      Open job posting <ExternalLink size={13} />
-                    </a>
-                  ) : (
-                    a.url || "—"
-                  )}
-                </dd>
-              </div>
-            </dl>
-          )}
-          <div className="application-next-action">
-            <h3>
-              <Clock3 size={18} /> Next action
-            </h3>
-            <input
-              aria-label="Next action"
-              key={a.nextAction || computedAction}
-              defaultValue={a.nextAction || computedAction}
-              placeholder="Add a next action"
-              onBlur={(e) => {
-                const value = e.currentTarget.value.trim();
-                if (value !== (a.nextAction || computedAction))
-                  onUpdate({ nextAction: value });
-                if (!value) e.currentTarget.value = computedAction;
-              }}
-            />
-            {nextAction(a, followUpDays) === "Follow up" && (
-              <button
-                className="text-button"
-                onClick={() => onUpdate({ followUpDone: true })}
+              )}
+            </div>
+            {overviewDraft ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  const company = String(data.get("company")).trim();
+                  const role = String(data.get("role")).trim();
+                  if (!company || !role) return;
+                  onSaveOverview(company, {
+                    role,
+                    location: overviewDraft.location,
+                    source: overviewDraft.source,
+                    employment: String(data.get("employment")),
+                    workMode: String(data.get("workMode")),
+                    compensation: String(data.get("compensation")).trim(),
+                    applied: String(data.get("applied")),
+                    url: String(data.get("url")).trim(),
+                  });
+                  setOverviewDraft(null);
+                }}
               >
-                <Check size={15} />
-                Mark follow-up done
-              </button>
+                <div className="form-grid">
+                  <label>
+                    Company
+                    <input
+                      name="company"
+                      defaultValue={a.company}
+                      required
+                      maxLength={120}
+                      autoFocus
+                    />
+                  </label>
+                  <label>
+                    Role
+                    <input
+                      name="role"
+                      defaultValue={a.role}
+                      required
+                      maxLength={160}
+                    />
+                  </label>
+                  <label>
+                    Location
+                    <LocationSelect
+                      country={country}
+                      value={overviewDraft.location}
+                      onChange={(location) =>
+                        setOverviewDraft({ ...overviewDraft, location })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Employment type
+                    <select name="employment" defaultValue={a.employment}>
+                      {Array.from(
+                        new Set([
+                          a.employment,
+                          "Full-time",
+                          "Internship",
+                          "Contract",
+                          "Part-time",
+                        ]),
+                      )
+                        .filter(Boolean)
+                        .map((option) => (
+                          <option key={option}>{option}</option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Work mode
+                    <select name="workMode" defaultValue={a.workMode ?? ""}>
+                      <option value="">Select work mode</option>
+                      {Array.from(
+                        new Set([a.workMode, "Remote", "Hybrid", "On-site"]),
+                      )
+                        .filter(Boolean)
+                        .map((option) => (
+                          <option key={option}>{option}</option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Compensation
+                    <input
+                      name="compensation"
+                      defaultValue={a.compensation ?? ""}
+                      placeholder={
+                        a.employment === "Internship"
+                          ? "e.g. ₹30,000 per month"
+                          : "e.g. ₹15 lakh CTC"
+                      }
+                    />
+                  </label>
+                  <label>
+                    Applied date
+                    <input
+                      name="applied"
+                      type="date"
+                      defaultValue={a.applied}
+                    />
+                  </label>
+                  <label>
+                    Source
+                    <SourceSelect
+                      value={overviewDraft.source}
+                      onChange={(source) =>
+                        setOverviewDraft({ ...overviewDraft, source })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Posting URL
+                    <input
+                      name="url"
+                      defaultValue={a.url}
+                      placeholder="https://…"
+                    />
+                  </label>
+                </div>
+                <div className="application-section-actions">
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => setOverviewDraft(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="button primary">
+                    Save overview
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <dl className="application-facts">
+                {[
+                  ["Work mode", a.workMode],
+                  ["Compensation", a.compensation],
+                  ["Source", a.source],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value || "—"}</dd>
+                  </div>
+                ))}
+                <div>
+                  <dt>Posting URL</dt>
+                  <dd>
+                    {a.url && safeUrl(a.url) ? (
+                      <a href={safeUrl(a.url)} target="_blank" rel="noreferrer">
+                        Open job posting <ExternalLink size={13} />
+                      </a>
+                    ) : (
+                      a.url || "—"
+                    )}
+                  </dd>
+                </div>
+              </dl>
             )}
-          </div>
-        </section>
-        <section className="application-section">
-          <h2>Company overview</h2>
-          <label>
-            Team size, culture, and mission
+            <div className="application-next-action">
+              <h3>
+                <Clock3 size={18} /> Next action
+              </h3>
+              <input
+                aria-label="Next action"
+                key={a.nextAction || computedAction}
+                defaultValue={a.nextAction || computedAction}
+                placeholder="Add a next action"
+                onBlur={(e) => {
+                  const value = e.currentTarget.value.trim();
+                  if (value !== (a.nextAction || computedAction))
+                    onUpdate({ nextAction: value });
+                  if (!value) e.currentTarget.value = computedAction;
+                }}
+              />
+              {nextAction(a, followUpDays) === "Follow up" && (
+                <button
+                  className="text-button"
+                  onClick={() => onUpdate({ followUpDone: true })}
+                >
+                  <Check size={15} />
+                  Mark follow-up done
+                </button>
+              )}
+            </div>
+          </section>
+          <section className="application-section">
+            <h2>Company overview</h2>
+            <label>
+              Team size, culture, and mission
+              <textarea
+                key={a.company}
+                rows={4}
+                defaultValue={companyOverview}
+                onBlur={(e) => {
+                  if (e.target.value !== companyOverview)
+                    onCompanyOverviewChange(e.target.value);
+                }}
+              />
+            </label>
+          </section>
+          <section className="application-section application-notes">
+            <h2>
+              <label htmlFor={applicationNotesId}>Application notes</label>
+            </h2>
             <textarea
-              key={a.company}
-              rows={4}
-              defaultValue={companyOverview}
-              onBlur={(e) => {
-                if (e.target.value !== companyOverview)
-                  onCompanyOverviewChange(e.target.value);
+              id={applicationNotesId}
+              defaultValue={a.notes}
+              rows={5}
+              maxLength={200000}
+              placeholder="Write a note…"
+              onBlur={(event) => {
+                if (event.currentTarget.value !== a.notes)
+                  onUpdate({ notes: event.currentTarget.value });
               }}
             />
-          </label>
-        </section>
-        <section className="application-section application-notes">
-          <MarkdownNote
-            label="Application notes"
-            value={a.notes}
-            filename={`${noteFilename}-application-notes`}
-            onSave={(notes) => onUpdate({ notes })}
-          />
-        </section>
+          </section>
+          <section
+            className="application-section application-resume"
+            ref={resumeSection}
+          >
+            <div className="application-section-heading">
+              <div>
+                <h2>Resume</h2>
+                {a.resumeName && (
+                  <p className="resume-filename">{a.resumeName}</p>
+                )}
+              </div>
+              <div className="application-section-actions">
+                {resumeId && isPdf && (
+                  <button
+                    type="button"
+                    className="button small"
+                    aria-expanded={resumeExpanded}
+                    onClick={() => {
+                      setResumePreview(null);
+                      setResumeExpanded(!resumeExpanded);
+                    }}
+                  >
+                    {resumeExpanded ? <X size={15} /> : <Maximize2 size={15} />}
+                    {resumeExpanded ? "Close preview" : "Preview resume"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button small"
+                  disabled={busy || Boolean(cloud && !cloud.resumesEnabled)}
+                  onClick={() => resumeInput.current?.click()}
+                >
+                  <Upload size={15} />{" "}
+                  {busy ? "Uploading…" : resumeId ? "Replace" : "Upload resume"}
+                </button>
+                <input
+                  ref={resumeInput}
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  aria-label="Resume file"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    void onUpload(file);
+                  }}
+                />
+                {resumeId && (
+                  <>
+                    <button
+                      className="icon-button"
+                      aria-label="Download resume"
+                      title="Download resume"
+                      onClick={async () => {
+                        try {
+                          if (cloud) {
+                            if (await cloud.flush()) await downloadResume(a.id);
+                          } else {
+                            const file = await readFile(resumeId);
+                            if (!file) throw new Error("Resume unavailable");
+                            download(file, a.resumeName);
+                          }
+                        } catch {
+                          notify("Could not read the resume.");
+                        }
+                      }}
+                    >
+                      <Download size={17} />
+                    </button>
+                    <button
+                      className="icon-button danger"
+                      aria-label="Remove resume"
+                      title="Remove resume"
+                      onClick={() => {
+                        setResumeExpanded(false);
+                        setResumePreview(null);
+                        onUpdate({ resumeId: null, resumeName: "" });
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+            {resumeExpanded && previewUrl ? (
+              <iframe
+                className="resume-preview"
+                title="Full-screen resume PDF"
+                src={previewUrl + "#view=Fit"}
+              />
+            ) : (
+              (!resumeId || !isPdf || resumeExpanded) && (
+                <p className="resume-empty" role="status">
+                  {resumeId
+                    ? isPdf
+                      ? resumePreview?.id === resumeId
+                        ? "Preview unavailable. Try downloading the resume."
+                        : "Loading resume…"
+                      : "Download this Word document to view it."
+                    : cloud && !cloud.resumesEnabled
+                      ? "Resume storage is unavailable."
+                      : "Upload a PDF, DOC or DOCX up to 10 MB."}
+                </p>
+              )
+            )}
+          </section>
+        </div>
         {terminal.includes(a.stage) && (
           <section className="application-section detail-form">
             <h2>Outcome</h2>
@@ -1987,132 +2157,6 @@ function Detail({
             </p>
           </section>
         )}
-        <section className="application-section application-resume">
-          <div className="application-section-heading">
-            <div>
-              <h2>Resume</h2>
-              {a.resumeName && (
-                <p className="resume-filename">{a.resumeName}</p>
-              )}
-            </div>
-            <div className="application-section-actions">
-              {previewUrl && (
-                <button
-                  type="button"
-                  className="button small"
-                  onClick={async () => {
-                    const dialog = resumeDialog.current;
-                    if (!dialog) return;
-                    setFullscreenUrl(flush ? "" : previewUrl);
-                    dialog.showModal();
-                    if (flush) {
-                      try {
-                        const url = await previewResume(a.id);
-                        if (dialog.open) setFullscreenUrl(url);
-                      } catch {
-                        if (dialog.open) setFullscreenUrl(previewUrl);
-                      }
-                    }
-                  }}
-                >
-                  <Maximize2 size={15} /> Preview full screen
-                </button>
-              )}
-              <button
-                type="button"
-                className="button small"
-                disabled={busy || Boolean(cloud && !cloud.resumesEnabled)}
-                onClick={() => resumeInput.current?.click()}
-              >
-                <Upload size={15} />{" "}
-                {busy ? "Uploading…" : resumeId ? "Replace" : "Upload resume"}
-              </button>
-              <input
-                ref={resumeInput}
-                type="file"
-                accept=".pdf,.doc,.docx"
-                aria-label="Resume file"
-                hidden
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = "";
-                  void onUpload(file);
-                }}
-              />
-              {resumeId && (
-                <>
-                  <button
-                    className="icon-button"
-                    aria-label="Download resume"
-                    title="Download resume"
-                    onClick={async () => {
-                      try {
-                        if (cloud) {
-                          if (await cloud.flush()) await downloadResume(a.id);
-                        } else {
-                          const file = await readFile(resumeId);
-                          if (!file) throw new Error("Resume unavailable");
-                          download(file, a.resumeName);
-                        }
-                      } catch {
-                        notify("Could not read the resume.");
-                      }
-                    }}
-                  >
-                    <Download size={17} />
-                  </button>
-                  <button
-                    className="icon-button danger"
-                    aria-label="Remove resume"
-                    title="Remove resume"
-                    onClick={() => onUpdate({ resumeId: null, resumeName: "" })}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-          {previewUrl ? (
-            <iframe
-              className="resume-preview"
-              title="Resume PDF preview"
-              src={previewUrl}
-            />
-          ) : (
-            <p className="resume-empty" role="status">
-              {resumeId
-                ? isPdf
-                  ? resumePreview?.id === resumeId
-                    ? "Preview unavailable. Try downloading the resume."
-                    : "Loading resume…"
-                  : "Download this Word document to view it."
-                : cloud && !cloud.resumesEnabled
-                  ? "Resume storage is unavailable."
-                  : "Upload a PDF, DOC or DOCX up to 10 MB."}
-            </p>
-          )}
-          {previewUrl && (
-            <dialog
-              className="resume-fullscreen"
-              ref={resumeDialog}
-              onClose={() => setFullscreenUrl("")}
-              aria-label="Full-screen resume"
-            >
-              <form method="dialog" className="resume-fullscreen-bar">
-                <strong>{a.resumeName}</strong>
-                <button className="button" aria-label="Close resume preview">
-                  <X size={16} /> Close preview
-                </button>
-              </form>
-              {fullscreenUrl ? (
-                <iframe title="Full-screen resume PDF" src={fullscreenUrl} />
-              ) : (
-                <p role="status">Loading resume…</p>
-              )}
-            </dialog>
-          )}
-        </section>
         <section className="application-section rounds-panel">
           <div className="section-title">
             <h2>Rounds and timeline</h2>
@@ -2233,6 +2277,18 @@ function Detail({
                   <Trash2 size={14} />
                 </button>
               </div>
+              {completionRoundId === r.id && (
+                <div className="round-completion-prompt" role="status">
+                  <strong>Record the next action and round outcome</strong>
+                  <button
+                    type="button"
+                    className="button small"
+                    onClick={onFinishCompletion}
+                  >
+                    Done
+                  </button>
+                </div>
+              )}
               <div className="form-grid">
                 <label>
                   Round name
@@ -2272,6 +2328,11 @@ function Detail({
                 <label>
                   Next action
                   <input
+                    ref={
+                      completionRoundId === r.id
+                        ? completedRoundNextAction
+                        : undefined
+                    }
                     defaultValue={r.nextAction ?? ""}
                     onBlur={(e) => {
                       if (e.target.value !== (r.nextAction ?? ""))
