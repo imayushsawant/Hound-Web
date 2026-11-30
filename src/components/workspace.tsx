@@ -75,8 +75,6 @@ import {
   SourceSelect,
 } from "./application-fields";
 import { removeFixtures } from "@/lib/fixtures";
-import { BrandMark } from "./kit/parts/BrandMark";
-import { brandMarks, type BrandName } from "./kit/brands";
 import { companyFavicon } from "@/lib/company-logo";
 import { CompanyBranding } from "./company-branding";
 import "./workspace.css";
@@ -108,7 +106,6 @@ function Logo({ name }: { name: string }) {
   );
   const [failedSource, setFailedSource] = useState("");
 
-  const brand = name.trim().toLowerCase() as BrandName;
   return (
     <span className="company-logo">
       {source && failedSource !== source ? (
@@ -119,8 +116,6 @@ function Logo({ name }: { name: string }) {
           referrerPolicy="no-referrer"
           onError={() => setFailedSource(source)}
         />
-      ) : brand in brandMarks ? (
-        <BrandMark brand={brand} tile={false} surface="light" size={21} />
       ) : (
         <BriefcaseBusiness size={18} aria-hidden="true" />
       )}
@@ -1635,9 +1630,7 @@ function Detail({
   followUpDays: number;
   companyOverview: string;
   companyBranding: Company;
-  onCompanyBrandingChange: (
-    patch: Pick<Company, "domain" | "faviconUrl">,
-  ) => void;
+  onCompanyBrandingChange: (patch: Pick<Company, "domain">) => void;
   completionRoundId?: string;
   onFinishCompletion: () => void;
   onSaveOverview: (name: string, patch: Partial<Application>) => void;

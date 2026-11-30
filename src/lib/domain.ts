@@ -55,7 +55,6 @@ export type Board = {
 export type Company = {
   name: string;
   domain: string;
-  faviconUrl?: string;
   overview: string;
   notes: string;
 };
@@ -283,8 +282,7 @@ export function validStore(value: unknown): value is Store {
           !!c &&
           text(c.name) &&
           !!c.name.trim() &&
-          [c.domain, c.overview, c.notes].every(text) &&
-          optionalText(c.faviconUrl),
+          [c.domain, c.overview, c.notes].every(text),
       ) &&
       new Set(s.companies.map((c) => c.name.trim().toLowerCase())).size ===
         s.companies.length &&

@@ -20,7 +20,6 @@ export function companyWebsite(value: string) {
 }
 
 export function companyFavicon(company?: Company) {
-  if (company?.faviconUrl) return companyWebsite(company.faviconUrl);
   const website = companyWebsite(company?.domain ?? "");
   return website ? new URL("/favicon.ico", website).href : "";
 }

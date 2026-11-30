@@ -72,7 +72,7 @@ export async function loadWorkspace(
         LEFT JOIN hound.resumes f ON (f.owner_user_id, f.id) = (a.owner_user_id, a.resume_id)
         WHERE a.owner_user_id = $1), '[]') AS applications,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('name', name, 'domain', domain,
-        'faviconUrl', favicon_url, 'overview', overview, 'notes', notes) ORDER BY created_at, id)
+        'overview', overview, 'notes', notes) ORDER BY created_at, id)
         FROM hound.companies WHERE owner_user_id = $1), '[]') AS companies,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'name', name, 'url', url,
         'frequency', check_every_days, 'checked', COALESCE(last_checked_on::text, '')) ORDER BY created_at, id)
@@ -222,26 +222,23 @@ export async function saveWorkspaceInTransaction(
 
   await db.query(
     `
-      INSERT INTO hound.companies AS existing (owner_user_id, name, domain, favicon_url, overview, notes)
-      SELECT $1, name, domain, favicon_url, overview, notes FROM jsonb_populate_recordset(NULL::hound.companies, $2::jsonb)
+      INSERT INTO hound.companies AS existing (owner_user_id, name, domain, overview, notes)
+      SELECT $1, name, domain, overview, notes FROM jsonb_populate_recordset(NULL::hound.companies, $2::jsonb)
       ON CONFLICT (owner_user_id, normalized_name) DO UPDATE SET
-        name = EXCLUDED.name, domain = EXCLUDED.domain, favicon_url = EXCLUDED.favicon_url, overview = EXCLUDED.overview,
+        name = EXCLUDED.name, domain = EXCLUDED.domain, overview = EXCLUDED.overview,
         notes = EXCLUDED.notes, updated_at = now()
-      WHERE (existing.name, existing.domain, existing.favicon_url, existing.overview, existing.notes)
-        IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.domain, EXCLUDED.favicon_url, EXCLUDED.overview, EXCLUDED.notes)
+      WHERE (existing.name, existing.domain, existing.overview, existing.notes)
+        IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.domain, EXCLUDED.overview, EXCLUDED.notes)
     `,
     [
       owner,
       JSON.stringify(
-        input.companies.map(
-          ({ name, domain, faviconUrl, overview, notes }) => ({
-            name,
-            domain,
-            favicon_url: faviconUrl ?? "",
-            overview,
-            notes,
-          }),
-        ),
+        input.companies.map(({ name, domain, overview, notes }) => ({
+          name,
+          domain,
+          overview,
+          notes,
+        })),
       ),
     ],
   );

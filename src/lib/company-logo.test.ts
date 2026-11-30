@@ -18,13 +18,7 @@ describe("company logos", () => {
     expect(companyFavicon()).toBe("");
   });
 
-  it("uses the supplied icon URL and rejects unsafe or malformed URLs", () => {
-    expect(
-      companyFavicon({
-        ...company,
-        faviconUrl: "https://cdn.example/icon.png?v=2",
-      }),
-    ).toBe("https://cdn.example/icon.png?v=2");
+  it("rejects unsafe or malformed website URLs", () => {
     for (const value of [
       "javascript:alert(1)",
       "data:image/svg+xml,test",
@@ -36,12 +30,20 @@ describe("company logos", () => {
     }
   });
 
-  it("accepts older workspaces and persists optional icon URLs", () => {
+  it("ignores old favicon overrides while accepting older workspaces", () => {
     const store = demoStore();
     expect(validStore(store)).toBe(true);
-    store.companies[0].faviconUrl = "https://cdn.example/icon.png";
+    const legacyCompany = {
+      ...company,
+      faviconUrl: "https://cdn.example/old-icon.png",
+    };
+    expect(companyFavicon(legacyCompany)).toBe(
+      "https://acme.example/favicon.ico",
+    );
+    store.companies[0] = {
+      ...store.companies[0],
+      ...{ faviconUrl: legacyCompany.faviconUrl },
+    };
     expect(validStore(JSON.parse(JSON.stringify(store)))).toBe(true);
-    store.companies[0].faviconUrl = 12 as never;
-    expect(validStore(store)).toBe(false);
   });
 });

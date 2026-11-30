@@ -8,11 +8,11 @@ export function CompanyBranding({
   onSave,
 }: {
   company: Company;
-  onSave: (patch: Pick<Company, "domain" | "faviconUrl">) => void;
+  onSave: (patch: Pick<Company, "domain">) => void;
 }) {
   return (
     <form
-      key={`${company.name}-${company.domain}-${company.faviconUrl ?? ""}`}
+      key={`${company.name}-${company.domain}`}
       className="company-branding"
       onSubmit={(event) => {
         event.preventDefault();
@@ -27,7 +27,6 @@ export function CompanyBranding({
         const data = new FormData(event.currentTarget);
         onSave({
           domain: companyWebsite(String(data.get("companyWebsite") || "")),
-          faviconUrl: companyWebsite(String(data.get("faviconUrl") || "")),
         });
       }}
     >
@@ -49,30 +48,8 @@ export function CompanyBranding({
           }
         />
       </label>
-      <label>
-        Favicon URL <span className="optional">Optional</span>
-        <input
-          name="faviconUrl"
-          defaultValue={company.faviconUrl ?? ""}
-          placeholder="https://company.com/icon.png"
-          maxLength={2048}
-          onChange={(event) => event.currentTarget.setCustomValidity("")}
-          onBlur={(event) =>
-            event.currentTarget.setCustomValidity(
-              event.currentTarget.value.trim() &&
-                !companyWebsite(event.currentTarget.value)
-                ? "Enter a valid HTTP or HTTPS image URL."
-                : "",
-            )
-          }
-        />
-      </label>
-      <p>
-        The website’s favicon is used automatically. You can also supply an
-        image URL.
-      </p>
       <button type="submit" className="button small">
-        Save company logo
+        Save website
       </button>
     </form>
   );
