@@ -473,6 +473,8 @@ export function Workspace({
       </button>
     </div>
   );
+  const hasApplicationFilters =
+    Boolean(query) || filter !== "All stages" || tab !== "All applications";
   const table = (
     <section className="table-card">
       <div className="table-title">
@@ -480,7 +482,7 @@ export function Workspace({
           {company
             ? `${company} applications`
             : page === "Overview"
-              ? "Your applications"
+              ? "Applications"
               : "All applications"}
           <span className="count">
             {company ? results.length : store.applications.length}
@@ -495,17 +497,17 @@ export function Workspace({
           </button>
         )}
       </div>
-      <div className="table-tabs" role="tablist" aria-label="Application view">
+      <div className="table-tabs" role="group" aria-label="Application view">
         {["All applications", "Active", "Follow-ups", "Archived"].map((t) => (
           <button
-            role="tab"
-            aria-selected={tab === t}
+            type="button"
+            aria-pressed={tab === t}
             className={tab === t ? "chosen" : ""}
             key={t}
             onClick={() => setTab(t)}
           >
             {t}
-            {t === "All applications" && (
+            {preview && t === "All applications" && (
               <span>{store.applications.length}</span>
             )}
           </button>
@@ -550,16 +552,19 @@ export function Workspace({
           </button>
         </div>
       </div>
-      <div className="table-scroll">
+      <div
+        className="table-scroll"
+        role="region"
+        aria-label="Application results"
+        tabIndex={0}
+      >
         <table>
           <thead>
             <tr>
               <th>Company & role</th>
               <th>Status</th>
               <th>Next action</th>
-              <th>
-                Applied <ArrowDown size={12} />
-              </th>
+              <th>Applied</th>
               <th>Last updated</th>
               <th aria-label="Open application" />
             </tr>
@@ -638,18 +643,32 @@ export function Workspace({
         <div className="empty">
           <BriefcaseBusiness size={26} />
           <h3>
-            {query || filter !== "All stages"
+            {hasApplicationFilters
               ? "No matching applications"
-              : "Your next chapter starts here"}
+              : "No applications yet"}
           </h3>
           <p>
-            {query || filter !== "All stages"
-              ? "Try another search or stage."
-              : "Add an application to keep every opportunity in one place."}
+            {hasApplicationFilters
+              ? "Try another search or clear your filters."
+              : "Add an application to track its status and next steps."}
           </p>
-          <button className="button" onClick={() => setModal("application")}>
-            <Plus size={15} /> Add application
-          </button>
+          {hasApplicationFilters ? (
+            <button
+              className="button"
+              onClick={() => {
+                setQuery("");
+                setFilter("All stages");
+                setTab("All applications");
+                searchRef.current?.focus();
+              }}
+            >
+              Clear filters
+            </button>
+          ) : (
+            <button className="button" onClick={() => setModal("application")}>
+              <Plus size={15} /> Add application
+            </button>
+          )}
         </div>
       )}
       <div className="table-footer">
@@ -840,7 +859,7 @@ export function Workspace({
                 <span className="profile-avatar">
                   {store.settings.name.slice(0, 1) || "Y"}
                 </span>
-                <div>
+                <div className="profile-copy">
                   <strong>{store.settings.name || "Your account"}</strong>
                   <span>Personal</span>
                 </div>
@@ -987,21 +1006,19 @@ export function Workspace({
                   tabIndex={-1}
                 >
                   {company ||
-                    (page === "Overview" ? "Your search, in motion." : page)}
+                    (page === "Overview"
+                      ? preview
+                        ? "Your search, in motion."
+                        : "Job search overview"
+                      : page)}
                 </PageTitle>
-                <p>
-                  {page === "Overview"
-                    ? "Your applications, conversations, and what comes next."
-                    : page === "Applications"
-                      ? "Every opportunity, from the first save to the final offer."
-                      : page === "Interviews"
-                        ? "Know what’s coming. Walk in prepared."
-                        : page === "Companies"
-                          ? "Research and applications, organised by company."
-                          : page === "Job boards"
-                            ? "Keep your job sources on a regular check-in."
-                            : "Make this workspace yours."}
-                </p>
+                {preview && (
+                  <p>
+                    {page === "Overview"
+                      ? "Your applications, conversations, and what comes next."
+                      : "Every opportunity, from the first save to the final offer."}
+                  </p>
+                )}
               </div>
               {["Overview", "Applications", "Companies"].includes(page) && (
                 <button
@@ -1030,7 +1047,9 @@ export function Workspace({
                       label: "Active applications",
                       value: store.applications.filter(active).length,
                       icon: BriefcaseBusiness,
-                      detail: "Opportunities in progress",
+                      detail: store.applications.length
+                        ? `Of ${store.applications.length} total`
+                        : undefined,
                       tone: "green",
                       onClick: () => {
                         navigate("Applications");
@@ -1053,7 +1072,6 @@ export function Workspace({
                         (a) => a.stage === "Offer",
                       ).length,
                       icon: CheckCheck,
-                      detail: "A step toward your next chapter",
                       tone: "amber",
                       onClick: () => {
                         navigate("Applications");
@@ -1064,9 +1082,6 @@ export function Workspace({
                       label: "Follow-ups due",
                       value: followups.length,
                       icon: Clock3,
-                      detail: followups.length
-                        ? "A good time to reconnect"
-                        : "You’re all caught up",
                       tone: "blue",
                       onClick: () => {
                         navigate("Applications");
@@ -1081,7 +1096,7 @@ export function Workspace({
                           <Icon size={17} className={tone} />
                         </div>
                         <strong>{value}</strong>
-                        <small>{detail}</small>
+                        {detail && <small>{detail}</small>}
                       </button>
                     ),
                   )}
@@ -1091,7 +1106,7 @@ export function Workspace({
                     <div className="section-title">
                       <h2>
                         <CalendarDays size={17} />
-                        Coming up
+                        Interview schedule
                       </h2>
                       <button
                         className="text-button"
@@ -1121,9 +1136,9 @@ export function Workspace({
                               <strong>{r.title}</strong>
                               <span>
                                 <Logo name={r.application.company} />
-                                {r.application.company}
-                                <span className="separator">·</span>
-                                {r.application.role}
+                                <span>
+                                  {r.application.company} · {r.application.role}
+                                </span>
                               </span>
                             </div>
                             <span className="round-label">
@@ -1159,9 +1174,19 @@ export function Workspace({
                     <div className="section-title">
                       <h2>
                         <Clock3 size={17} />
-                        Worth a follow-up
+                        Follow-ups due
                       </h2>
-                      <span className="count">{followups.length}</span>
+                      {followups.length > 0 && (
+                        <button
+                          className="text-button"
+                          onClick={() => {
+                            navigate("Applications");
+                            setTab("Follow-ups");
+                          }}
+                        >
+                          View all <ChevronRight size={14} />
+                        </button>
+                      )}
                     </div>
                     {followups.length ? (
                       followups.slice(0, 2).map((a) => (
@@ -1182,9 +1207,7 @@ export function Workspace({
                         </button>
                       ))
                     ) : (
-                      <div className="compact-empty">
-                        No follow-ups due. Keep the momentum going.
-                      </div>
+                      <div className="compact-empty">No follow-ups due.</div>
                     )}
                   </section>
                 </div>
@@ -1465,21 +1488,23 @@ export function Workspace({
                 cloud={Boolean(cloud)}
               />
             )}
-            <footer className="page-footer">
-              <span>One opportunity at a time.</span>
-              <span>Hound · Your next chapter</span>
-            </footer>
+            {preview && (
+              <footer className="page-footer">
+                <span>One opportunity at a time.</span>
+                <span>Hound · Your next chapter</span>
+              </footer>
+            )}
           </Content>
         </div>
         {modal && (
           <Dialog
             title={
-              modal === "application" ? "A new possibility" : "Add a job board"
+              modal === "application" ? "Add application" : "Add job board"
             }
             description={
               modal === "application"
-                ? "Start with the essentials. Fill in the rest as you go."
-                : "Keep your favorite sources on a regular check-in rhythm."
+                ? "Company and role are required."
+                : "Set how often you want a check-in reminder."
             }
             onClose={() => setModal(null)}
           >

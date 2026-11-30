@@ -36,6 +36,10 @@
   gap: 8px;
 }
 
+.app-layout:not(.preview-workspace) .brand .hound-mark {
+  flex: none;
+}
+
 .app-layout:not(.preview-workspace) .brand-period {
   color: var(--rail-accent);
   margin: 0;
@@ -193,7 +197,7 @@
   [data-sidebar-collapsed]
     .sidebar
     :is(.sidebar-wordmark, .nav-label, .sidebar-item-label, .nav-count),
-  [data-sidebar-collapsed] .sidebar .profile > div:last-child,
+  [data-sidebar-collapsed] .sidebar .profile-copy,
   [data-sidebar-collapsed] .sidebar .local-profile .profile-avatar {
     display: none;
   }
@@ -206,6 +210,12 @@
 
   [data-sidebar-collapsed] .bounce-nav {
     margin-top: 20px;
+  }
+
+  .app-layout:not(.preview-workspace)[data-sidebar-collapsed] .brand {
+    justify-content: center;
+    width: 100%;
+    padding: 0;
   }
 
   .app-layout:not(.preview-workspace)[data-sidebar-collapsed] .profile {

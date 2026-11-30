@@ -54,7 +54,7 @@ export default async function Home() {
       account={
         <div className="profile">
           <UserButton />
-          <div>
+          <div className="profile-copy">
             <strong>{user.firstName || "Your account"}</strong>
             <span>{user.primaryEmailAddress?.emailAddress}</span>
           </div>
