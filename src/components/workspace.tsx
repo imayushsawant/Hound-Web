@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import {
   ArrowDown,
@@ -34,6 +35,8 @@ import {
   CalendarClock,
   ListFilter,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   Settings2,
@@ -77,8 +80,10 @@ import {
 import { removeFixtures } from "@/lib/fixtures";
 import { companyFavicon } from "@/lib/company-logo";
 import { CompanyBranding } from "./company-branding";
+import { RareUiBounceNav } from "./rare-ui-bounce-nav";
 import "./workspace.css";
 import "./workspace-revamp.css";
+import "./workspace-navigation.css";
 
 type Page =
   | "Overview"
@@ -99,6 +104,7 @@ const navigation = [
   { name: "Job boards", icon: PanelsTopLeft },
 ] as const;
 const CompanyDirectory = createContext<Company[]>([]);
+const mobileNavigationQuery = "(max-width: 760px)";
 function Logo({ name }: { name: string }) {
   const companies = useContext(CompanyDirectory);
   const source = companyFavicon(
@@ -213,11 +219,71 @@ export function Workspace({
   const [toast, setToast] = useState("");
   const [reminders, setReminders] = useState(false);
   const [mobile, setMobile] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [company, setCompany] = useState<string | null>(null);
   const [tablePage, setTablePage] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
+  const sidebarId = useId();
+  const sidebarRef = useRef<HTMLElement>(null);
+  const mobileMenuRef = useRef<HTMLButtonElement>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLElement>(null);
+  const sidebarPreference = `${storageKey}:sidebar`;
   const Content = preview ? "div" : "main";
   const PageTitle = preview ? "div" : "h1";
+  useEffect(() => {
+    if (preview) return;
+    try {
+      setCollapsed(localStorage.getItem(sidebarPreference) === "collapsed");
+    } catch {
+      // The control is still usable when browser storage is unavailable.
+    }
+  }, [preview, sidebarPreference]);
+  useEffect(() => {
+    if (!mobile) return;
+    mobileCloseRef.current?.focus();
+    const viewport = window.matchMedia(mobileNavigationQuery);
+    function dismissOnDesktop(event: MediaQueryListEvent) {
+      if (!event.matches) setMobile(false);
+    }
+    viewport.addEventListener("change", dismissOnDesktop);
+    return () => viewport.removeEventListener("change", dismissOnDesktop);
+  }, [mobile]);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem(sidebarPreference, next ? "collapsed" : "expanded");
+    } catch {
+      // Keep the current in-memory preference.
+    }
+  }
+
+  function closeMobileNavigation() {
+    setMobile(false);
+    requestAnimationFrame(() => mobileMenuRef.current?.focus());
+  }
+
+  function handleSidebarKey(event: ReactKeyboardEvent<HTMLElement>) {
+    if (!mobile || event.defaultPrevented) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMobileNavigation();
+    }
+    if (event.key !== "Tab") return;
+    const focusable = Array.from(
+      sidebarRef.current?.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+      ) ?? [],
+    ).filter((element) => element.getClientRects().length > 0);
+    const next = event.shiftKey ? focusable.at(-1) : focusable[0];
+    const edge = event.shiftKey ? focusable[0] : focusable.at(-1);
+    if (document.activeElement === edge && next) {
+      event.preventDefault();
+      next.focus();
+    }
+  }
   useEffect(() => {
     if (preview || cloud) return;
     try {
@@ -300,6 +366,8 @@ export function Workspace({
     setMobile(false);
     setSelected(null);
     setReminders(false);
+    if (!preview) window.scrollTo(0, 0);
+    if (mobile) requestAnimationFrame(() => headingRef.current?.focus());
   };
   const rounds = store.applications
     .flatMap((a) =>
@@ -697,57 +765,78 @@ export function Workspace({
           preview && "preview-workspace",
           current && "has-application-detail",
         )}
+        data-sidebar-collapsed={collapsed || undefined}
       >
         {mobile && (
-          <button
+          <div
             className="sidebar-scrim"
-            aria-label="Close navigation"
-            onClick={() => setMobile(false)}
+            aria-hidden="true"
+            onClick={closeMobileNavigation}
           />
         )}
-        <aside className={clsx("sidebar", mobile && "mobile-open")}>
-          <a
-            className="brand"
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate("Overview");
-            }}
-          >
-            <HoundMark /> hound
-            <span className="brand-period">.</span>
-          </a>
-          <div className="nav-label">WORKSPACE</div>
-          <nav>
-            {navigation.map(({ name, icon: Icon }) => (
-              <button
-                key={name}
-                className={clsx("nav-item", page === name && "selected")}
-                onClick={() => navigate(name)}
-              >
-                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                {name}
-                {name === "Applications" && (
-                  <span className="nav-count">{store.applications.length}</span>
-                )}
-                {name === "Interviews" && rounds.length > 0 && (
-                  <span className="nav-count">{rounds.length}</span>
-                )}
-              </button>
-            ))}
-          </nav>
+        <aside
+          id={sidebarId}
+          ref={sidebarRef}
+          className={clsx("sidebar", mobile && "mobile-open")}
+          role={mobile ? "dialog" : undefined}
+          aria-modal={mobile || undefined}
+          aria-label={mobile ? "Workspace navigation" : undefined}
+          onKeyDown={handleSidebarKey}
+        >
+          <div className="sidebar-header">
+            <button
+              type="button"
+              className="brand"
+              aria-label="Hound overview"
+              onClick={() => navigate("Overview")}
+            >
+              <HoundMark />
+              <span className="sidebar-wordmark">
+                hound<span className="brand-period">.</span>
+              </span>
+            </button>
+            <button
+              ref={mobileCloseRef}
+              className="icon-button sidebar-close"
+              type="button"
+              aria-label="Close navigation"
+              onClick={closeMobileNavigation}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+          <RareUiBounceNav
+            destinations={navigation.map(({ name, icon: Icon }) => ({
+              label: name,
+              icon: <Icon size={18} strokeWidth={1.75} aria-hidden="true" />,
+              count:
+                name === "Applications"
+                  ? store.applications.length
+                  : name === "Interviews"
+                    ? rounds.length || undefined
+                    : undefined,
+            }))}
+            active={navigation.findIndex(({ name }) => page === name)}
+            onSelect={(index) => navigate(navigation[index].name)}
+          />
           <div className="sidebar-bottom">
             {!preview && (
               <button
+                type="button"
                 className={clsx("nav-item", page === "Settings" && "selected")}
+                aria-label="Settings"
+                aria-current={page === "Settings" ? "page" : undefined}
                 onClick={() => navigate("Settings")}
               >
-                <Settings2 size={18} />
-                Settings
+                <Settings2 size={18} aria-hidden="true" />
+                <span className="sidebar-item-label">Settings</span>
+                <span className="sidebar-tooltip" aria-hidden="true">
+                  Settings
+                </span>
               </button>
             )}
             {account || (
-              <div className="profile">
+              <div className="profile local-profile">
                 <span className="profile-avatar">
                   {store.settings.name.slice(0, 1) || "Y"}
                 </span>
@@ -766,16 +855,37 @@ export function Workspace({
             )}
           </div>
         </aside>
-        <div className="main-shell">
+        <div className="main-shell" inert={mobile || undefined}>
           <header className="topbar">
             <div>
               <button
+                ref={mobileMenuRef}
                 className="icon-button mobile-menu"
+                type="button"
                 aria-label="Open navigation"
+                aria-controls={sidebarId}
+                aria-expanded={mobile}
                 onClick={() => setMobile(true)}
               >
-                <Menu size={20} />
+                <Menu size={20} aria-hidden="true" />
               </button>
+              {!preview && (
+                <button
+                  className="icon-button sidebar-toggle"
+                  type="button"
+                  aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                  aria-expanded={!collapsed}
+                  aria-controls={sidebarId}
+                  title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                  onClick={toggleSidebar}
+                >
+                  {collapsed ? (
+                    <PanelLeftOpen size={19} aria-hidden="true" />
+                  ) : (
+                    <PanelLeftClose size={19} aria-hidden="true" />
+                  )}
+                </button>
+              )}
               <span className="breadcrumb">
                 <button
                   type="button"
@@ -869,7 +979,13 @@ export function Workspace({
           <Content className="workspace-content" hidden={Boolean(current)}>
             <div className="page-heading">
               <div>
-                <PageTitle className="workspace-title">
+                <PageTitle
+                  className="workspace-title"
+                  ref={(node) => {
+                    headingRef.current = node;
+                  }}
+                  tabIndex={-1}
+                >
                   {company ||
                     (page === "Overview" ? "Your search, in motion." : page)}
                 </PageTitle>

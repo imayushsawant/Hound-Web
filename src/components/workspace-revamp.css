@@ -7,69 +7,9 @@
   --border: #e0e5eb;
   --workspace-accent: #2857cc;
   --workspace-accent-hover: #2149ad;
-  --sidebar: 224px;
   color: var(--text);
   font-family: "DM Sans", sans-serif;
   background: var(--bg);
-}
-
-.app-layout:not(.preview-workspace) .sidebar {
-  padding: 30px 16px 16px;
-  background: #fff;
-  border-color: var(--border);
-}
-
-.app-layout:not(.preview-workspace) .brand {
-  font-size: 28px;
-  color: #202934;
-  padding-left: 12px;
-  letter-spacing: -1.5px;
-}
-
-.app-layout:not(.preview-workspace) .brand-period {
-  color: var(--workspace-accent);
-}
-
-.app-layout:not(.preview-workspace) .nav-label {
-  color: #7b8694;
-  letter-spacing: 1.4px;
-  font-size: 10px;
-  margin: 36px 12px 12px;
-}
-
-.app-layout:not(.preview-workspace) .nav-item {
-  min-height: 42px;
-  padding: 11px 12px;
-  border-radius: 7px;
-  color: #546172;
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 4px;
-}
-
-.app-layout:not(.preview-workspace) .nav-item.selected {
-  color: #214ba8;
-  background: #edf2ff;
-  font-weight: 650;
-}
-
-.app-layout:not(.preview-workspace) .nav-count {
-  background: #e3ebfc;
-  color: #3459a4;
-  border-radius: 5px;
-}
-
-.app-layout:not(.preview-workspace) .sidebar-bottom {
-  border-color: var(--border);
-}
-
-.app-layout:not(.preview-workspace) .profile {
-  padding: 18px 10px 0;
-}
-
-.app-layout:not(.preview-workspace) .profile-avatar {
-  background: #eaf0fc;
-  color: #2f55a2;
 }
 
 .app-layout:not(.preview-workspace) .topbar {
@@ -534,9 +474,6 @@
 }
 
 @media (max-width: 1100px) {
-  .app-layout:not(.preview-workspace) {
-    --sidebar: 204px;
-  }
   .app-layout:not(.preview-workspace) .workspace-content {
     padding: 24px;
   }

@@ -27,6 +27,8 @@ npm run build
 
 ## Current implementation
 
+Workspace navigation adapts [Rare UI](https://rareui.com)'s Bounce Sidebar. Its license is included in `src/components/rare-ui-license.txt`.
+
 - Responsive navigation, overview, searchable/filterable/paginated applications, and editable application details. Company selection reuses existing records with case-insensitive matching; multiple applications retain their own role and date. Company detail tables show the year for every applied date.
 - Country-prioritized location dropdowns and a finite grouped source list on both create and edit forms. City choices are curated rather than a live hiring directory.
 - Interview scheduling and preparation/interview notes, company profiles, job-board check-ins, and derived reminders.
