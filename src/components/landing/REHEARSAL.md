@@ -4,12 +4,13 @@ Reference: Stageshow dark-hero, copied into reference/ before adaptation. Kept t
 
 Story: Add application → company → role → save → new row and updated count. Playback runs once and holds the result. Replay explicitly restarts it. Reduced motion shows the complete added-application poster.
 
-Composition: 660 × 480 desktop, 358 × 340 compact. The compact scene has its own header, row count, and form position. The light preparation document remains distinct from the darker product. Desktop and phone UI reviewed in the in-app browser; temporary viewport restored.
+Composition: 660 × 512 desktop, 358 × 346 compact. The full rounded frame sits inside the stage at both sizes. The compact scene uses its own app header, row count, and form position. The light preparation document remains distinct from the darker product.
 
 The lower dashboard and Applications still use real Workspace components with shared in-memory state. The illustration has its own scene state; no account records, files, Neon, or R2 are read or written. Preparation notes in the landing section now edit the same interview round shown in the workspace.
 
 Rehearsal results:
 
+- Rounded windows: the desktop and compact framing gates passed at 1125 px and 390 px. Sampling gaps still prevented a complete motion verdict.
 - Desktop motion gate: rehearsal passed; motion coverage inconclusive due to recorder sampling gaps.
 - Phone motion gate after crop fixes: rehearsal passed; motion coverage inconclusive due to sampling gaps.
 - Marked-state capture: rehearsal passed; motion coverage inconclusive due to sampling gaps.

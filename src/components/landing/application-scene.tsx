@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   BriefcaseBusiness,
   Check,
-  FileText,
   Plus,
   RotateCcw,
 } from "../hound-icons";
@@ -75,8 +74,8 @@ export function ApplicationScene({ theme }: { theme: "light" | "dark" }) {
         <Stage<Scene>
           key={run}
           width={660}
-          height={480}
-          compact={{ below: 440, width: 358, height: 340 }}
+          height={512}
+          compact={{ below: 440, width: 358, height: 346 }}
           theme={theme}
           fidelity="realistic"
           palette="mono"
@@ -160,12 +159,6 @@ export function ApplicationScene({ theme }: { theme: "light" | "dark" }) {
                     />
                   )}
                 </div>
-                {layout !== "compact" && (
-                  <div className="story-footer">
-                    <FileText size={13} />
-                    <span>Every role. Every detail. Right here.</span>
-                  </div>
-                )}
                 <span data-target="rest" className="story-rest" />
               </div>
               <Popover show={s.form} origin="top right" className="story-form">

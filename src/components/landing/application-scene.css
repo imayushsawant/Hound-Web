@@ -4,7 +4,7 @@
 }
 .hound-scene .ss-stage {
   overflow: hidden;
-  background: transparent;
+  background: var(--landing-bg);
   --ss-accent: var(--landing-accent);
   --ss-accent-2: var(--landing-accent);
   --ss-accent-soft: color-mix(in srgb, var(--landing-accent) 16%, transparent);
@@ -25,9 +25,7 @@
 }
 .hound-scene .story-window {
   position: absolute;
-  top: 30px;
-  left: 30px;
-  width: 680px;
+  inset: 24px;
   box-shadow:
     0 0 0 1px var(--landing-edge),
     0 6px 20px var(--landing-shadow);
@@ -38,8 +36,8 @@
     0 18px 70px #0005;
 }
 .hound-scene .story-body {
-  min-height: 470px;
-  padding: 24px 76px 0 25px;
+  min-height: 100%;
+  padding: 24px;
   background: var(--ss-surface);
 }
 .hound-scene .story-header {
@@ -84,18 +82,10 @@
 .hound-scene .story-new-row {
   background: var(--landing-raised);
 }
-.hound-scene .story-footer {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  color: var(--landing-secondary);
-  font-size: 11px;
-  padding: 20px 12px;
-}
 .hound-scene .story-rest {
   position: absolute;
-  bottom: 30px;
-  right: 75px;
+  bottom: 24px;
+  right: 24px;
   width: 16px;
   height: 16px;
 }
@@ -129,13 +119,17 @@
   color: var(--landing-secondary);
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-window {
-  left: 16px;
-  top: 16px;
-  width: 326px;
+  inset: 16px;
+}
+.hound-scene .ss-stage[data-layout="compact"] .story-window > .ss-window__bar {
+  display: none;
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-body {
-  padding: 18px 12px 0;
-  min-height: 400px;
+  padding: 18px 12px 12px;
+}
+.hound-scene .ss-stage[data-layout="compact"] .story-rest {
+  bottom: 12px;
+  right: 12px;
 }
 .hound-scene .ss-stage[data-layout="compact"] .story-header {
   flex-wrap: wrap;
