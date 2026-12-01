@@ -69,6 +69,7 @@ import {
   previewResume,
   uploadResume,
 } from "@/lib/resume-client";
+import { resumeContentType, resumeSizeLimit } from "@/lib/resume-types";
 import { downloadMarkdown, exportRoundNotes } from "@/lib/notes";
 import { MarkdownNote } from "./markdown-note";
 import {
@@ -1822,47 +1823,62 @@ function Detail({
     field?.focus();
   }, [completionRoundId]);
   const resumeInput = useRef<HTMLInputElement>(null);
-  const [resumePreview, setResumePreview] = useState<{
-    id: string;
-    url: string;
-  } | null>(null);
+  const [selectedResume, setSelectedResume] = useState<File | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [resumePreview, setResumePreview] = useState<
+    | { id: string; url: string; error?: never }
+    | { id: string; url?: never; error: string }
+    | null
+  >(null);
   const flush = cloud?.flush;
   const resumeId = a.resumeId;
   const isPdf = /\.pdf$/i.test(a.resumeName);
-  const previewUrl = resumePreview?.id === resumeId ? resumePreview.url : "";
+  const currentPreview = resumePreview?.id === resumeId ? resumePreview : null;
+  const canUpload = !preview && (!cloud || cloud.resumesEnabled);
   useEffect(() => {
     if (!resumeExpanded || !resumeId || !isPdf) return;
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     let objectUrl = "";
     async function loadPreview(id: string) {
       try {
-        let url: string;
         if (flush) {
           if (!(await flush()))
-            throw new Error("Application could not be saved");
-          if (cancelled) return;
-          url = await previewResume(a.id);
-        } else {
-          const file = await readFile(id);
-          if (cancelled) return;
-          if (!file) throw new Error("Resume unavailable");
-          objectUrl = URL.createObjectURL(
-            new Blob([file], { type: "application/pdf" }),
-          );
-          url = objectUrl;
+            throw new Error(
+              "Save the application before previewing the resume.",
+            );
+          if (signal.aborted) return;
         }
-        if (!cancelled) setResumePreview({ id, url });
-      } catch {
-        if (!cancelled) setResumePreview({ id, url: "" });
+        const file = flush
+          ? await previewResume(a.id, signal)
+          : await readFile(id);
+        if (signal.aborted) return;
+        if (!file)
+          throw new Error(
+            "The stored PDF is missing. Upload the resume again.",
+          );
+        objectUrl = URL.createObjectURL(
+          file.slice(0, file.size, "application/pdf"),
+        );
+        setResumePreview({ id, url: objectUrl });
+      } catch (error) {
+        if (!signal.aborted)
+          setResumePreview({
+            id,
+            error:
+              error instanceof Error
+                ? error.message
+                : "The PDF could not be loaded.",
+          });
       }
     }
     void loadPreview(resumeId);
     return () => {
-      cancelled = true;
+      controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [a.id, flush, isPdf, resumeExpanded, resumeId]);
-  const [busy, setBusy] = useState(false);
   const [addRound, setAddRound] = useState(false);
   const [roundNote, setRoundNote] = useState<{
     roundId: string;
@@ -1889,35 +1905,40 @@ function Detail({
       noteOrigin.current = null;
     }
   }, [editingRoundNote, preview]);
-  const onUpload = async (file?: File) => {
-    if (!file) return;
-    if (preview) {
-      notify("Resume uploads are available in your personal workspace.");
+  function selectResume(file: File) {
+    setUploadError("");
+    if (
+      !resumeContentType(file.name) ||
+      file.size === 0 ||
+      file.size > resumeSizeLimit
+    ) {
+      setSelectedResume(null);
+      setUploadError("Choose a non-empty PDF, DOC, or DOCX file up to 10 MB.");
       return;
     }
-    if (cloud && !cloud.resumesEnabled) {
-      notify("Resume storage is not configured yet.");
-      return;
-    }
-    if (!/\.(pdf|doc|docx)$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
-      notify("Choose a PDF, DOC, or DOCX file under 10 MB.");
-      return;
-    }
+    setSelectedResume(file);
+  }
+
+  async function onUpload() {
+    if (!selectedResume || !canUpload || busy) return;
     setBusy(true);
+    setUploadError("");
     try {
-      if (cloud) {
-        if (!(await cloud.flush()))
-          throw new Error("Save your application before uploading a resume.");
-        const uploaded = await uploadResume(a.id, file);
-        onUpdate({ resumeId: uploaded.id, resumeName: uploaded.name });
-        if (await cloud.flush()) notify("Resume uploaded");
-      } else {
-        const id = await saveFile(file);
-        onUpdate({ resumeId: id, resumeName: file.name });
-        notify("Resume saved in this browser");
+      if (flush && !(await flush()))
+        throw new Error("Save your application before uploading a resume.");
+      const uploaded = cloud
+        ? await uploadResume(a.id, selectedResume)
+        : { id: await saveFile(selectedResume), name: selectedResume.name };
+      onUpdate({ resumeId: uploaded.id, resumeName: uploaded.name });
+      setSelectedResume(null);
+      if (flush && !(await flush())) {
+        notify("Resume uploaded. Retry saving the workspace to attach it.");
+        return;
       }
+      setResumeExpanded(/\.pdf$/i.test(uploaded.name));
+      notify(cloud ? "Resume uploaded" : "Resume saved in this browser");
     } catch (error) {
-      notify(
+      setUploadError(
         error instanceof Error
           ? error.message
           : "Could not store the resume. Please try again.",
@@ -1925,7 +1946,7 @@ function Detail({
     } finally {
       setBusy(false);
     }
-  };
+  }
   const noteFilename = `${a.company}-${a.role}`;
   return (
     <>
@@ -2232,14 +2253,24 @@ function Detail({
                     {resumeExpanded ? "Close preview" : "Preview resume"}
                   </button>
                 )}
+                {resumeExpanded && currentPreview?.url && (
+                  <a
+                    className="button small"
+                    href={currentPreview.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <ExternalLink size={15} />
+                    Open PDF
+                  </a>
+                )}
                 <button
                   type="button"
                   className="button small"
-                  disabled={busy || Boolean(cloud && !cloud.resumesEnabled)}
+                  disabled={busy || !canUpload}
                   onClick={() => resumeInput.current?.click()}
                 >
-                  <Upload size={15} />{" "}
-                  {busy ? "Uploading…" : resumeId ? "Replace" : "Upload resume"}
+                  Choose file
                 </button>
                 <input
                   ref={resumeInput}
@@ -2250,9 +2281,18 @@ function Detail({
                   onChange={(event) => {
                     const file = event.currentTarget.files?.[0];
                     event.currentTarget.value = "";
-                    void onUpload(file);
+                    if (file) selectResume(file);
                   }}
                 />
+                <button
+                  type="button"
+                  className="button primary small"
+                  disabled={busy || !canUpload || !selectedResume}
+                  onClick={() => void onUpload()}
+                >
+                  <Upload size={15} />
+                  {busy ? "Uploading…" : "Upload resume"}
+                </button>
                 {resumeId && (
                   <>
                     <button
@@ -2279,6 +2319,7 @@ function Detail({
                       className="icon-button danger"
                       aria-label="Remove resume"
                       title="Remove resume"
+                      disabled={busy}
                       onClick={() => {
                         setResumeExpanded(false);
                         setResumePreview(null);
@@ -2291,27 +2332,47 @@ function Detail({
                 )}
               </div>
             </div>
-            {resumeExpanded && previewUrl ? (
-              <iframe
-                className="resume-preview"
-                title="Full-screen resume PDF"
-                src={previewUrl + "#view=Fit"}
-              />
-            ) : (
-              (!resumeId || !isPdf || resumeExpanded) && (
-                <p className="resume-empty" role="status">
-                  {resumeId
-                    ? isPdf
-                      ? resumePreview?.id === resumeId
-                        ? "Preview unavailable. Try downloading the resume."
-                        : "Loading resume…"
-                      : "Download this Word document to view it."
-                    : cloud && !cloud.resumesEnabled
-                      ? "Resume storage is unavailable."
-                      : "Upload a PDF, DOC or DOCX up to 10 MB."}
-                </p>
-              )
+            {selectedResume && (
+              <p className="resume-empty" role="status">
+                Selected file: {selectedResume.name}
+              </p>
             )}
+            {uploadError && (
+              <p className="resume-error" role="alert">
+                {uploadError}
+              </p>
+            )}
+            {!resumeId && !selectedResume && !uploadError && (
+              <p className="resume-empty">
+                {preview
+                  ? "Upload resumes in your personal workspace."
+                  : canUpload
+                    ? "Upload a PDF, DOC or DOCX up to 10 MB."
+                    : "Resume storage is unavailable."}
+              </p>
+            )}
+            {resumeId && !isPdf && (
+              <p className="resume-empty">
+                Download this Word document to view it.
+              </p>
+            )}
+            {resumeExpanded &&
+              isPdf &&
+              (currentPreview?.url ? (
+                <iframe
+                  className="resume-preview"
+                  title="Full-screen resume PDF"
+                  src={currentPreview.url + "#view=Fit"}
+                />
+              ) : currentPreview?.error ? (
+                <p className="resume-error" role="alert">
+                  {currentPreview.error}
+                </p>
+              ) : (
+                <p className="resume-empty" role="status">
+                  Loading resume…
+                </p>
+              ))}
           </section>
         </div>
         {terminal.includes(a.stage) && (

@@ -6,6 +6,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   DeleteObjectCommand,
+  S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { resumeContentType, resumeSizeLimit } from "@/lib/resume-types";
@@ -25,7 +26,7 @@ export function resumesConfigured() {
   return Boolean(
     process.env.R2_ACCOUNT_ID &&
     process.env.R2_ACCESS_KEY_ID &&
-    process.env.R2_SECRET_ACCESS_KEY &&
+    /^[a-f\d]{64}$/i.test(process.env.R2_SECRET_ACCESS_KEY ?? "") &&
     process.env.R2_BUCKET_NAME,
   );
 }
@@ -203,12 +204,7 @@ export async function finishResume(
   });
 }
 
-export async function resumeDownload(
-  owner: string,
-  application: string,
-  preview = false,
-) {
-  const { client, bucket } = storage();
+async function attachedResume(owner: string, application: string) {
   const {
     rows: [file],
   } = await database().query<{ object_key: string; original_filename: string }>(
@@ -221,8 +217,40 @@ export async function resumeDownload(
   );
   if (!file)
     throw new ResumeError("That application has no available resume.", 404);
-  if (preview && !/\.pdf$/i.test(file.original_filename))
+  return file;
+}
+
+export async function resumePreview(
+  owner: string,
+  application: string,
+  signal: AbortSignal,
+) {
+  const { client, bucket } = storage();
+  const file = await attachedResume(owner, application);
+  if (!/\.pdf$/i.test(file.original_filename))
     throw new ResumeError("Only PDF resumes can be previewed.", 400);
+
+  try {
+    const { Body } = await client.send(
+      new GetObjectCommand({ Bucket: bucket, Key: file.object_key }),
+      { abortSignal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]) },
+    );
+    if (!Body)
+      throw new ResumeError("The stored resume could not be read.", 503);
+    return Body.transformToWebStream();
+  } catch (error) {
+    if (error instanceof S3ServiceException && error.name === "NoSuchKey")
+      throw new ResumeError(
+        "The stored PDF is missing. Upload the resume again.",
+        404,
+      );
+    throw error;
+  }
+}
+
+export async function resumeDownload(owner: string, application: string) {
+  const { client, bucket } = storage();
+  const file = await attachedResume(owner, application);
   const name = encodeURIComponent(file.original_filename).replace(
     /['()*]/g,
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
@@ -232,8 +260,7 @@ export async function resumeDownload(
     new GetObjectCommand({
       Bucket: bucket,
       Key: file.object_key,
-      ResponseContentType: preview ? "application/pdf" : undefined,
-      ResponseContentDisposition: `${preview ? "inline" : "attachment"}; filename*=UTF-8''${name}`,
+      ResponseContentDisposition: `attachment; filename*=UTF-8''${name}`,
       ResponseCacheControl: "private, no-store",
     }),
     { expiresIn: downloadSeconds },

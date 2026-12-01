@@ -56,6 +56,6 @@ The first command checks the migration in a rolled-back transaction. The second 
 
 ## Cloudflare R2
 
-Create a private bucket and a bucket-scoped Object Read & Write API token. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME` in the server environment. Allow `PUT` from `http://localhost:3000` and your deployed app origin in the bucket's CORS settings, with `Content-Type` and `If-None-Match` allowed. Downloads use short-lived signed links. No public bucket access is required.
+Create a private bucket and a bucket-scoped Object Read & Write API token. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME` in the server environment. Copy the 64-character S3 Secret Access Key from Cloudflare into `R2_SECRET_ACCESS_KEY`. Allow `PUT` from `http://localhost:3000` and your deployed app origin in the bucket's CORS settings, with `Content-Type` and `If-None-Match` allowed. Downloads use short-lived signed links. No public bucket access is required.
 
 Resume files stay in R2. Supabase holds their metadata and one optional resume link per application. Removing or replacing a resume detaches it immediately and queues file cleanup after the upload URL expires.

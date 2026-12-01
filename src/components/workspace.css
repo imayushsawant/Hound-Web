@@ -488,10 +488,15 @@
 }
 
 .application-resume .resume-filename,
-.application-resume .resume-empty {
+.application-resume .resume-empty,
+.application-resume .resume-error {
   color: var(--detail-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+.application-resume .resume-error {
+  color: var(--danger, #a12645);
 }
 
 .application-resume .resume-filename {

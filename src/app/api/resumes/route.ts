@@ -6,6 +6,7 @@ import {
   reserveResume,
   resumeDownload,
   ResumeError,
+  resumePreview,
 } from "@/lib/server/resumes";
 import { uuid } from "@/lib/server/workspaces";
 
@@ -47,10 +48,17 @@ export async function POST(request: Request) {
     ) {
       return json(await finishResume(owner, app, value.id.toLowerCase()));
     }
-    if (value.action === "download" || value.action === "preview")
-      return json({
-        url: await resumeDownload(owner, app, value.action === "preview"),
+    if (value.action === "preview") {
+      const pdf = await resumePreview(owner, app, request.signal);
+      return new Response(pdf, {
+        headers: {
+          "Cache-Control": "private, no-store",
+          "Content-Type": "application/pdf",
+        },
       });
+    }
+    if (value.action === "download")
+      return json({ url: await resumeDownload(owner, app) });
     return json({ error: "Invalid request." }, 400);
   } catch (error) {
     if (error instanceof ResumeError)
