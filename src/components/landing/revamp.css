@@ -374,34 +374,22 @@
   background: transparent;
   border: 0;
 }
-.landing .preview-workspace .sidebar {
-  background: light-dark(var(--workspace-sidebar), #0f1011);
-  border-color: light-dark(var(--workspace-sidebar-border), #23252a);
+.landing .dashboard-preview .workspace-sidebar {
+  --rail-accent: #284dc8;
 }
-.landing .preview-workspace .brand {
-  color: var(--landing-text);
-}
-.landing .preview-workspace .brand .hound-mark {
-  background: var(--landing-text);
-  color: var(--landing-panel);
-}
-.landing .preview-workspace .nav-label {
-  color: var(--landing-secondary);
-}
-.landing .preview-workspace .nav-item {
-  color: var(--landing-secondary);
-  font-size: 13px !important;
-}
-.landing .preview-workspace .nav-item.selected {
-  background: light-dark(var(--workspace-selection), #23252a);
-  color: light-dark(var(--workspace-selection-text), var(--landing-accent-ink));
-}
-.landing .preview-workspace .nav-item:hover {
-  background: var(--landing-subtle);
-}
-.landing .preview-workspace .nav-count {
-  background: var(--landing-edge);
-  color: var(--landing-secondary);
+.landing[data-theme="dark"] .dashboard-preview .workspace-sidebar {
+  --rail-bg: var(--landing-panel);
+  --rail-border: var(--landing-edge);
+  --rail-text: var(--landing-secondary);
+  --rail-strong: var(--landing-text);
+  --rail-accent: var(--landing-accent-ink);
+  --rail-hover: var(--landing-subtle);
+  --rail-selected: #1a2335;
+  --rail-selected-ink: var(--landing-accent-ink);
+  --rail-count: #23252a;
+  --rail-selected-count: #26344d;
+  --rail-avatar: #26344d;
+  --rail-panel-shadow: 0 8px 24px #0004;
 }
 .landing .preview-workspace .topbar {
   background: var(--landing-panel);

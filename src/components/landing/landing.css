@@ -227,11 +227,37 @@
 }
 .landing .dashboard-preview {
   height: 660px;
-  overflow: auto;
+  overflow: clip;
   position: relative;
   border-radius: 0 0 10px 10px;
+}
+.landing .dashboard-preview > .preview-workspace {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.landing .dashboard-preview > .preview-workspace > .sidebar {
+  position: relative;
+  inset: auto;
+  flex: none;
+}
+.landing .dashboard-preview > .preview-workspace > .main-shell {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0;
+  overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--landing-subtle) var(--landing-bg);
+}
+.landing .dashboard-preview .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.landing .dashboard-preview [data-sidebar-collapsed] .sidebar-tooltip {
+  position: absolute;
+  left: calc(100% + 12px);
+  white-space: nowrap;
 }
 .landing .product-footnote {
   left: 0;
@@ -511,7 +537,6 @@
 }
 /* Actual Hound components, restyled to the landing surface. */
 .landing .preview-workspace {
-  --sidebar: 180px;
   --border: var(--landing-raised);
   --surface: var(--landing-panel);
   --text: var(--landing-text);
@@ -521,55 +546,6 @@
   color: var(--landing-text);
   background: var(--landing-bg);
   font-family: "DM Sans", Arial, sans-serif;
-}
-.landing .preview-workspace .sidebar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 180px;
-  transform: none;
-  background: var(--landing-panel);
-  border-color: var(--landing-raised);
-  z-index: 2;
-  padding: 24px 12px 0;
-}
-.landing .preview-workspace .brand {
-  font-size: 23px;
-  color: var(--landing-text);
-}
-.landing .preview-workspace .brand .hound-mark {
-  background: var(--landing-text);
-  color: var(--landing-panel);
-  width: 25px;
-  height: 26px;
-  font-size: 23px;
-}
-.landing .preview-workspace .brand-period {
-  color: var(--landing-secondary);
-}
-.landing .preview-workspace .nav-label {
-  margin-top: 28px;
-  color: var(--landing-quiet);
-  font-size: 9px;
-}
-.landing .preview-workspace .nav-item {
-  font-size: 12px !important;
-  padding: 10px 9px;
-  color: var(--landing-secondary);
-  gap: 10px;
-}
-.landing .preview-workspace .nav-item.selected {
-  background: var(--landing-raised);
-  color: var(--landing-text);
-}
-.landing .preview-workspace .nav-item:hover {
-  background: var(--landing-raised);
-}
-.landing .preview-workspace .nav-count {
-  background: var(--landing-subtle);
-  color: var(--landing-secondary);
-}
-.landing .preview-workspace .main-shell {
-  margin-left: 180px;
 }
 .landing .preview-workspace .topbar {
   background: var(--landing-panel);
@@ -814,33 +790,7 @@
 .landing .preview-workspace .page-footer {
   display: none;
 }
-.landing .preview-workspace .profile {
-  border-color: var(--landing-raised);
-}
-.landing .tour-profile {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 18px 5px;
-  color: var(--landing-secondary);
-  font-size: 11px;
-}
-.landing .tour-profile > span {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--landing-subtle);
-  font-size: 9px;
-}
-.landing .tour-profile small {
-  display: block;
-  font-size: 9px;
-  color: var(--landing-secondary);
-  margin-top: 3px;
-}
-.landing .preview-workspace .mobile-menu {
+.landing .preview-workspace:not(.workspace-sidebar) .mobile-menu {
   display: none;
 }
 .landing .preview-workspace .popover {
@@ -1033,11 +983,12 @@
   .landing .preview-workspace {
     min-height: 635px;
   }
-  .landing .preview-workspace .sidebar {
-    display: none;
+  .landing .dashboard-preview > .preview-workspace > .sidebar {
+    position: absolute;
+    inset: 0 auto 0 0;
   }
-  .landing .preview-workspace .main-shell {
-    margin-left: 0;
+  .landing .dashboard-preview .sidebar-scrim {
+    position: absolute;
   }
   .landing .preview-workspace .topbar {
     padding: 0 16px;

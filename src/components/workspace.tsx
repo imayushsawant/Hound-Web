@@ -189,6 +189,7 @@ export function Workspace({
   preferredCountry = "India",
   account,
   preview = false,
+  previewSidebar = false,
   initialPage = "Overview",
   controlledStore,
   onStoreChange,
@@ -198,6 +199,7 @@ export function Workspace({
   preferredCountry?: string;
   account?: React.ReactNode;
   preview?: boolean;
+  previewSidebar?: boolean;
   initialPage?: Page;
   controlledStore?: Store;
   onStoreChange?: React.Dispatch<React.SetStateAction<Store>>;
@@ -227,10 +229,12 @@ export function Workspace({
   const searchRef = useRef<HTMLInputElement>(null);
   const sidebarId = useId();
   const sidebarRef = useRef<HTMLElement>(null);
+  const previewPaneRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLButtonElement>(null);
   const mobileCloseRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLElement>(null);
   const sidebarPreference = `${storageKey}:sidebar`;
+  const showWorkspaceSidebar = !preview || previewSidebar;
   const Content = preview ? "div" : "main";
   const PageTitle = preview ? "div" : "h1";
   useEffect(() => {
@@ -241,6 +245,9 @@ export function Workspace({
       // The control is still usable when browser storage is unavailable.
     }
   }, [preview, sidebarPreference]);
+  useEffect(() => {
+    if (previewSidebar) previewPaneRef.current?.scrollTo(0, 0);
+  }, [company, page, previewSidebar, selected]);
   useEffect(() => {
     if (!mobile) return;
     mobileCloseRef.current?.focus();
@@ -255,6 +262,7 @@ export function Workspace({
   function toggleSidebar() {
     const next = !collapsed;
     setCollapsed(next);
+    if (preview) return;
     try {
       localStorage.setItem(sidebarPreference, next ? "collapsed" : "expanded");
     } catch {
@@ -778,12 +786,24 @@ export function Workspace({
       notify={setToast}
     />
   );
+  const settingsLabel = (
+    <>
+      <span className="sidebar-nav-icon">
+        <Settings2 size={18} />
+      </span>
+      <span className="sidebar-item-label">Settings</span>
+      <span className="sidebar-tooltip" aria-hidden="true">
+        Settings
+      </span>
+    </>
+  );
   return (
     <CompanyDirectory.Provider value={store.companies}>
       <div
         className={clsx(
           "app-layout",
           preview && "preview-workspace",
+          showWorkspaceSidebar && "workspace-sidebar",
           current && "has-application-detail",
         )}
         data-sidebar-collapsed={collapsed || undefined}
@@ -841,22 +861,29 @@ export function Workspace({
             onSelect={(index) => navigate(navigation[index].name)}
           />
           <div className="sidebar-bottom">
-            {!preview && (
-              <button
-                type="button"
-                className={clsx("nav-item", page === "Settings" && "selected")}
-                aria-label="Settings"
-                aria-current={page === "Settings" ? "page" : undefined}
-                onClick={() => navigate("Settings")}
+            {previewSidebar ? (
+              <a
+                href="/app"
+                className="nav-item"
+                aria-label="Settings (opens workspace)"
               >
-                <span className="sidebar-nav-icon">
-                  <Settings2 size={18} />
-                </span>
-                <span className="sidebar-item-label">Settings</span>
-                <span className="sidebar-tooltip" aria-hidden="true">
-                  Settings
-                </span>
-              </button>
+                {settingsLabel}
+              </a>
+            ) : (
+              !preview && (
+                <button
+                  type="button"
+                  className={clsx(
+                    "nav-item",
+                    page === "Settings" && "selected",
+                  )}
+                  aria-label="Settings"
+                  aria-current={page === "Settings" ? "page" : undefined}
+                  onClick={() => navigate("Settings")}
+                >
+                  {settingsLabel}
+                </button>
+              )
             )}
             {account || (
               <div className="profile local-profile">
@@ -878,7 +905,14 @@ export function Workspace({
             )}
           </div>
         </aside>
-        <div className="main-shell" inert={mobile || undefined}>
+        <div
+          ref={previewPaneRef}
+          className="main-shell"
+          role={previewSidebar ? "region" : undefined}
+          aria-label={previewSidebar ? "Workspace preview" : undefined}
+          tabIndex={previewSidebar ? 0 : undefined}
+          inert={mobile || undefined}
+        >
           <header className="topbar">
             <div>
               <button
@@ -892,7 +926,7 @@ export function Workspace({
               >
                 <Menu size={20} aria-hidden="true" />
               </button>
-              {!preview && (
+              {showWorkspaceSidebar && (
                 <button
                   className="icon-button sidebar-toggle"
                   type="button"

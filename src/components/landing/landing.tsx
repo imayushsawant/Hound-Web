@@ -117,13 +117,15 @@ export function Landing() {
             <div className="dashboard-preview">
               <Workspace
                 preview
+                previewSidebar
                 controlledStore={store}
                 onStoreChange={setStore}
                 account={
-                  <div className="tour-profile">
-                    <span>AM</span>
-                    <div>
-                      Alex Morgan<small>Personal account</small>
+                  <div className="profile">
+                    <span className="profile-avatar">AM</span>
+                    <div className="profile-copy">
+                      <strong>Alex Morgan</strong>
+                      <span>Personal account</span>
                     </div>
                   </div>
                 }
