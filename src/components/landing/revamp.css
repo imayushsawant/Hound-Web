@@ -25,9 +25,9 @@
 }
 .landing[data-theme="dark"] {
   color-scheme: dark;
-  --landing-accent: var(--hound-dark-accent);
-  --landing-accent-hover: var(--hound-dark-accent-hover);
-  --landing-accent-ink: var(--hound-dark-text);
+  --landing-accent: var(--hound-accent);
+  --landing-accent-hover: var(--hound-accent-hover);
+  --landing-accent-ink: var(--hound-dark-accent-ink);
 }
 .landing .landing-container,
 .landing .landing-nav-inner {

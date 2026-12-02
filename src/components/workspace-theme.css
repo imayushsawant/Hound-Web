@@ -34,9 +34,9 @@
 }
 
 .app-layout[data-theme="dark"] {
-  --workspace-accent: var(--hound-dark-accent);
-  --workspace-accent-hover: var(--hound-dark-accent-hover);
-  --workspace-accent-soft: var(--workspace-raised);
+  --workspace-accent: var(--hound-accent);
+  --workspace-accent-hover: var(--hound-accent-hover);
+  --workspace-accent-soft: var(--hound-dark-accent-soft);
   --workspace-muted: var(--muted);
   --workspace-logo-tile: var(--workspace-raised);
   --workspace-card-border: var(--border);
@@ -44,16 +44,16 @@
   --rail-border: var(--border);
   --rail-text: var(--muted);
   --rail-strong: var(--text);
-  --rail-accent: var(--text);
+  --rail-accent: var(--hound-dark-accent-ink);
   --rail-hover: var(--workspace-hover);
-  --rail-selected: var(--workspace-hover);
-  --rail-selected-ink: var(--text);
+  --rail-selected: var(--workspace-accent-soft);
+  --rail-selected-ink: var(--hound-dark-accent-ink);
   --rail-count: var(--workspace-raised);
   --rail-selected-count: var(--workspace-accent);
   --rail-avatar: var(--workspace-accent-soft);
   --rail-panel-shadow: 0 2px 6px #0002, 0 12px 32px #0003;
 
-  accent-color: var(--muted);
+  accent-color: var(--workspace-accent);
   background: var(--bg);
   color-scheme: dark;
 
@@ -178,17 +178,6 @@
     opacity: 0.85;
   }
 
-  & label.search > input {
-    min-height: 0;
-    margin: 0;
-    background-color: transparent;
-  }
-
-  & select {
-    appearance: auto;
-    background-image: none;
-  }
-
   &
     :is(
       .count,
@@ -211,10 +200,7 @@
   }
 
   & .company-logo .company-favicon {
-    border-radius: 5px;
-    background: var(--text);
-    padding: 2px;
-    filter: grayscale(1);
+    background-color: var(--text);
   }
 
   & :is(.table-scroll th, thead) {
@@ -253,12 +239,12 @@
       .stat-top > svg,
       .section-title h2 > svg
     ) {
-    color: var(--text);
+    color: var(--hound-dark-accent-ink);
   }
 
   & :is(.table-tabs button.chosen, .detail-tabs > button.chosen) {
-    border-color: var(--muted);
-    color: var(--text);
+    border-color: var(--hound-dark-accent-ink);
+    color: var(--hound-dark-accent-ink);
   }
 
   &
@@ -270,17 +256,17 @@
     ) {
     background: var(--workspace-accent-soft);
     border-color: var(--border);
-    color: var(--text);
+    color: var(--hound-dark-accent-ink);
   }
 
   & .pressed {
     background: var(--workspace-accent-soft) !important;
-    color: var(--text) !important;
+    color: var(--hound-dark-accent-ink) !important;
   }
 
   & .notification-wrap i {
     border-color: var(--surface);
-    background: var(--text);
+    background: var(--hound-dark-accent-ink);
   }
 
   & .application-detail {
@@ -323,13 +309,19 @@
   & .toast {
     background: var(--workspace-hover);
     color: var(--text);
-    box-shadow: var(--rail-panel-shadow);
+    box-shadow: 0 8px 30px #0005;
   }
 
   & :is(.stage-select, .badge, .round-status-select) {
-    background: var(--workspace-raised);
+    background-color: var(--workspace-raised);
     border-color: var(--border);
     color: var(--text);
+  }
+
+  & :is(.stage-select, .badge).applied {
+    background-color: var(--workspace-accent-soft);
+    border-color: var(--workspace-accent);
+    color: var(--hound-dark-accent-ink);
   }
 
   & .badge.interview .status-mark {
@@ -342,7 +334,7 @@
 
   & :is(button, a, input, select, textarea, summary):focus-visible,
   & :is(.search, .company-picker-input):focus-within {
-    outline-color: var(--text);
+    outline-color: var(--hound-dark-accent-ink);
   }
 }
 

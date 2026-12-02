@@ -29,8 +29,10 @@
   --hound-dark-border: #363636;
   --hound-dark-text: #ededed;
   --hound-dark-muted: #adadad;
-  --hound-dark-accent: #393939;
-  --hound-dark-accent-hover: #464646;
+  --hound-accent: #284dc8;
+  --hound-accent-hover: #2140a8;
+  --hound-dark-accent-ink: #a4baff;
+  --hound-dark-accent-soft: #212e50;
   --green: var(--workspace-accent);
   --green-light: #edeff3;
   --sidebar: 232px;

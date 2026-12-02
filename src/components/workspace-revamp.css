@@ -5,8 +5,8 @@
   --text: #17243a;
   --muted: #52617a;
   --border: #dce4f1;
-  --workspace-accent: #284dc8;
-  --workspace-accent-hover: #2140a8;
+  --workspace-accent: var(--hound-accent);
+  --workspace-accent-hover: var(--hound-accent-hover);
   --workspace-accent-soft: #eaf0ff;
   --workspace-panel-radius: 14px;
   --workspace-gutter: clamp(24px, 3.1vw, 48px);

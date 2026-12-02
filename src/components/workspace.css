@@ -6,6 +6,12 @@
   --muted: var(--workspace-muted);
   background: var(--bg);
 }
+.app-layout:is(.workspace-sidebar, .preview-workspace) label.search > input {
+  min-height: 0;
+  margin: 0;
+  background-color: transparent;
+  color: var(--text);
+}
 .app-layout:not(.preview-workspace) .sidebar {
   background: var(--workspace-sidebar);
   border-color: var(--workspace-sidebar-border);
