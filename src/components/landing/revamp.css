@@ -540,6 +540,81 @@
   color: var(--landing-secondary);
   font-size: 11px;
 }
+.landing[data-theme="light"] .preview-workspace .application-detail {
+  --detail-ink: var(--landing-text);
+  --detail-muted: var(--landing-secondary);
+  --detail-border: var(--landing-edge);
+  --detail-field: var(--landing-raised);
+  --detail-accent: light-dark(var(--landing-accent-hover), var(--landing-accent-ink));
+  --detail-highlight: color-mix(
+    in srgb,
+    var(--landing-accent-ink) 14%,
+    var(--landing-raised)
+  );
+  --danger: light-dark(#a12645, #f2a1ae);
+  color: var(--detail-ink);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail .application-detail-header {
+  background: var(--landing-raised);
+  border-color: var(--detail-border);
+  color: var(--detail-ink);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail .application-detail-header .company-logo {
+  background: var(--landing-subtle);
+  border-color: var(--detail-border);
+  color: var(--detail-muted);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail
+  :is(.application-detail-meta, .application-identity p span, .application-section label) {
+  color: var(--detail-muted);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail .application-identity > p {
+  color: var(--detail-ink);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail .application-header-actions > .icon-button {
+  background: var(--landing-panel);
+  border-color: var(--detail-border);
+  color: var(--danger);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail .application-header-actions > .icon-button:hover {
+  background: var(--landing-subtle);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail .application-facts > div {
+  border-color: var(--detail-border);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail
+  :is(.application-detail-nav .text-button, .application-facts a, .markdown-note-preview a, .markdown-note-toolbar button[aria-pressed="true"]) {
+  color: var(--detail-accent);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail
+  :is(.application-next-action, .round-card, .round-add) {
+  --detail-field: var(--landing-panel);
+  background: var(--landing-raised);
+  border-color: var(--detail-border);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail
+  :is(input:not([type="checkbox"], [type="file"]), textarea, select, .markdown-note-preview) {
+  background-color: var(--detail-field);
+  border-color: var(--detail-border);
+  color: var(--detail-ink);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail :is(input, textarea)::placeholder {
+  color: var(--landing-quiet);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail :is(input, textarea, select, button, a):focus-visible {
+  outline-color: var(--landing-accent-ink);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail
+  :is(.round-completion-prompt, .round-number) {
+  background: var(--detail-highlight);
+  border-color: var(--detail-border);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail .round-number {
+  color: var(--detail-accent);
+}
+.landing[data-theme="light"] .preview-workspace .application-detail .round-title > div > span {
+  color: var(--detail-muted);
+}
 .landing .preview-workspace .badge {
   font-size: 11px !important;
   padding: 5px 7px;
