@@ -5,6 +5,7 @@ import { clerkConfigured } from "@/lib/auth-config";
 import { parseOnboarding, type OnboardingState } from "@/lib/onboarding";
 import { COUNTRIES } from "@/lib/options";
 import { OnboardingForm } from "./onboarding-form";
+import { OnboardingPreview } from "./onboarding-preview";
 
 async function completeOnboarding(
   previous: OnboardingState,
@@ -62,19 +63,22 @@ export default async function Onboarding() {
   )
     redirect("/app");
   return (
-    <main className="auth-shell">
-      <section className="onboarding-card">
-        <HoundMark />
-        <h1>Set up your workspace</h1>
-        <p>
-          We’ll put cities from your preferred country first when you add
-          applications.
-        </p>
-        <OnboardingForm
-          completeOnboarding={completeOnboarding}
-          countries={COUNTRIES}
-        />
-      </section>
+    <main className="auth-shell onboarding-shell">
+      <div className="onboarding-layout">
+        <section className="onboarding-card">
+          <HoundMark />
+          <h1>Set up your workspace</h1>
+          <p>
+            We’ll put cities from your preferred country first when you add
+            applications.
+          </p>
+          <OnboardingForm
+            completeOnboarding={completeOnboarding}
+            countries={COUNTRIES}
+          />
+        </section>
+        <OnboardingPreview />
+      </div>
     </main>
   );
 }
