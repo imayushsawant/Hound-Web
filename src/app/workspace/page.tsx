@@ -1,6 +1,6 @@
 import { Workspace } from "@/components/workspace";
 import { WorkspaceAccount } from "@/components/workspace-account";
-import { UserButton } from "@clerk/nextjs";
+import { WorkspaceAccountMenu } from "@/components/workspace-account-menu";
 import { currentUser } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -67,7 +67,7 @@ export default async function Home() {
       resumesEnabled={resumesEnabled}
       account={
         <div className="profile">
-          <UserButton />
+          <WorkspaceAccountMenu />
           <div className="profile-copy">
             <strong>{user.firstName || "Your account"}</strong>
             <span>{user.primaryEmailAddress?.emailAddress}</span>
