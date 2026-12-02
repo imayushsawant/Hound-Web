@@ -4,6 +4,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { clerkConfigured } from "@/lib/auth-config";
 import { parseOnboarding, type OnboardingState } from "@/lib/onboarding";
 import { COUNTRIES } from "@/lib/options";
+import { workspacePath } from "@/lib/routes";
 import { OnboardingForm } from "./onboarding-form";
 import { OnboardingPreview } from "./onboarding-preview";
 
@@ -23,7 +24,7 @@ async function completeOnboarding(
     typeof user.publicMetadata.country === "string" &&
     COUNTRIES.includes(user.publicMetadata.country)
   ) {
-    redirect("/app", RedirectType.replace);
+    redirect(workspacePath, RedirectType.replace);
   }
 
   const result = parseOnboarding(data);
@@ -46,7 +47,7 @@ async function completeOnboarding(
       error: "We couldn’t save your preferences. Please try again.",
     };
   }
-  redirect("/app", RedirectType.replace);
+  redirect(workspacePath, RedirectType.replace);
 }
 export default async function Onboarding() {
   if (!clerkConfigured())
@@ -61,7 +62,7 @@ export default async function Onboarding() {
     typeof user.publicMetadata.country === "string" &&
     COUNTRIES.includes(user.publicMetadata.country)
   )
-    redirect("/app");
+    redirect(workspacePath);
   return (
     <main className="auth-shell onboarding-shell">
       <div className="onboarding-layout">

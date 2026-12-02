@@ -1,5 +1,6 @@
 import { SignIn } from "@clerk/nextjs";
 import { clerkConfigured } from "@/lib/auth-config";
+import { workspacePath } from "@/lib/routes";
 export default function SignInPage() {
   return (
     <main className="auth-shell">
@@ -8,7 +9,7 @@ export default function SignInPage() {
           routing="path"
           path="/sign-in"
           signUpUrl="/sign-up"
-          forceRedirectUrl="/app"
+          forceRedirectUrl={workspacePath}
         />
       ) : (
         <p>Configure Clerk to enable sign-in.</p>

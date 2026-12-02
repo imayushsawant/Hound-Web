@@ -14,6 +14,7 @@ import {
 import { Workspace } from "@/components/workspace";
 import { createShowcaseStore } from "@/lib/showcase";
 import { formatDate } from "@/lib/domain";
+import { workspacePath } from "@/lib/routes";
 import type { WorkspaceTheme } from "@/lib/workspace-theme";
 import "./landing.css";
 import dynamic from "next/dynamic";
@@ -329,7 +330,7 @@ export function Landing() {
         <span>One opportunity at a time.</span>
         <div>
           <a href="#product">Product</a>
-          <a href="/app">Open workspace</a>
+          <a href={workspacePath}>Open workspace</a>
           <a href="/sign-in">Log in</a>
         </div>
       </footer>

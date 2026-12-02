@@ -82,8 +82,10 @@ import {
 } from "./application-fields";
 import { removeFixtures } from "@/lib/fixtures";
 import { companyFavicon } from "@/lib/company-logo";
+import { workspacePath } from "@/lib/routes";
 import {
   workspaceThemeCookie,
+  workspaceThemeMaxAge,
   type WorkspaceTheme,
 } from "@/lib/workspace-theme";
 import { CompanyBranding } from "./company-branding";
@@ -310,7 +312,7 @@ export function Workspace({
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
-    document.cookie = `${workspaceThemeCookie}=${next}; Path=/app; Max-Age=31536000; SameSite=Lax${secure}`;
+    document.cookie = `${workspaceThemeCookie}=${next}; Path=/; Max-Age=${workspaceThemeMaxAge}; SameSite=Lax${secure}`;
   }
 
   function closeMobileNavigation() {
@@ -940,7 +942,7 @@ export function Workspace({
           <div className="sidebar-bottom">
             {previewSidebar ? (
               <a
-                href="/app"
+                href={workspacePath}
                 className="nav-item"
                 aria-label="Settings (opens workspace)"
               >
