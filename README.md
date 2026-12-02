@@ -74,7 +74,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Open the [landing page](http://localhost:3000) or go directly to [your workspace](http://localhost:3000/app). Use the `localhost` address for local Clerk sign-in and sign-up.
+Open the [landing page](http://localhost:3000) or go directly to [your workspace](http://localhost:3000/workspace). Existing `/app` bookmarks redirect to `/workspace`. Use the `localhost` address for local Clerk sign-in and sign-up.
 
 ## Usage
 
@@ -84,7 +84,7 @@ Try editing an application or checking off a preparation task on the landing pag
 
 ### Track an application
 
-1. Open [the workspace](http://localhost:3000/app). With Clerk configured, sign in and choose your country when prompted. New accounts start with an empty workspace.
+1. Open [the workspace](http://localhost:3000/workspace). With Clerk configured, sign in and choose your country when prompted. New accounts start with an empty workspace.
 2. In **Applications**, select **Add application** and enter the company, role, and application details.
 3. When the application opens, add an interview round, write preparation notes, or attach the resume you sent. Resume uploads are available in browser-local development and in signed-in workspaces with R2 configured.
 4. Check **Overview** for upcoming interviews and follow-ups, or use **Job boards** to track when you last visited each board.
