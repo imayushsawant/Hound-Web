@@ -2,17 +2,25 @@ import { Workspace } from "@/components/workspace";
 import { WorkspaceAccount } from "@/components/workspace-account";
 import { UserButton } from "@clerk/nextjs";
 import { currentUser } from "@clerk/nextjs/server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { clerkConfigured } from "@/lib/auth-config";
 import { COUNTRIES } from "@/lib/options";
 import { cleanResumes, resumesConfigured } from "@/lib/server/resumes";
 import { loadWorkspace } from "@/lib/server/workspaces";
+import { workspaceThemeCookie } from "@/lib/workspace-theme";
 
 export const dynamic = "force-dynamic";
 export default async function Home() {
+  const initialTheme =
+    (await cookies()).get(workspaceThemeCookie)?.value === "dark"
+      ? "dark"
+      : "light";
   if (!clerkConfigured()) {
-    if (process.env.NODE_ENV === "development") return <Workspace />;
+    if (process.env.NODE_ENV === "development") {
+      return <Workspace initialTheme={initialTheme} />;
+    }
     return (
       <main className="auth-shell">
         <h1>Hound is being set up</h1>
@@ -50,6 +58,7 @@ export default async function Home() {
       key={user.id}
       initialStore={workspace.store}
       initialRevision={workspace.revision}
+      initialTheme={initialTheme}
       firstRunKey={
         user.publicMetadata.onboardingComplete === true
           ? `hound-web-v1:${user.id}:onboarding`

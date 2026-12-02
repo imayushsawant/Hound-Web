@@ -8,17 +8,20 @@ import {
   type SetStateAction,
 } from "react";
 import type { Store } from "@/lib/domain";
+import type { WorkspaceTheme } from "@/lib/workspace-theme";
 import { Workspace } from "./workspace";
 
 export function WorkspaceAccount({
   initialStore,
   initialRevision,
+  initialTheme,
   firstRunKey,
   account,
   resumesEnabled,
 }: {
   initialStore: Store;
   initialRevision: number;
+  initialTheme: WorkspaceTheme;
   firstRunKey?: string;
   account: React.ReactNode;
   resumesEnabled: boolean;
@@ -98,6 +101,7 @@ export function WorkspaceAccount({
     <>
       <Workspace
         account={account}
+        initialTheme={initialTheme}
         controlledStore={store}
         onStoreChange={change}
         accountFirstRunKey={firstRunKey}

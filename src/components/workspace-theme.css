@@ -1,0 +1,344 @@
+.workspace-theme-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+:root:has(:is(.app-layout, .workspace-loading)[data-theme="dark"]) {
+  --workspace-dark-canvas: #101010;
+  background: var(--workspace-dark-canvas);
+  color-scheme: dark;
+}
+
+.app-layout[data-theme="dark"],
+.workspace-loading[data-theme="dark"],
+.app-layout[data-theme="dark"] ~ .workspace-save-status {
+  --bg: var(--workspace-dark-canvas);
+  --surface: #181818;
+  --text: #ededed;
+  --muted: #adadad;
+  --border: #363636;
+  --workspace-raised: #222;
+  --workspace-hover: #2b2b2b;
+
+  color: var(--text);
+}
+
+.workspace-loading[data-theme="dark"] {
+  background: var(--bg);
+}
+
+.app-layout[data-theme="dark"] ~ .workspace-save-status .button {
+  background: var(--workspace-raised);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.app-layout[data-theme="dark"] {
+  --workspace-accent: #393939;
+  --workspace-accent-hover: #464646;
+  --workspace-accent-soft: var(--workspace-raised);
+  --workspace-muted: var(--muted);
+  --workspace-logo-tile: var(--workspace-raised);
+  --rail-bg: var(--surface);
+  --rail-border: var(--border);
+  --rail-text: var(--muted);
+  --rail-strong: var(--text);
+  --rail-accent: var(--text);
+  --rail-hover: var(--workspace-hover);
+  --rail-selected: var(--workspace-hover);
+  --rail-selected-ink: var(--text);
+  --rail-count: var(--workspace-raised);
+  --rail-selected-count: var(--workspace-accent);
+  --rail-avatar: var(--workspace-accent-soft);
+  --rail-panel-shadow: 0 2px 6px #0002, 0 12px 32px #0003;
+
+  accent-color: var(--muted);
+
+  & .topbar {
+    background: var(--bg);
+    border-bottom-color: transparent;
+  }
+
+  &
+    :is(
+      .popover,
+      .dialog,
+      .stats,
+      .stat,
+      .stat:first-child:not(:hover),
+      .content-card,
+      .table-card,
+      .company-card,
+      .board-card,
+      .upcoming-card,
+      .upcoming-card > .section-title,
+      .followup-card,
+      .round-card,
+      .company-options
+    ) {
+    background: var(--surface);
+    border-color: var(--border);
+  }
+
+  &
+    :is(
+      .breadcrumb strong,
+      .row-link,
+      .stat > strong,
+      .settings-card h2,
+      .company-card h2,
+      .dialog-heading h2,
+      .empty h3,
+      .application-detail-header,
+      .application-detail-header h1,
+      .application-notes h2 > label,
+      .upcoming-row,
+      .schedule-row,
+      .followup-row
+    ) {
+    color: var(--text);
+  }
+
+  &
+    :is(
+      .breadcrumb,
+      .breadcrumb svg,
+      .today,
+      .eyebrow,
+      .icon-button,
+      .page-heading p,
+      .optional,
+      .required,
+      .muted,
+      .stat-top,
+      .stat small,
+      .compact-empty,
+      .count,
+      .action-text,
+      .date-cell,
+      .table-footer,
+      .table-tabs button,
+      .search svg,
+      .search button,
+      .select-button select,
+      th,
+      label,
+      .upcoming-info > span,
+      .followup-row small,
+      .followup-age,
+      .round-label,
+      .company-cell > div > span,
+      .company-card > div,
+      .company-card p,
+      .company-card footer,
+      .board-card h2 a,
+      .settings-row p,
+      .empty p,
+      .dialog-heading p,
+      .dialog summary,
+      .resume-section p,
+      .resume-upload small,
+      .application-section :is(label, .resume-filename),
+      .application-detail-header p,
+      .application-detail-header .application-detail-meta,
+      .application-detail-header .application-identity p span,
+      .round-title > div > span,
+      .save-hint,
+      .page-footer,
+      .toast .icon-button
+    ) {
+    color: var(--muted);
+  }
+
+  &
+    :is(
+      .button:not(.primary),
+      .search,
+      .select-button,
+      .company-picker-input,
+      label:not(.search) > :is(input, textarea, select),
+      .input-with-action input,
+      .application-next-action input,
+      .application-notes > textarea,
+      .markdown-note textarea,
+      .dialog select,
+      .round-title select,
+      .settings-row select
+    ) {
+    background-color: var(--workspace-raised);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  & :is(input, textarea)::placeholder {
+    color: var(--muted);
+    opacity: 0.85;
+  }
+
+  & label.search > input {
+    min-height: 0;
+    margin: 0;
+    background-color: transparent;
+  }
+
+  & select {
+    appearance: auto;
+    background-image: none;
+  }
+
+  &
+    :is(
+      .count,
+      .table-tabs button > span,
+      .board-icon,
+      .company-logo,
+      .round-label,
+      .date-block,
+      .resume-upload,
+      .round-add,
+      .checked-button
+    ) {
+    background: var(--workspace-raised);
+    border-color: var(--border);
+    color: var(--muted);
+  }
+
+  & :is(.date-block strong, .date-block span) {
+    color: var(--text);
+  }
+
+  & .company-logo .company-favicon {
+    border-radius: 5px;
+    background: var(--text);
+    padding: 2px;
+    filter: grayscale(1);
+  }
+
+  & :is(.table-scroll th, thead) {
+    background: var(--workspace-raised);
+    border-color: var(--border);
+  }
+
+  & :is(td, .company-card footer, .application-facts > div) {
+    border-color: var(--border);
+  }
+
+  &
+    :is(
+      tbody tr:hover,
+      .stat:hover,
+      .stat:first-child:hover,
+      .company-card:hover,
+      .upcoming-row:hover,
+      .schedule-row:hover,
+      .followup-row:hover,
+      .icon-button:hover,
+      .button:not(.primary):hover,
+      .company-options > button:is(:hover, [aria-selected="true"])
+    ) {
+    background: var(--workspace-hover);
+    color: var(--text);
+  }
+
+  &
+    :is(
+      .text-button,
+      .application-facts a,
+      .markdown-note-preview a,
+      .markdown-note-toolbar button[aria-pressed="true"],
+      .stat:first-child > strong,
+      .stat-top > svg,
+      .section-title h2 > svg
+    ) {
+    color: var(--text);
+  }
+
+  & :is(.table-tabs button.chosen, .detail-tabs > button.chosen) {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+
+  &
+    :is(
+      .workspace-theme-toggle[aria-pressed="true"],
+      .round-number,
+      .round-completion-prompt,
+      .application-next-action
+    ) {
+    background: var(--workspace-accent-soft);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  & .pressed {
+    background: var(--workspace-accent-soft) !important;
+    color: var(--text) !important;
+  }
+
+  & .notification-wrap i {
+    border-color: var(--surface);
+    background: var(--text);
+  }
+
+  & .application-detail {
+    --detail-ink: var(--text);
+    --detail-muted: var(--muted);
+    --detail-border: var(--border);
+  }
+
+  & :is(.application-section, .application-resume .resume-preview) {
+    background: var(--surface);
+  }
+
+  & .application-detail-header .company-logo {
+    background: var(--workspace-raised);
+    color: var(--text);
+  }
+
+  & :is(.resume-error, .application-header-actions > .icon-button) {
+    color: var(--text);
+  }
+
+  & .application-header-actions > .icon-button {
+    background: var(--surface);
+    border-color: var(--border);
+  }
+
+  & .application-header-actions > .icon-button:hover {
+    background: var(--workspace-hover);
+  }
+
+  & :is(.due, .danger) {
+    color: var(--text) !important;
+  }
+
+  & .toast {
+    background: var(--workspace-hover);
+    color: var(--text);
+    box-shadow: var(--rail-panel-shadow);
+  }
+
+  & :is(.stage-select, .badge, .round-status-select) {
+    background: var(--workspace-raised);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  & .badge.interview .status-mark {
+    border-color: var(--workspace-raised);
+  }
+
+  & :is(.sidebar-scrim, .modal-backdrop) {
+    background: #000b;
+  }
+
+  & :is(button, a, input, select, textarea, summary):focus-visible,
+  & :is(.search, .company-picker-input):focus-within {
+    outline-color: var(--text);
+  }
+}
+
+.app-layout.workspace-sidebar[data-theme="dark"] .sidebar {
+  background: var(--bg);
+}

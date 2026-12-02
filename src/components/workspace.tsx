@@ -35,11 +35,13 @@ import {
   ChatsTeardrop,
   ListFilter,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
   Search,
   Settings2,
+  Sun,
   Trash2,
   Upload,
   X,
@@ -80,12 +82,17 @@ import {
 } from "./application-fields";
 import { removeFixtures } from "@/lib/fixtures";
 import { companyFavicon } from "@/lib/company-logo";
+import {
+  workspaceThemeCookie,
+  type WorkspaceTheme,
+} from "@/lib/workspace-theme";
 import { CompanyBranding } from "./company-branding";
 import { RareUiBounceNav } from "./rare-ui-bounce-nav";
 import "./workspace.css";
 import "./workspace-revamp.css";
 import "./workspace-navigation.css";
 import "./workspace-floating-sidebar.css";
+import "./workspace-theme.css";
 
 type Page =
   | "Overview"
@@ -192,6 +199,7 @@ export function Workspace({
   preview = false,
   previewSidebar = false,
   initialPage = "Overview",
+  initialTheme = "light",
   controlledStore,
   onStoreChange,
   accountFirstRunKey,
@@ -203,6 +211,7 @@ export function Workspace({
   preview?: boolean;
   previewSidebar?: boolean;
   initialPage?: Page;
+  initialTheme?: WorkspaceTheme;
   controlledStore?: Store;
   onStoreChange?: React.Dispatch<React.SetStateAction<Store>>;
   accountFirstRunKey?: string;
@@ -213,6 +222,7 @@ export function Workspace({
   const setStore = onStoreChange ?? setLocalStore;
   const [loaded, setLoaded] = useState(preview || Boolean(cloud));
   const [page, setPage] = useState<Page>(initialPage);
+  const [theme, setTheme] = useState(initialTheme);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All stages");
   const [tab, setTab] = useState("All applications");
@@ -292,6 +302,13 @@ export function Workspace({
     } catch {
       // Keep the current in-memory preference.
     }
+  }
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${workspaceThemeCookie}=${next}; Path=/app; Max-Age=31536000; SameSite=Lax${secure}`;
   }
 
   function closeMobileNavigation() {
@@ -753,7 +770,7 @@ export function Workspace({
   );
   if (!loaded)
     return (
-      <div className="loading">
+      <div className="loading workspace-loading" data-theme={theme}>
         <HoundMark />
         <p>Opening Hound…</p>
       </div>
@@ -863,6 +880,7 @@ export function Workspace({
           showWorkspaceSidebar && "workspace-sidebar",
           current && "has-application-detail",
         )}
+        data-theme={preview ? undefined : theme}
         data-sidebar-collapsed={collapsed || undefined}
       >
         {mobile && (
@@ -1019,6 +1037,26 @@ export function Workspace({
                   day: "numeric",
                 })}
               </span>
+              {!preview && (
+                <button
+                  className="icon-button workspace-theme-toggle"
+                  type="button"
+                  aria-label="Dark mode"
+                  aria-pressed={theme === "dark"}
+                  title={
+                    theme === "dark"
+                      ? "Switch to light mode"
+                      : "Switch to dark mode"
+                  }
+                  onClick={toggleTheme}
+                >
+                  {theme === "dark" ? (
+                    <Sun size={18} aria-hidden="true" />
+                  ) : (
+                    <Moon size={18} aria-hidden="true" />
+                  )}
+                </button>
+              )}
               <div className="notification-wrap">
                 <button
                   className={clsx("icon-button", reminders && "pressed")}
