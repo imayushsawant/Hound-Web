@@ -4,22 +4,21 @@
   border-radius: 8px;
 }
 
-:root:has(:is(.app-layout, .workspace-loading)[data-theme="dark"]) {
-  --workspace-dark-canvas: #101010;
-  background: var(--workspace-dark-canvas);
+:root:has(:is(.landing, .app-layout, .workspace-loading)[data-theme="dark"]) {
+  background: var(--hound-dark-canvas);
   color-scheme: dark;
 }
 
 .app-layout[data-theme="dark"],
 .workspace-loading[data-theme="dark"],
 .app-layout[data-theme="dark"] ~ .workspace-save-status {
-  --bg: var(--workspace-dark-canvas);
-  --surface: #181818;
-  --text: #ededed;
-  --muted: #adadad;
-  --border: #363636;
-  --workspace-raised: #222;
-  --workspace-hover: #2b2b2b;
+  --bg: var(--hound-dark-canvas);
+  --surface: var(--hound-dark-surface);
+  --text: var(--hound-dark-text);
+  --muted: var(--hound-dark-muted);
+  --border: var(--hound-dark-border);
+  --workspace-raised: var(--hound-dark-raised);
+  --workspace-hover: var(--hound-dark-hover);
 
   color: var(--text);
 }
@@ -35,11 +34,12 @@
 }
 
 .app-layout[data-theme="dark"] {
-  --workspace-accent: #393939;
-  --workspace-accent-hover: #464646;
+  --workspace-accent: var(--hound-dark-accent);
+  --workspace-accent-hover: var(--hound-dark-accent-hover);
   --workspace-accent-soft: var(--workspace-raised);
   --workspace-muted: var(--muted);
   --workspace-logo-tile: var(--workspace-raised);
+  --workspace-card-border: var(--border);
   --rail-bg: var(--surface);
   --rail-border: var(--border);
   --rail-text: var(--muted);
@@ -54,6 +54,8 @@
   --rail-panel-shadow: 0 2px 6px #0002, 0 12px 32px #0003;
 
   accent-color: var(--muted);
+  background: var(--bg);
+  color-scheme: dark;
 
   & .topbar {
     background: var(--bg);
@@ -285,6 +287,11 @@
     --detail-ink: var(--text);
     --detail-muted: var(--muted);
     --detail-border: var(--border);
+  }
+
+  & .application-detail-header {
+    background: transparent;
+    border-color: transparent;
   }
 
   & :is(.application-section, .application-resume .resume-preview) {

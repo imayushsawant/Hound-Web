@@ -22,6 +22,15 @@
   --workspace-card-border: #dadee6;
   --workspace-accent: #4169d8;
   --workspace-accent-hover: #3455b8;
+  --hound-dark-canvas: #101010;
+  --hound-dark-surface: #181818;
+  --hound-dark-raised: #222;
+  --hound-dark-hover: #2b2b2b;
+  --hound-dark-border: #363636;
+  --hound-dark-text: #ededed;
+  --hound-dark-muted: #adadad;
+  --hound-dark-accent: #393939;
+  --hound-dark-accent-hover: #464646;
   --green: var(--workspace-accent);
   --green-light: #edeff3;
   --sidebar: 232px;

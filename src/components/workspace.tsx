@@ -197,6 +197,7 @@ export function Workspace({
   preferredCountry = "India",
   account,
   preview = false,
+  previewTheme = "light",
   previewSidebar = false,
   initialPage = "Overview",
   initialTheme = "light",
@@ -209,6 +210,7 @@ export function Workspace({
   preferredCountry?: string;
   account?: React.ReactNode;
   preview?: boolean;
+  previewTheme?: WorkspaceTheme;
   previewSidebar?: boolean;
   initialPage?: Page;
   initialTheme?: WorkspaceTheme;
@@ -880,7 +882,7 @@ export function Workspace({
           showWorkspaceSidebar && "workspace-sidebar",
           current && "has-application-detail",
         )}
-        data-theme={preview ? undefined : theme}
+        data-theme={preview ? previewTheme : theme}
         data-sidebar-collapsed={collapsed || undefined}
       >
         {mobile && (

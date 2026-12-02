@@ -2,17 +2,17 @@
 .landing {
   color-scheme: light;
   --landing-intro-offset: 40px;
-  --landing-bg: light-dark(var(--workspace-bg), #08090a);
-  --landing-panel: light-dark(var(--workspace-surface), #0f1011);
-  --landing-raised: light-dark(var(--workspace-table-header), #141516);
-  --landing-subtle: light-dark(var(--workspace-logo-tile), #23252a);
-  --landing-edge: light-dark(var(--workspace-border), #37393a);
-  --landing-text: light-dark(var(--workspace-text), #f7f8f8);
-  --landing-secondary: light-dark(var(--workspace-muted), #d0d6e0);
-  --landing-quiet: light-dark(var(--workspace-muted), #8a8f98);
+  --landing-bg: light-dark(var(--workspace-bg), var(--hound-dark-canvas));
+  --landing-panel: light-dark(var(--workspace-surface), var(--hound-dark-surface));
+  --landing-raised: light-dark(var(--workspace-table-header), var(--hound-dark-raised));
+  --landing-subtle: light-dark(var(--workspace-logo-tile), var(--hound-dark-raised));
+  --landing-edge: light-dark(var(--workspace-border), var(--hound-dark-border));
+  --landing-text: light-dark(var(--workspace-text), var(--hound-dark-text));
+  --landing-secondary: light-dark(var(--workspace-muted), var(--hound-dark-muted));
+  --landing-quiet: var(--landing-secondary);
   --landing-accent: var(--workspace-accent);
   --landing-accent-hover: var(--workspace-accent-hover);
-  --landing-accent-ink: light-dark(var(--landing-accent), color-mix(in srgb, var(--landing-accent) 65%, white));
+  --landing-accent-ink: var(--landing-accent);
   --landing-on-accent: #fff;
   --landing-shadow: light-dark(#2b354814, #0002);
   background: var(--landing-bg);
@@ -25,6 +25,9 @@
 }
 .landing[data-theme="dark"] {
   color-scheme: dark;
+  --landing-accent: var(--hound-dark-accent);
+  --landing-accent-hover: var(--hound-dark-accent-hover);
+  --landing-accent-ink: var(--hound-dark-text);
 }
 .landing .landing-container,
 .landing .landing-nav-inner {
@@ -301,16 +304,16 @@
   border-color: var(--landing-quiet);
 }
 .landing .prep-document {
-  background: light-dark(var(--workspace-surface), #f7f8f8);
-  border-color: light-dark(var(--workspace-border), #f7f8f8);
-  color: var(--workspace-text);
+  background: var(--landing-panel);
+  border-color: var(--landing-edge);
+  color: var(--landing-text);
   box-shadow: 0 8px 24px var(--landing-shadow);
 }
 .landing .prep-document > div:first-child {
-  color: #8a8f98;
+  color: light-dark(#8a8f98, var(--landing-secondary));
 }
 .landing .prep-document strong {
-  color: #23252a;
+  color: var(--landing-text);
   font-size: 14px;
 }
 .landing .prep-document textarea {
@@ -321,7 +324,7 @@
   padding: 6px 0 0;
   margin: 0;
   background: transparent;
-  color: #8a8f98;
+  color: light-dark(#8a8f98, var(--landing-text));
   font-size: 13px;
   line-height: 1.85;
   resize: vertical;
@@ -330,10 +333,10 @@
   background: #d0d6e0;
 }
 .landing .document-label {
-  color: #8a8f98;
+  color: light-dark(#8a8f98, var(--landing-secondary));
 }
 .landing .prep-document p {
-  color: #8a8f98;
+  color: light-dark(#8a8f98, var(--landing-secondary));
 }
 .landing .interview-surface-footer {
   color: var(--landing-secondary);
@@ -355,13 +358,12 @@
 .landing .landing-footer .landing-wordmark {
   color: var(--landing-secondary);
 }
-/* A quieter live UI with readable rows and purposeful status color. */
 .landing .preview-workspace {
-  --border: light-dark(var(--workspace-border), #23252a);
+  --border: var(--landing-edge);
   --surface: var(--landing-panel);
   --text: var(--landing-text);
   --muted: var(--landing-secondary);
-  background: light-dark(var(--workspace-bg), #0f1011);
+  background: var(--landing-bg);
 }
 .landing .preview-workspace .company-logo {
   background: var(--workspace-logo-tile);
@@ -374,26 +376,12 @@
   background: transparent;
   border: 0;
 }
-.landing .dashboard-preview .workspace-sidebar {
+.landing[data-theme="light"] .dashboard-preview .workspace-sidebar {
   --rail-accent: #284dc8;
 }
-.landing[data-theme="dark"] .dashboard-preview .workspace-sidebar {
-  --rail-bg: var(--landing-panel);
-  --rail-border: var(--landing-edge);
-  --rail-text: var(--landing-secondary);
-  --rail-strong: var(--landing-text);
-  --rail-accent: var(--landing-accent-ink);
-  --rail-hover: var(--landing-subtle);
-  --rail-selected: #1a2335;
-  --rail-selected-ink: var(--landing-accent-ink);
-  --rail-count: #23252a;
-  --rail-selected-count: #26344d;
-  --rail-avatar: #26344d;
-  --rail-panel-shadow: 0 8px 24px #0004;
-}
 .landing .preview-workspace .topbar {
-  background: var(--landing-panel);
-  border-color: var(--landing-subtle);
+  background: light-dark(var(--landing-panel), var(--landing-bg));
+  border-color: light-dark(var(--landing-subtle), transparent);
 }
 .landing .preview-workspace .breadcrumb strong {
   color: var(--landing-secondary);
@@ -428,14 +416,14 @@
   border-color: var(--landing-accent-hover);
 }
 .landing .preview-workspace .stats {
-  background: light-dark(var(--workspace-surface), #141516);
-  border-color: light-dark(var(--workspace-card-border), #37393a);
+  background: var(--landing-panel);
+  border-color: light-dark(var(--workspace-card-border), var(--landing-edge));
 }
 .landing .preview-workspace .stat + .stat {
-  border-color: light-dark(var(--workspace-card-border), #37393a);
+  border-color: light-dark(var(--workspace-card-border), var(--landing-edge));
 }
 .landing .preview-workspace .stat:hover {
-  background: var(--landing-subtle);
+  background: light-dark(var(--landing-subtle), var(--hound-dark-hover));
 }
 .landing .preview-workspace .stat-top {
   color: var(--landing-secondary);
@@ -483,8 +471,8 @@
 }
 .landing .preview-workspace th {
   background: var(--landing-raised);
-  border-color: light-dark(var(--workspace-table-header-border), #37393a);
-  color: light-dark(var(--workspace-table-header-text), #d0d6e0);
+  border-color: light-dark(var(--workspace-table-header-border), var(--landing-edge));
+  color: light-dark(var(--workspace-table-header-text), var(--landing-secondary));
   font-size: 11px;
 }
 .landing .preview-workspace td {
@@ -493,7 +481,7 @@
   padding-bottom: 16px;
 }
 .landing .preview-workspace :is(.content-card, .table-card, .upcoming-card, .followup-card) {
-  border-color: light-dark(var(--workspace-card-border), #23252a);
+  border-color: light-dark(var(--workspace-card-border), var(--landing-edge));
 }
 .landing .preview-workspace tbody tr:hover {
   background: var(--landing-raised);
@@ -556,27 +544,16 @@
   font-size: 11px !important;
   padding: 5px 7px;
 }
-.landing[data-theme="dark"] .preview-workspace .badge {
-  background: var(--landing-raised);
-  border-color: var(--landing-edge);
-  color: var(--landing-secondary);
-}
-.landing[data-theme="dark"] .preview-workspace .badge.applied {
-  color: #93b0d5;
-}
-.landing[data-theme="dark"] .preview-workspace .badge.screening {
-  color: #bca46e;
-}
-.landing .preview-workspace .dialog {
+.landing[data-theme="light"] .preview-workspace .dialog {
   color: #141516;
 }
-.landing .preview-workspace .dialog .workspace-title {
+.landing[data-theme="light"] .preview-workspace .dialog .workspace-title {
   color: #141516;
 }
-.landing .preview-workspace .dialog .text-button {
+.landing[data-theme="light"] .preview-workspace .dialog .text-button {
   color: #8a8f98;
 }
-.landing .preview-workspace .dialog select {
+.landing[data-theme="light"] .preview-workspace .dialog select {
   background: white;
   color: #23252a;
 }

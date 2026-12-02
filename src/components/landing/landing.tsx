@@ -14,6 +14,7 @@ import {
 import { Workspace } from "@/components/workspace";
 import { createShowcaseStore } from "@/lib/showcase";
 import { formatDate } from "@/lib/domain";
+import type { WorkspaceTheme } from "@/lib/workspace-theme";
 import "./landing.css";
 import dynamic from "next/dynamic";
 const ApplicationScene = dynamic(
@@ -23,11 +24,10 @@ const ApplicationScene = dynamic(
 import "./revamp.css";
 import "./landing-nav.css";
 
-type LandingTheme = "light" | "dark";
 const themeStorageKey = "hound-landing-theme";
 
 export function Landing() {
-  const [theme, setTheme] = useState<LandingTheme>("light");
+  const [theme, setTheme] = useState<WorkspaceTheme>("light");
   const [store, setStore] = useState(createShowcaseStore);
 
   useEffect(() => {
@@ -117,6 +117,7 @@ export function Landing() {
             <div className="dashboard-preview">
               <Workspace
                 preview
+                previewTheme={theme}
                 previewSidebar
                 controlledStore={store}
                 onStoreChange={setStore}
@@ -200,6 +201,7 @@ export function Landing() {
           <div className="applications-preview">
             <Workspace
               preview
+              previewTheme={theme}
               initialPage="Applications"
               controlledStore={store}
               onStoreChange={setStore}

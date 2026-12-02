@@ -830,7 +830,7 @@
 }
 .landing .applications-preview .table-card {
   border: 0;
-  background: transparent;
+  background: light-dark(transparent, var(--landing-panel));
 }
 .landing .applications-preview .table-title {
   padding-top: 0;
@@ -844,6 +844,8 @@
 /* Dialogs stay at viewport level, with enough contrast for real interaction. */
 .landing .preview-workspace .modal-backdrop {
   z-index: 100;
+}
+.landing[data-theme="light"] .preview-workspace .modal-backdrop {
   color-scheme: light;
   color: #141516;
   --text: #141516;
@@ -851,34 +853,34 @@
   --muted: #d0d6e0;
   --surface: #fff;
 }
-.landing .preview-workspace .dialog select {
+.landing[data-theme="light"] .preview-workspace .dialog select {
   color: #333;
   background-color: white;
   border-color: #f7f8f8;
 }
-.landing .preview-workspace .dialog .button {
+.landing[data-theme="light"] .preview-workspace .dialog .button {
   background: white;
   color: var(--landing-accent);
   border-color: #f7f8f8;
 }
-.landing .preview-workspace .dialog .button.primary {
+.landing[data-theme="light"] .preview-workspace .dialog .button.primary {
   background: var(--landing-accent);
   color: var(--landing-on-accent);
   border-color: var(--landing-accent);
 }
-.landing .preview-workspace .dialog .badge {
+.landing[data-theme="light"] .preview-workspace .dialog .badge {
   color: #8a8f98;
   background: #f7f8f8;
   border-color: #f7f8f8;
 }
-.landing .preview-workspace .dialog .section-title h2 {
+.landing[data-theme="light"] .preview-workspace .dialog .section-title h2 {
   color: #23252a;
 }
 .landing .preview-workspace .toast {
   left: 50%;
   z-index: 110;
 }
-.landing .preview-workspace .company-options {
+.landing[data-theme="light"] .preview-workspace .company-options {
   color: #333;
   --muted: #d0d6e0;
   --border: #f7f8f8;
