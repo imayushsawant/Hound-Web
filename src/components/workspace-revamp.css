@@ -222,8 +222,37 @@
   border-radius: 7px;
 }
 
-.app-layout:not(.preview-workspace) .search input {
+.app-layout:not(.preview-workspace) label.search > input {
+  min-height: 0;
+  margin: 0;
+  background: transparent;
   font-size: 12px !important;
+}
+
+.app-layout:not(.preview-workspace) .table-tools .search {
+  height: 38px;
+}
+
+.app-layout:not(.preview-workspace)
+  .table-tools
+  .tool-group
+  > :is(.select-button, .button) {
+  min-height: 38px;
+}
+
+.app-layout:not(.preview-workspace) .table-tools .tool-group > .button {
+  padding-block: 7px;
+}
+
+.app-layout:not(.preview-workspace) label.select-button > select {
+  appearance: auto;
+  margin: 0;
+  padding-inline: 0 4px !important;
+  background: transparent;
+}
+
+.app-layout:not(.preview-workspace) :is(.search, .select-button) > svg {
+  flex: none;
 }
 
 .app-layout:not(.preview-workspace) th {
@@ -288,17 +317,19 @@
   min-height: 68px;
 }
 
+.app-layout:not(.preview-workspace)
+  :is(.upcoming-card, .followup-card)
+  > .section-title {
+  min-height: 60px;
+  border-bottom: 1px solid var(--border);
+}
+
 .app-layout:not(.preview-workspace) .upcoming-card > .section-title {
   background: var(--workspace-accent-soft);
-  border-bottom: 1px solid var(--border);
 }
 
 .app-layout:not(.preview-workspace) .followup-card {
   display: block;
-}
-
-.app-layout:not(.preview-workspace) .followup-card .section-title {
-  border-bottom: 1px solid var(--border);
 }
 
 .app-layout:not(.preview-workspace) .compact-empty {
@@ -582,7 +613,7 @@
 
 .app-layout:not(.preview-workspace) .overview-grid {
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
   gap: 18px;
   margin-bottom: 24px;
 }
