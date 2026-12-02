@@ -13,11 +13,13 @@ import { Workspace } from "./workspace";
 export function WorkspaceAccount({
   initialStore,
   initialRevision,
+  firstRunKey,
   account,
   resumesEnabled,
 }: {
   initialStore: Store;
   initialRevision: number;
+  firstRunKey?: string;
   account: React.ReactNode;
   resumesEnabled: boolean;
 }) {
@@ -98,7 +100,8 @@ export function WorkspaceAccount({
         account={account}
         controlledStore={store}
         onStoreChange={change}
-        cloud={{ resumesEnabled, flush }}
+        accountFirstRunKey={firstRunKey}
+        cloud={{ resumesEnabled, flush, saved: status.state === "saved" }}
       />
       {status.state !== "saved" && (
         <div

@@ -97,6 +97,7 @@ type Page =
 type CloudWorkspace = {
   resumesEnabled: boolean;
   flush: () => Promise<boolean>;
+  saved: boolean;
 };
 const navigation = [
   { name: "Overview", icon: OverviewIcon },
@@ -193,6 +194,7 @@ export function Workspace({
   initialPage = "Overview",
   controlledStore,
   onStoreChange,
+  accountFirstRunKey,
   cloud,
 }: {
   storageKey?: string;
@@ -203,6 +205,7 @@ export function Workspace({
   initialPage?: Page;
   controlledStore?: Store;
   onStoreChange?: React.Dispatch<React.SetStateAction<Store>>;
+  accountFirstRunKey?: string;
   cloud?: CloudWorkspace;
 }) {
   const [localStore, setLocalStore] = useState<Store>(emptyStore);
@@ -220,6 +223,8 @@ export function Workspace({
     roundId: string;
   } | null>(null);
   const [modal, setModal] = useState<"application" | "board" | null>(null);
+  const [firstApplicationId, setFirstApplicationId] = useState<string | null>(null);
+  const [firstActionHintDismissed, setFirstActionHintDismissed] = useState(true);
   const [toast, setToast] = useState("");
   const [reminders, setReminders] = useState(false);
   const [mobile, setMobile] = useState(false);
@@ -233,7 +238,16 @@ export function Workspace({
   const mobileMenuRef = useRef<HTMLButtonElement>(null);
   const mobileCloseRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLElement>(null);
+  const dataHeadingRef = useRef<HTMLHeadingElement>(null);
+  const firstSaveAnnounced = useRef(false);
   const sidebarPreference = `${storageKey}:sidebar`;
+  const firstRunKey = preview
+    ? undefined
+    : cloud
+      ? accountFirstRunKey
+      : `${storageKey}:onboarding`;
+  const showFirstApplication =
+    Boolean(firstRunKey) && !firstApplicationId && store.applications.length === 0;
   const showWorkspaceSidebar = !preview || previewSidebar;
   const Content = preview ? "div" : "main";
   const PageTitle = preview ? "div" : "h1";
@@ -245,6 +259,16 @@ export function Workspace({
       // The control is still usable when browser storage is unavailable.
     }
   }, [preview, sidebarPreference]);
+  useEffect(() => {
+    if (!firstRunKey) return;
+    try {
+      setFirstActionHintDismissed(
+        localStorage.getItem(firstRunKey) === "dismissed",
+      );
+    } catch {
+      setFirstActionHintDismissed(false);
+    }
+  }, [firstRunKey]);
   useEffect(() => {
     if (previewSidebar) previewPaneRef.current?.scrollTo(0, 0);
   }, [company, page, previewSidebar, selected]);
@@ -397,6 +421,20 @@ export function Workspace({
     dueBoards.length +
     rounds.filter((r) => r.date <= day()).length;
   const current = store.applications.find((a) => a.id === selected);
+  const cloudSaved = cloud?.saved;
+  useEffect(() => {
+    if (
+      cloudSaved &&
+      firstApplicationId &&
+      !firstSaveAnnounced.current &&
+      store.applications.some(
+        (application) => application.id === firstApplicationId,
+      )
+    ) {
+      firstSaveAnnounced.current = true;
+      setToast("First application saved");
+    }
+  }, [cloudSaved, firstApplicationId, store.applications]);
   const results = useMemo(
     () =>
       store.applications
@@ -467,7 +505,12 @@ export function Workspace({
           ],
     }));
     setModal(null);
-    setToast("Application added");
+    if (showFirstApplication) {
+      setFirstApplicationId(app.id);
+      if (!cloud) setToast("First application saved");
+    } else {
+      setToast("Application added");
+    }
     setSelected(app.id);
   };
   const notification = toast && (
@@ -723,6 +766,20 @@ export function Workspace({
       cloud={cloud}
       country={store.settings.country}
       followUpDays={store.settings.followUpDays}
+      onDismissFirstActionHint={
+        firstRunKey &&
+        !firstActionHintDismissed &&
+        current.id === firstApplicationId
+          ? () => {
+              setFirstActionHintDismissed(true);
+              try {
+                localStorage.setItem(firstRunKey, "dismissed");
+              } catch {
+                // The hint can still be dismissed for the current visit.
+              }
+            }
+          : undefined
+      }
       companyBranding={store.companies.find(
         (entry) => entry.name === current.company,
       )!}
@@ -1058,15 +1115,16 @@ export function Workspace({
                   </p>
                 )}
               </div>
-              {["Overview", "Applications", "Companies"].includes(page) && (
-                <button
-                  className="button primary"
-                  onClick={() => setModal("application")}
-                >
-                  <Plus size={17} />
-                  Add application
-                </button>
-              )}
+              {["Overview", "Applications", "Companies"].includes(page) &&
+                !(page === "Overview" && showFirstApplication) && (
+                  <button
+                    className="button primary"
+                    onClick={() => setModal("application")}
+                  >
+                    <Plus size={17} />
+                    Add application
+                  </button>
+                )}
               {page === "Job boards" && (
                 <button
                   className="button primary"
@@ -1079,6 +1137,35 @@ export function Workspace({
             </div>
             {page === "Overview" && (
               <>
+                {showFirstApplication && (
+                  <section className="content-card workspace-first-run">
+                    <div>
+                      <h2>Start with one application</h2>
+                      <p>
+                        Save a role you’re considering or track one you’ve already applied for.
+                      </p>
+                    </div>
+                    <div className="workspace-first-run-actions">
+                      <button
+                        className="button primary"
+                        onClick={() => setModal("application")}
+                      >
+                        <Plus size={17} /> Add your first application
+                      </button>
+                      <button
+                        className="text-button"
+                        onClick={() => {
+                          navigate("Settings");
+                          requestAnimationFrame(() =>
+                            dataHeadingRef.current?.focus(),
+                          );
+                        }}
+                      >
+                        Restore a backup
+                      </button>
+                    </div>
+                  </section>
+                )}
                 <div className="stats">
                   {[
                     {
@@ -1249,7 +1336,7 @@ export function Workspace({
                     )}
                   </section>
                 </div>
-                {table}
+                {!showFirstApplication && table}
               </>
             )}
             {page === "Applications" && table}
@@ -1301,7 +1388,24 @@ export function Workspace({
                   <Empty
                     icon={CalendarDays}
                     title="Room for your next conversation"
-                    text="Add interview rounds inside an application to see your schedule here."
+                    text={
+                      preview
+                        ? "Add interview rounds inside an application to see your schedule here."
+                        : "Add a round to an application and it’ll appear on this schedule."
+                    }
+                    action={!preview && (
+                      <button
+                        className="button"
+                        onClick={() => {
+                          if (store.applications.length) navigate("Applications");
+                          else setModal("application");
+                        }}
+                      >
+                        {store.applications.length
+                          ? "View applications"
+                          : "Add an application"}
+                      </button>
+                    )}
                   />
                 )}
               </section>
@@ -1418,7 +1522,11 @@ export function Workspace({
                     <Empty
                       icon={Building2}
                       title="Your future teams"
-                      text="Companies are created automatically when you add an application."
+                      text={
+                        preview
+                          ? "Companies are created automatically when you add an application."
+                          : "Add an application to keep the company’s details and research in one place."
+                      }
                     />
                   )}
                 </>
@@ -1513,7 +1621,11 @@ export function Workspace({
                   <Empty
                     icon={JobBoardsIcon}
                     title="Build your search routine"
-                    text="Add the job boards you visit and choose how often to check them."
+                    text={
+                      preview
+                        ? "Add the job boards you visit and choose how often to check them."
+                        : "Add a site you check for jobs and Hound will show when it’s time to look again."
+                    }
                   />
                 )}
               </div>
@@ -1524,6 +1636,7 @@ export function Workspace({
                 setStore={setStore}
                 notify={setToast}
                 cloud={Boolean(cloud)}
+                dataHeadingRef={dataHeadingRef}
               />
             )}
             {preview && (
@@ -1541,7 +1654,9 @@ export function Workspace({
             }
             description={
               modal === "application"
-                ? "Company and role are required."
+                ? showFirstApplication
+                  ? "Company and role are required. Choose Applied if you’ve already applied."
+                  : "Company and role are required."
                 : "Set how often you want a check-in reminder."
             }
             onClose={() => setModal(null)}
@@ -1583,20 +1698,7 @@ export function Workspace({
                       placeholder="e.g. Product Designer"
                     />
                   </label>
-                  <div className="form-grid">
-                    <label>
-                      Status
-                      <select name="stage" defaultValue="Applied">
-                        {stages.map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Applied date
-                      <input name="applied" type="date" defaultValue={day()} />
-                    </label>
-                  </div>
+                  <ApplicationStatusFields firstRun={showFirstApplication} />
                   <details>
                     <summary>
                       More details <Plus size={14} />
@@ -1685,19 +1787,53 @@ function Empty({
   icon: Icon,
   title,
   text,
+  action,
 }: {
   icon: typeof CalendarDays;
   title: string;
   text: string;
+  action?: React.ReactNode;
 }) {
   return (
     <div className="empty">
       <Icon size={28} />
       <h3>{title}</h3>
       <p>{text}</p>
+      {action}
     </div>
   );
 }
+
+function ApplicationStatusFields({ firstRun }: { firstRun: boolean }) {
+  const [stage, setStage] = useState<Stage>(firstRun ? "Saved" : "Applied");
+  const hideAppliedDate = firstRun && stage === "Saved";
+  return (
+    <div className="form-grid">
+      <label>
+        Status
+        <select
+          name="stage"
+          value={stage}
+          onChange={(event) => setStage(event.currentTarget.value as Stage)}
+        >
+          {stages.map((option) => (
+            <option key={option}>{option}</option>
+          ))}
+        </select>
+      </label>
+      <label hidden={hideAppliedDate}>
+        Applied date
+        <input
+          name="applied"
+          type="date"
+          defaultValue={day()}
+          disabled={hideAppliedDate}
+        />
+      </label>
+    </div>
+  );
+}
+
 function Dialog({
   title,
   description,
@@ -1710,6 +1846,8 @@ function Dialog({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
@@ -1763,12 +1901,13 @@ function Dialog({
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="dialog-title"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
       >
         <div className="dialog-heading">
           <div>
-            <h2 id="dialog-title">{title}</h2>
-            {description && <p>{description}</p>}
+            <h2 id={titleId}>{title}</h2>
+            {description && <p id={descriptionId}>{description}</p>}
           </div>
           <button
             className="icon-button"
@@ -1790,6 +1929,7 @@ function Detail({
   cloud,
   country,
   followUpDays,
+  onDismissFirstActionHint,
   companyOverview,
   companyBranding,
   onCompanyBrandingChange,
@@ -1807,6 +1947,7 @@ function Detail({
   cloud?: CloudWorkspace;
   country: string;
   followUpDays: number;
+  onDismissFirstActionHint?: () => void;
   companyOverview: string;
   companyBranding: Company;
   onCompanyBrandingChange: (patch: Pick<Company, "domain">) => void;
@@ -1820,6 +1961,7 @@ function Detail({
   notify: (s: string) => void;
 }) {
   const back = useRef<HTMLButtonElement>(null);
+  const nextActionInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!preview) window.scrollTo(0, 0);
     back.current?.focus();
@@ -2205,6 +2347,7 @@ function Detail({
               </h3>
               <input
                 aria-label="Next action"
+                ref={nextActionInput}
                 key={a.nextAction || computedAction}
                 defaultValue={a.nextAction || computedAction}
                 placeholder="Add a next action"
@@ -2215,6 +2358,23 @@ function Detail({
                   if (!value) e.currentTarget.value = computedAction;
                 }}
               />
+              {onDismissFirstActionHint && (
+                <div className="first-action-hint">
+                  <p>
+                    Use this field to plan your next step. Follow-ups for active
+                    applications appear in Overview when they’re due.
+                  </p>
+                  <button
+                    className="text-button"
+                    onClick={() => {
+                      onDismissFirstActionHint();
+                      nextActionInput.current?.focus();
+                    }}
+                  >
+                    Got it
+                  </button>
+                </div>
+              )}
               {nextAction(a, followUpDays) === "Follow up" && (
                 <button
                   className="text-button"
@@ -2742,11 +2902,13 @@ function Settings({
   setStore,
   notify,
   cloud,
+  dataHeadingRef,
 }: {
   store: Store;
   setStore: React.Dispatch<React.SetStateAction<Store>>;
   notify: (s: string) => void;
   cloud: boolean;
+  dataHeadingRef: React.Ref<HTMLHeadingElement>;
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -2804,7 +2966,9 @@ function Settings({
         </div>
       </section>
       <section className="content-card settings-card">
-        <h2>Your data</h2>
+        <h2 ref={dataHeadingRef} tabIndex={-1}>
+          Your data
+        </h2>
         <p className="muted">
           {cloud
             ? "Your workspace saves to your account and syncs when you open it on another device."

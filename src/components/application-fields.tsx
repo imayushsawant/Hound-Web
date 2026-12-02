@@ -6,28 +6,32 @@ import type { Application, Company } from "@/lib/domain";
 
 export function CountrySelect({
   value,
+  defaultValue = "",
   onChange,
   name = "country",
   required = false,
+  countries = COUNTRIES,
 }: {
   value?: string;
+  defaultValue?: string;
   onChange?: (value: string) => void;
   name?: string;
   required?: boolean;
+  countries?: readonly string[];
 }) {
   return (
     <select
       name={name}
       value={value}
       onChange={onChange ? (e) => onChange(e.target.value) : undefined}
-      defaultValue={value === undefined ? "" : undefined}
+      defaultValue={value === undefined ? defaultValue : undefined}
       required={required}
     >
       <option value="" disabled>
         Select your country
       </option>
-      {value && !COUNTRIES.includes(value) && <option>{value}</option>}
-      {COUNTRIES.map((c) => (
+      {value && !countries.includes(value) && <option>{value}</option>}
+      {countries.map((c) => (
         <option key={c}>{c}</option>
       ))}
     </select>

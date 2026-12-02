@@ -325,11 +325,12 @@ svg {
   gap: 14px;
 }
 .onboarding-card {
-  padding: 32px;
+  width: 100%;
+  padding: clamp(18px, 5vw, 32px);
   border: 1px solid var(--border);
   background: white;
   border-radius: 12px;
-  max-width: 440px;
+  max-width: 480px;
 }
 .onboarding-card h1 {
   font-size: 24px;
@@ -343,6 +344,67 @@ svg {
 .onboarding-card form {
   display: grid;
   gap: 24px;
+}
+.onboarding-card fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.onboarding-card legend {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.onboarding-card legend span {
+  margin-inline-start: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.onboarding-card fieldset p {
+  margin: 4px 0 12px;
+}
+.onboarding-role-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.onboarding-role-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.onboarding-role-options label:has(:checked) {
+  border-color: var(--workspace-accent);
+  background: #f4f7ff;
+}
+.onboarding-role-options input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--workspace-accent);
+}
+.onboarding-card .onboarding-error {
+  margin: 0;
+  color: #a44d4d;
+}
+.onboarding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.onboarding-actions button,
+.onboarding-card select {
+  min-height: 44px;
 }
 .profile > div {
   min-width: 0;

@@ -59,6 +59,40 @@
 .app-layout:not(.preview-workspace) .button.primary:hover {
   background: var(--workspace-accent-hover);
 }
+.workspace-first-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin-block-end: 20px;
+  padding: clamp(16px, 3vw, 24px);
+}
+.workspace-first-run h2 {
+  margin-block-end: 4px;
+  font-size: 17px;
+}
+.workspace-first-run p,
+.first-action-hint p {
+  color: var(--workspace-muted);
+  font-size: 13px;
+}
+.workspace-first-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.workspace-first-run-actions > button,
+.first-action-hint > button {
+  min-height: 44px;
+}
+.first-action-hint {
+  padding-block-start: 8px;
+}
+.dialog .form-grid > label[hidden] {
+  display: none;
+}
 .app-layout:not(.preview-workspace) .stats {
   gap: 14px;
   background: transparent;

@@ -1,23 +1,51 @@
 import { HoundMark } from "@/components/hound-mark";
 import { clerkClient, currentUser } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
-import { CountrySelect } from "@/components/application-fields";
+import { redirect, RedirectType } from "next/navigation";
 import { clerkConfigured } from "@/lib/auth-config";
+import { parseOnboarding, type OnboardingState } from "@/lib/onboarding";
 import { COUNTRIES } from "@/lib/options";
+import { OnboardingForm } from "./onboarding-form";
 
-async function saveCountry(data: FormData) {
+async function completeOnboarding(
+  previous: OnboardingState,
+  data: FormData,
+): Promise<OnboardingState> {
   "use server";
-  if (!clerkConfigured()) throw new Error("Authentication is not configured");
+  const attempt =
+    (Number.isSafeInteger(previous?.attempt) ? previous.attempt : 0) + 1;
+  if (!clerkConfigured()) {
+    return { attempt, error: "Sign-in is currently unavailable." };
+  }
   const user = await currentUser();
   if (!user) redirect("/sign-in");
-  const country = data.get("country");
-  if (typeof country !== "string" || !COUNTRIES.includes(country))
-    throw new Error("Select a valid country");
-  const client = await clerkClient();
-  await client.users.updateUserMetadata(user.id, {
-    publicMetadata: { country },
-  });
-  redirect("/app");
+  if (
+    typeof user.publicMetadata.country === "string" &&
+    COUNTRIES.includes(user.publicMetadata.country)
+  ) {
+    redirect("/app", RedirectType.replace);
+  }
+
+  const result = parseOnboarding(data);
+  if (result.error) return { attempt, error: result.error };
+
+  try {
+    const client = await clerkClient();
+    await client.users.updateUserMetadata(user.id, {
+      publicMetadata: { country: result.country, onboardingComplete: true },
+      privateMetadata: result.roles.length
+        ? { roleFamilies: result.roles }
+        : undefined,
+    });
+  } catch {
+    console.error("Onboarding preferences could not be saved");
+    return {
+      attempt,
+      country: result.country,
+      roles: result.roles,
+      error: "We couldn’t save your preferences. Please try again.",
+    };
+  }
+  redirect("/app", RedirectType.replace);
 }
 export default async function Onboarding() {
   if (!clerkConfigured())
@@ -37,17 +65,15 @@ export default async function Onboarding() {
     <main className="auth-shell">
       <section className="onboarding-card">
         <HoundMark />
-        <h1>Where are you based?</h1>
-        <p>We’ll put cities in your country first when you add applications.</p>
-        <form action={saveCountry}>
-          <label>
-            Your country
-            <CountrySelect required />
-          </label>
-          <button className="button primary" type="submit">
-            Continue to Hound
-          </button>
-        </form>
+        <h1>Set up your workspace</h1>
+        <p>
+          We’ll put cities from your preferred country first when you add
+          applications.
+        </p>
+        <OnboardingForm
+          completeOnboarding={completeOnboarding}
+          countries={COUNTRIES}
+        />
       </section>
     </main>
   );

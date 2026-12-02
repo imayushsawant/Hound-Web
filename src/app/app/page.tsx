@@ -50,6 +50,11 @@ export default async function Home() {
       key={user.id}
       initialStore={workspace.store}
       initialRevision={workspace.revision}
+      firstRunKey={
+        user.publicMetadata.onboardingComplete === true
+          ? `hound-web-v1:${user.id}:onboarding`
+          : undefined
+      }
       resumesEnabled={resumesEnabled}
       account={
         <div className="profile">
