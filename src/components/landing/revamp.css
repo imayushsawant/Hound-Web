@@ -251,6 +251,58 @@
   border-radius: 10px;
   overflow: hidden;
 }
+.landing .landing-demo-placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--landing-secondary);
+  font-size: 14px;
+}
+.landing .applications-preview .landing-demo-placeholder {
+  height: 680px;
+}
+.landing .landing-questions {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 6vw, 86px);
+  padding-block: clamp(48px, 7vw, 94px);
+  border-top: 1px solid var(--landing-edge);
+  scroll-margin-top: 100px;
+}
+.landing .landing-questions h2 {
+  font-family: var(--landing-heading-font);
+  font-size: clamp(32px, 3.8vw, 46px);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -1.6px;
+}
+.landing .landing-questions dl {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+}
+.landing .landing-questions dt {
+  font-size: 17px;
+  font-weight: 650;
+}
+.landing .landing-questions dd {
+  margin: 6px 0 0;
+  color: var(--landing-secondary);
+  line-height: 1.6;
+}
+.landing .landing-questions dd a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+@media (max-width: 600px) {
+  .landing .applications-preview .landing-demo-placeholder {
+    height: 743px;
+  }
+  .landing .landing-questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .landing .interview-composition {
   border-color: var(--landing-edge);
   background: var(--landing-panel);

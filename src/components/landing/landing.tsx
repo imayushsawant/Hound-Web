@@ -2,7 +2,7 @@
 import { HoundMark } from "@/components/hound-mark";
 import { LandingNav } from "./landing-nav";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import {
   BriefcaseBusiness,
   CalendarDays,
@@ -11,7 +11,6 @@ import {
   CardsThree,
   ListChecks,
 } from "../hound-icons";
-import { Workspace } from "@/components/workspace";
 import { createShowcaseStore } from "@/lib/showcase";
 import { formatDate } from "@/lib/domain";
 import { workspacePath } from "@/lib/routes";
@@ -22,10 +21,57 @@ const ApplicationScene = dynamic(
   () => import("./application-scene").then((m) => m.ApplicationScene),
   { ssr: false, loading: () => <div className="hero-scene-placeholder" /> },
 );
+const InteractiveWorkspace = dynamic(
+  () => import("@/components/workspace").then((m) => m.Workspace),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="landing-demo-placeholder" role="status">
+        Loading demo…
+      </div>
+    ),
+  },
+);
 import "./revamp.css";
 import "./landing-nav.css";
 
 const themeStorageKey = "hound-landing-theme";
+
+function WorkspaceDemo({
+  className,
+  ...workspaceProps
+}: ComponentProps<typeof InteractiveWorkspace> & { className: string }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
+
+  useEffect(() => {
+    if (!container.current) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldLoad(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setShouldLoad(true);
+        observer.disconnect();
+      },
+      { rootMargin: "160px" },
+    );
+    observer.observe(container.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={container} className={className} data-nosnippet="">
+      {shouldLoad ? (
+        <InteractiveWorkspace {...workspaceProps} />
+      ) : (
+        <div className="landing-demo-placeholder" aria-hidden="true" />
+      )}
+    </div>
+  );
+}
 
 export function Landing() {
   const [theme, setTheme] = useState<WorkspaceTheme>("light");
@@ -66,29 +112,29 @@ export function Landing() {
       <main id="main-content" className="landing-main">
         <p className="landing-intro-line">
           <span>Meet Hound</span>
-          <span>A clearer way forward</span>
+          <span>Job application tracker</span>
         </p>
         <section className="landing-hero landing-container">
           <div className="hero-copy">
             <h1>
-              Your next chapter.
+              Track your job search.
               <br />
               <span>All in one place.</span>
             </h1>
             <p>
-              A little structure for a big next step. Bring your applications,
-              interviews, and follow-ups into one thoughtful workspace.
+              Save roles, track applications, prepare for interviews, and keep
+              up with follow-ups in one workspace.
             </p>
             <div className="hero-actions">
               <a className="landing-button light" href="/sign-up">
-                Start your next chapter
+                Create a workspace
               </a>
               <a className="landing-text-link" href="#product">
-                Explore Hound
+                Try the interactive demo
               </a>
             </div>
           </div>
-          <div className="hero-story">
+          <div className="hero-story" data-nosnippet="">
             <ApplicationScene theme={theme} />
           </div>
         </section>
@@ -99,13 +145,13 @@ export function Landing() {
         >
           <div className="section-intro">
             <h2>
-              A calmer view of
+              See what needs
               <br />
-              <span>everything in motion.</span>
+              <span>your attention.</span>
             </h2>
             <p>
-              A place for the details, and a clear view of what comes next. This
-              is Hound. Add an application and make it yours.
+              See upcoming interviews, due follow-ups, and job board check-ins.
+              Try adding an application to the sample workspace below.
             </p>
           </div>
           <div className="landing-product">
@@ -116,24 +162,23 @@ export function Landing() {
               </div>
               <span>Click around. Make yourself at home.</span>
             </div>
-            <div className="dashboard-preview">
-              <Workspace
-                preview
-                previewTheme={theme}
-                previewSidebar
-                controlledStore={store}
-                onStoreChange={setStore}
-                account={
-                  <div className="profile">
-                    <span className="profile-avatar">AM</span>
-                    <div className="profile-copy">
-                      <strong>Alex Morgan</strong>
-                      <span>Personal account</span>
-                    </div>
+            <WorkspaceDemo
+              className="dashboard-preview"
+              preview
+              previewTheme={theme}
+              previewSidebar
+              controlledStore={store}
+              onStoreChange={setStore}
+              account={
+                <div className="profile">
+                  <span className="profile-avatar">AM</span>
+                  <div className="profile-copy">
+                    <strong>Alex Morgan</strong>
+                    <span>Personal account</span>
                   </div>
-                }
-              />
-            </div>
+                </div>
+              }
+            />
             <div className="product-footnote">
               <span>
                 <CardsThree size={14} /> One workspace. Every possibility.
@@ -157,7 +202,7 @@ export function Landing() {
           <div className="principle-grid">
             <article>
               <BriefcaseBusiness size={22} />
-              <h3>A home for every opportunity.</h3>
+              <h3>Track application status</h3>
               <p>
                 From a role you’ve saved to an offer you’re considering. See
                 exactly where things stand.
@@ -165,7 +210,7 @@ export function Landing() {
             </article>
             <article>
               <CalendarDays size={22} />
-              <h3>Prepared for the conversation.</h3>
+              <h3>Plan interview rounds</h3>
               <p>
                 Interview dates, preparation, and notes, right alongside the
                 application they belong to.
@@ -173,7 +218,7 @@ export function Landing() {
             </article>
             <article>
               <ListChecks size={22} />
-              <h3>A clear next step.</h3>
+              <h3>Keep up with follow-ups</h3>
               <p>
                 Know who to follow up with and which round is coming up. Let the
                 small details take care of themselves.
@@ -190,25 +235,24 @@ export function Landing() {
           </div>
           <div className="section-intro">
             <h2>
-              Every application.
+              Organize your
               <br />
-              <span>One clear picture.</span>
+              <span>job applications.</span>
             </h2>
             <p>
-              Different roles. Different companies. One place to see the whole
-              story. Add an application above or here and watch both views
-              update.
+              Search by role or company, filter by stage, and keep track of
+              saved roles, active applications, and offers. Changes you make in
+              the demo update both views.
             </p>
           </div>
-          <div className="applications-preview">
-            <Workspace
-              preview
-              previewTheme={theme}
-              initialPage="Applications"
-              controlledStore={store}
-              onStoreChange={setStore}
-            />
-          </div>
+          <WorkspaceDemo
+            className="applications-preview"
+            preview
+            previewTheme={theme}
+            initialPage="Applications"
+            controlledStore={store}
+            onStoreChange={setStore}
+          />
           <div className="application-benefits">
             <span>
               <Check size={15} /> Multiple roles, one company
@@ -230,9 +274,9 @@ export function Landing() {
           </div>
           <div className="section-intro">
             <h2>
-              Walk into the room.
+              Prepare for
               <br />
-              <span>With everything you need.</span>
+              <span>every interview.</span>
             </h2>
             <p>
               Keep every round in order. Prepare your talking points, capture
@@ -257,7 +301,7 @@ export function Landing() {
                 Try it in the workspace
               </a>
             </div>
-            <div className="interview-surface">
+            <div className="interview-surface" data-nosnippet="">
               <div className="interview-surface-head">
                 <span>
                   <CalendarDays size={17} /> Coming up next
@@ -312,6 +356,37 @@ export function Landing() {
             </div>
           </div>
         </section>
+        <section
+          className="landing-questions landing-container"
+          id="questions"
+          aria-labelledby="questions-heading"
+        >
+          <h2 id="questions-heading">Questions about Hound</h2>
+          <dl>
+            <div>
+              <dt>Do I need an account to try Hound?</dt>
+              <dd>
+                You can use the <a href="#product">interactive demo</a> without
+                signing in. It uses sample data and resets when you reload.
+                Create an account to save your own applications.
+              </dd>
+            </div>
+            <div>
+              <dt>Can I keep the résumé I sent for each job?</dt>
+              <dd>
+                You can attach one PDF, DOC, or DOCX résumé up to 10 MB per
+                application. PDFs can be previewed in the workspace.
+              </dd>
+            </div>
+            <div>
+              <dt>Can I export my job applications?</dt>
+              <dd>
+                Export application records, companies, and interview rounds as
+                JSON from Settings. Résumé files can be downloaded separately.
+              </dd>
+            </div>
+          </dl>
+        </section>
         <section className="landing-final landing-container">
           <HoundMark />
           <h2>
@@ -331,6 +406,7 @@ export function Landing() {
         <span>One opportunity at a time.</span>
         <div>
           <a href="#product">Product</a>
+          <a href="#questions">Questions</a>
           <a href={workspacePath}>Open workspace</a>
           <a href="/sign-in">Log in</a>
         </div>
