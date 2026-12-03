@@ -293,13 +293,27 @@ export async function saveWorkspaceInTransaction(
       })),
     ),
   );
-  if (roundChanges.length)
+  if (input.applications.length)
     await db.query(
       `
-      UPDATE hound.applications SET updated_at = now()
-      WHERE owner_user_id = $1 AND id = ANY($2::uuid[])
+      UPDATE hound.applications AS application SET updated_at = now()
+      FROM jsonb_to_recordset($3::jsonb) AS activity(id uuid, updated text)
+      WHERE application.owner_user_id = $1 AND application.id = activity.id
+        AND (
+          application.id = ANY($2::uuid[])
+          OR (
+            activity.updated > to_char(application.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')
+            AND activity.updated <= to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD')
+          )
+        )
     `,
-      [owner, roundChanges],
+      [
+        owner,
+        roundChanges,
+        JSON.stringify(
+          input.applications.map(({ id, updated }) => ({ id, updated })),
+        ),
+      ],
     );
   await syncRows(
     db,
