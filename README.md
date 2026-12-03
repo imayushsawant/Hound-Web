@@ -12,6 +12,7 @@
 - **Follow-ups and job boards.** See upcoming interviews, due follow-ups, and scheduled job board check-ins in **Overview**.
 - **Resumes.** Attach one PDF, DOC, or DOCX file per application, up to 10 MB. Preview PDFs in the workspace and download any attachment.
 - **Workspace backups.** Export or restore records as JSON from **Settings**. Resume files are stored separately. Keep a copy of each file so you can reattach it after a restore.
+- **Recycle bin.** Restore deleted applications and their attachments from **Settings** within one month.
 
 ## Quick start
 
@@ -86,6 +87,8 @@ Supabase stores resume metadata. R2 stores the files and serves them through sho
 Run `npm run build` followed by `npm start` to serve the production build. The public tour is available without credentials. The production workspace requires Clerk and Supabase.
 
 Set the public Clerk variables before building and keep the Clerk secret key, database URLs, and R2 credentials server-side. If the app uses the Supabase Transaction pooler for a serverless deployment, set `DATABASE_MIGRATION_URL` to a direct or Session pooler URI before applying migrations.
+
+Apply the database migrations before deploying the recycle bin. Set a server-only `CRON_SECRET` in the Vercel production environment to authorize the daily cleanup of expired applications and attachments. Expired items are also cleaned up when you open your workspace. [Vercel cron setup](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#securing-cron-jobs)
 
 ## Development
 
