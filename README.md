@@ -2,7 +2,7 @@
   <img src="public/hound.svg" width="72" height="72" alt="Hound logo" />
   <h1>Hound Web</h1>
   <p>A personal workspace for tracking job applications, preparing for interviews, and keeping up with follow-ups.</p>
-  <p><a href="#quick-start">Quick start</a> · <a href="#signed-in-setup">Signed-in setup</a> · <a href="#development">Development</a></p>
+  <p><a href="https://hound.ayushsawant.dev/">Public walkthrough</a> · <a href="https://hound.ayushsawant.dev/workspace">Open workspace</a> · <a href="#quick-start">Run locally</a></p>
 </div>
 
 ## Features
@@ -24,10 +24,7 @@ npm ci
 npm run dev
 ```
 
-| Open                                         | What to expect                                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| [Public tour](http://localhost:3000)         | An interactive walkthrough with sample applications and interview notes. Edits reset when you reload. |
-| [Workspace](http://localhost:3000/workspace) | An empty workspace when Clerk is unconfigured. Records and resumes are saved in your current browser. |
+After starting the dev server, open `http://localhost:3000` for the walkthrough or go to `/workspace` to try the browser-local workspace. The walkthrough uses sample data and resets on reload. With Clerk unconfigured, the local workspace starts empty and saves records and resumes in your browser.
 
 In the workspace, go to **Applications → Add application**. Open the saved application to schedule an interview, write preparation notes, attach a resume, or set a follow-up.
 
@@ -67,7 +64,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Open [the workspace](http://localhost:3000/workspace) and create an account or sign in. The migration runner and app verify TLS with the bundled Supabase CA. Keep the `hound` schema outside the schemas exposed by the Supabase Data API.
+Open `http://localhost:3000/workspace` and create an account or sign in. The migration runner and app verify TLS with the bundled Supabase CA. Keep the `hound` schema outside the schemas exposed by the Supabase Data API.
 
 ### 3. Enable resume uploads with Cloudflare R2 (optional)
 
