@@ -66,12 +66,12 @@ export type Store = {
   settings: { name: string; followUpDays: number; country: string };
   demo: boolean;
 };
-export const terminal: readonly Stage[] = [
-  "Offer",
+export const archivedStages: readonly Stage[] = [
   "Rejected",
   "Ghosted",
   "Withdrawn",
 ];
+export const terminal: readonly Stage[] = ["Offer", ...archivedStages];
 export const active = (a: Application) =>
   !terminal.includes(a.stage) && a.stage !== "Saved";
 export function day(offset = 0) {

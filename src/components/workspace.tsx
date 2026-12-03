@@ -51,6 +51,7 @@ import {
   active,
   addDays,
   Application,
+  archivedStages,
   Company,
   Round,
   Board,
@@ -103,6 +104,14 @@ type Page =
   | "Companies"
   | "Job boards"
   | "Settings";
+const applicationViews = [
+  "All applications",
+  "Active",
+  "Follow-ups",
+  "Archived",
+] as const;
+type ApplicationView = (typeof applicationViews)[number];
+const openStages = stages.filter((stage) => !archivedStages.includes(stage));
 type CloudWorkspace = {
   resumesEnabled: boolean;
   flush: () => Promise<boolean>;
@@ -229,7 +238,7 @@ export function Workspace({
   const [theme, setTheme] = useState(initialTheme);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All stages");
-  const [tab, setTab] = useState("All applications");
+  const [tab, setTab] = useState<ApplicationView>("All applications");
   const [sort, setSort] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [roundCompletion, setRoundCompletion] = useState<{
@@ -432,7 +441,9 @@ export function Workspace({
     )
     .sort((a, b) => a.date.localeCompare(b.date));
   const followups = store.applications.filter(
-    (a) => nextAction(a, store.settings.followUpDays) === "Follow up",
+    (a) =>
+      !archivedStages.includes(a.stage) &&
+      nextAction(a, store.settings.followUpDays) === "Follow up",
   );
   const dueBoards = store.boards.filter(
     (b) => !b.checked || addDays(b.checked, b.frequency) <= day(),
@@ -456,27 +467,33 @@ export function Workspace({
       setToast("First application saved");
     }
   }, [cloudSaved, firstApplicationId, store.applications]);
+  const scopedApplications = useMemo(
+    () => store.applications.filter((a) => !company || a.company === company),
+    [store.applications, company],
+  );
+  const showingArchive = tab === "Archived";
+  const openApplicationCount = scopedApplications.filter((a) =>
+    openStages.includes(a.stage),
+  ).length;
   const results = useMemo(
     () =>
-      store.applications
+      scopedApplications
         .filter(
           (a) =>
-            (!company || a.company === company) &&
+            archivedStages.includes(a.stage) === showingArchive &&
             (filter === "All stages" || a.stage === filter) &&
             (tab !== "Active" || active(a)) &&
             (tab !== "Follow-ups" ||
               nextAction(a, store.settings.followUpDays) === "Follow up") &&
-            (tab !== "Archived" ||
-              ["Rejected", "Withdrawn", "Ghosted"].includes(a.stage)) &&
             `${a.company} ${a.role} ${a.location}`
               .toLowerCase()
               .includes(query.toLowerCase()),
         )
         .sort((a, b) => (sort ? b.updated.localeCompare(a.updated) : 0)),
     [
-      store.applications,
+      scopedApplications,
       store.settings.followUpDays,
-      company,
+      showingArchive,
       filter,
       tab,
       query,
@@ -549,6 +566,10 @@ export function Workspace({
   );
   const hasApplicationFilters =
     Boolean(query) || filter !== "All stages" || tab !== "All applications";
+  const onlyArchivedApplications =
+    !hasApplicationFilters &&
+    openApplicationCount === 0 &&
+    scopedApplications.length > 0;
   const table = (
     <section className="table-card">
       <div className="table-title">
@@ -557,10 +578,8 @@ export function Workspace({
             ? `${company} applications`
             : page === "Overview"
               ? "Applications"
-              : "All applications"}
-          <span className="count">
-            {company ? results.length : store.applications.length}
-          </span>
+              : tab}
+          <span className="count">{results.length}</span>
         </h2>
         {page === "Overview" && (
           <button
@@ -572,17 +591,21 @@ export function Workspace({
         )}
       </div>
       <div className="table-tabs" role="group" aria-label="Application view">
-        {["All applications", "Active", "Follow-ups", "Archived"].map((t) => (
+        {applicationViews.map((t) => (
           <button
             type="button"
             aria-pressed={tab === t}
             className={tab === t ? "chosen" : ""}
             key={t}
-            onClick={() => setTab(t)}
+            onClick={() => {
+              if ((t === "Archived") !== showingArchive)
+                setFilter("All stages");
+              setTab(t);
+            }}
           >
             {t}
             {preview && t === "All applications" && (
-              <span>{store.applications.length}</span>
+              <span>{openApplicationCount}</span>
             )}
           </button>
         ))}
@@ -612,7 +635,7 @@ export function Workspace({
               onChange={(e) => setFilter(e.target.value)}
             >
               <option>All stages</option>
-              {stages.map((s) => (
+              {(showingArchive ? archivedStages : openStages).map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
@@ -717,16 +740,24 @@ export function Workspace({
         <div className="empty">
           <BriefcaseBusiness size={26} />
           <h3>
-            {hasApplicationFilters
+            {onlyArchivedApplications
+              ? "No open applications"
+              : hasApplicationFilters
               ? "No matching applications"
               : "No applications yet"}
           </h3>
           <p>
-            {hasApplicationFilters
+            {onlyArchivedApplications
+              ? "Your closed applications are in Archived."
+              : hasApplicationFilters
               ? "Try another search or clear your filters."
               : "Add an application to track its status and next steps."}
           </p>
-          {hasApplicationFilters ? (
+          {onlyArchivedApplications ? (
+            <button className="button" onClick={() => setTab("Archived")}>
+              View archived
+            </button>
+          ) : hasApplicationFilters ? (
             <button
               className="button"
               onClick={() => {
