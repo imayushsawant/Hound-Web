@@ -32,6 +32,7 @@ export type Application = {
   url: string;
   applied: string;
   updated: string;
+  deletedAt?: string | null;
   employment: string;
   workMode?: string;
   compensation?: string;
@@ -73,7 +74,7 @@ export const archivedStages: readonly Stage[] = [
 ];
 export const terminal: readonly Stage[] = ["Offer", ...archivedStages];
 export const active = (a: Application) =>
-  !terminal.includes(a.stage) && a.stage !== "Saved";
+  !a.deletedAt && !terminal.includes(a.stage) && a.stage !== "Saved";
 export function day(offset = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
@@ -84,20 +85,30 @@ export function addDays(date: string, count: number) {
   d.setDate(d.getDate() + count);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+function addUtcMonths(date: Date, months: number) {
+  const due = new Date(date);
+  const originalDay = due.getUTCDate();
+  due.setUTCMonth(due.getUTCMonth() + months + 1, 0);
+  due.setUTCDate(Math.min(originalDay, due.getUTCDate()));
+  return due;
+}
+export function applicationDeletionDeadline(deletedAt: string) {
+  return addUtcMonths(new Date(deletedAt), 1);
+}
+export function applicationDeletionExpired(a: Application, now = Date.now()) {
+  return Boolean(
+    a.deletedAt && applicationDeletionDeadline(a.deletedAt).getTime() <= now,
+  );
+}
 export function ghostingReviewDue(a: Application, today = day()) {
   const lastActivity = a.updated || a.applied;
   if (!active(a) || !lastActivity) return false;
 
-  const due = new Date(`${lastActivity}T12:00:00Z`);
-  if (Number.isNaN(due.getTime())) return false;
-
-  const activityDay = due.getUTCDate();
-  // Start at the end of the target month, then clamp the day for short months.
-  due.setUTCMonth(due.getUTCMonth() + 3, 0);
-  due.setUTCDate(Math.min(activityDay, due.getUTCDate()));
+  const due = addUtcMonths(new Date(`${lastActivity}T12:00:00Z`), 2);
   return due.getTime() <= Date.parse(`${today}T12:00:00Z`);
 }
 export function nextAction(a: Application, followUpDays = 7, today = day()) {
+  if (a.deletedAt) return "";
   if (a.nextAction.trim()) return a.nextAction.trim();
   if (terminal.includes(a.stage))
     return a.stage === "Offer" ? "Review offer" : "";
@@ -233,6 +244,11 @@ export function validStore(value: unknown): value is Store {
     text(v) &&
     (v === "" ||
       (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))));
+  const timestamp = (v: unknown) => {
+    if (!text(v) || !/^\d{4}-/.test(v)) return false;
+    const parsed = new Date(v);
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString() === v;
+  };
   const unique = (rows: { id: string }[]) =>
     new Set(rows.map((r) => r.id)).size === rows.length;
   try {
@@ -265,6 +281,7 @@ export function validStore(value: unknown): value is Store {
           [a.workMode, a.compensation, a.outcome].every(optionalText) &&
           date(a.applied) &&
           date(a.updated) &&
+          (a.deletedAt == null || timestamp(a.deletedAt)) &&
           (a.resumeId === null || text(a.resumeId)) &&
           typeof a.followUpDone === "boolean" &&
           Array.isArray(a.rounds) &&

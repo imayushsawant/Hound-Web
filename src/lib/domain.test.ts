@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  applicationDeletionDeadline,
+  applicationDeletionExpired,
   demoStore,
   emptyStore,
   ghostingReviewDue,
@@ -29,6 +31,35 @@ describe("workspace integrity", () => {
     other.boards[0].frequency = 0;
     expect(validStore(other)).toBe(false);
     expect(validStore({ version: 1 })).toBe(false);
+  });
+});
+describe("application recycle bin", () => {
+  const deletedAt = "2026-01-31T14:25:00.000Z";
+  const application = { ...demoStore().applications[1], deletedAt };
+
+  it("expires one calendar month after deletion, clamped to the end of the month", () => {
+    const deadline = applicationDeletionDeadline(deletedAt);
+    expect(deadline.toISOString()).toBe("2026-02-28T14:25:00.000Z");
+    expect(
+      applicationDeletionExpired(application, deadline.getTime() - 1),
+    ).toBe(false);
+    expect(applicationDeletionExpired(application, deadline.getTime())).toBe(
+      true,
+    );
+  });
+
+  it("validates deletion timestamps and still accepts older workspace backups", () => {
+    const store = demoStore();
+    expect(validStore(store)).toBe(true);
+    store.applications[1] = application;
+    expect(validStore(store)).toBe(true);
+    store.applications[1].deletedAt = "yesterday";
+    expect(validStore(store)).toBe(false);
+  });
+
+  it("does not suggest follow-ups or ghosting reviews for trashed applications", () => {
+    expect(nextAction({ ...application, nextAction: "Follow up" })).toBe("");
+    expect(ghostingReviewDue(application, "2026-12-03")).toBe(false);
   });
 });
 describe("ghosting review", () => {

@@ -54,6 +54,15 @@ try {
       "utf8",
     ),
   );
+  await db.query(
+    readFileSync(
+      new URL(
+        "../database/migrations/004_application_recycle_bin.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   const {
     rows: [{ count }],
   } = await db.query(

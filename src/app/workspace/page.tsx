@@ -8,7 +8,7 @@ import { after } from "next/server";
 import { clerkConfigured } from "@/lib/auth-config";
 import { COUNTRIES } from "@/lib/options";
 import { cleanResumes, resumesConfigured } from "@/lib/server/resumes";
-import { loadWorkspace } from "@/lib/server/workspaces";
+import { loadWorkspace, purgeExpiredApplications } from "@/lib/server/workspaces";
 import { workspaceThemeCookie } from "@/lib/workspace-theme";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +35,7 @@ export default async function Home() {
     redirect("/onboarding");
   let workspace;
   try {
+    await purgeExpiredApplications(user.id);
     workspace = await loadWorkspace(user.id, country);
   } catch {
     console.error("Workspace database could not be reached");

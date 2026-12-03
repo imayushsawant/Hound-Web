@@ -8,6 +8,8 @@ export const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export class WorkspaceConflict extends Error {}
 export class InvalidWorkspace extends Error {}
+const recycleBinExpired = `deleted_at IS NOT NULL
+  AND (deleted_at AT TIME ZONE 'UTC') + interval '1 month' <= now() AT TIME ZONE 'UTC'`;
 
 export function validAccountStore(input: unknown): input is Store {
   if (
@@ -54,6 +56,7 @@ export async function loadWorkspace(
         'id', a.id, 'company', c.name, 'role', a.role, 'stage', a.stage,
         'location', a.location, 'source', a.source, 'url', a.job_url,
         'applied', COALESCE(a.applied_on::text, ''), 'updated', to_char(a.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD'),
+        'deletedAt', to_char(a.deleted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
         'workMode', a.work_mode, 'compensation', a.compensation, 'outcome', a.outcome,
         'employment', a.employment_type, 'nextAction', a.next_action_override,
         'followUpDone', a.follow_up_done, 'resumeId', a.resume_id,
@@ -70,7 +73,7 @@ export async function loadWorkspace(
         FROM hound.applications a
         JOIN hound.companies c ON (c.owner_user_id, c.id) = (a.owner_user_id, a.company_id)
         LEFT JOIN hound.resumes f ON (f.owner_user_id, f.id) = (a.owner_user_id, a.resume_id)
-        WHERE a.owner_user_id = $1), '[]') AS applications,
+        WHERE a.owner_user_id = $1 AND NOT (${recycleBinExpired})), '[]') AS applications,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('name', name, 'domain', domain,
         'overview', overview, 'notes', notes) ORDER BY created_at, id)
         FROM hound.companies WHERE owner_user_id = $1), '[]') AS companies,
@@ -112,6 +115,7 @@ const fields = {
     "applied_on",
     "follow_up_done",
     "resume_id",
+    "deleted_at",
   ],
   interview_rounds: [
     "application_id",
@@ -193,14 +197,24 @@ export async function saveWorkspaceInTransaction(
   );
   if (version.rows[0].revision !== revision) throw new WorkspaceConflict();
 
-  const prior = await db.query<{ id: string; resume_id: string | null }>(
-    "SELECT id, resume_id FROM hound.applications WHERE owner_user_id = $1",
+  const prior = await db.query<{
+    id: string;
+    resume_id: string | null;
+    deleted_at: Date | null;
+    expired: boolean;
+  }>(
+    `SELECT id, resume_id, deleted_at, (${recycleBinExpired}) AS expired
+     FROM hound.applications WHERE owner_user_id = $1`,
     [owner],
   );
-  const priorFiles = new Map(
-    prior.rows.map(({ id, resume_id }) => [id, resume_id]),
-  );
-  const proposedFiles = input.applications.flatMap((a) =>
+  const existingApplications = new Map(prior.rows.map((row) => [row.id, row]));
+  const applications = input.applications.filter((a) => {
+    const expired = existingApplications.get(a.id)?.expired;
+    if (expired && !a.deletedAt) throw new WorkspaceConflict();
+    return !expired;
+  });
+  const deletedAt = new Date().toISOString();
+  const proposedFiles = applications.flatMap((a) =>
     a.resumeId ? [a.resumeId] : [],
   );
   const ready = await db.query<{ id: string; object_key: string }>(
@@ -211,10 +225,10 @@ export async function saveWorkspaceInTransaction(
     [owner, proposedFiles],
   );
   const fileKeys = new Map(ready.rows.map((row) => [row.id, row.object_key]));
-  for (const a of input.applications) {
+  for (const a of applications) {
     if (
       a.resumeId &&
-      priorFiles.get(a.id) !== a.resumeId &&
+      existingApplications.get(a.id)?.resume_id !== a.resumeId &&
       fileKeys.get(a.resumeId)?.split("/")[1] !== a.id
     )
       throw new InvalidWorkspace();
@@ -251,7 +265,7 @@ export async function saveWorkspaceInTransaction(
     db,
     owner,
     "applications",
-    input.applications.map((a) => ({
+    applications.map((a) => ({
       id: a.id,
       company_id: companyIds.get(a.company),
       role: a.role,
@@ -270,13 +284,16 @@ export async function saveWorkspaceInTransaction(
       notes_markdown: a.notes,
       offer_details: a.offer,
       rejection_notes: a.rejection,
+      deleted_at: a.deletedAt
+        ? (existingApplications.get(a.id)?.deleted_at ?? deletedAt)
+        : null,
     })),
   );
   const roundChanges = await syncRows(
     db,
     owner,
     "interview_rounds",
-    input.applications.flatMap((a) =>
+    applications.flatMap((a) =>
       a.rounds.map((r, position) => ({
         id: r.id,
         application_id: a.id,
@@ -293,7 +310,7 @@ export async function saveWorkspaceInTransaction(
       })),
     ),
   );
-  if (input.applications.length)
+  if (applications.length)
     await db.query(
       `
       UPDATE hound.applications AS application SET updated_at = now()
@@ -311,7 +328,7 @@ export async function saveWorkspaceInTransaction(
         owner,
         roundChanges,
         JSON.stringify(
-          input.applications.map(({ id, updated }) => ({ id, updated })),
+          applications.map(({ id, updated }) => ({ id, updated })),
         ),
       ],
     );
@@ -351,4 +368,49 @@ export async function saveWorkspaceInTransaction(
     [owner, settings.name, settings.country, settings.followUpDays],
   );
   return revision + 1;
+}
+
+export async function purgeExpiredApplications(owner?: string) {
+  return transaction(async (db) => {
+    const { rows } = await db.query<{ owner_user_id: string }>(
+      `
+      SELECT s.owner_user_id FROM hound.workspace_settings s
+      WHERE ($1::text IS NULL OR s.owner_user_id = $1)
+        AND EXISTS (
+          SELECT 1 FROM hound.applications
+          WHERE owner_user_id = s.owner_user_id AND ${recycleBinExpired}
+        )
+      ORDER BY s.owner_user_id LIMIT 50 FOR UPDATE SKIP LOCKED
+    `,
+      [owner ?? null],
+    );
+    if (!rows.length) return 0;
+
+    const owners = rows.map((row) => row.owner_user_id);
+    const { rows: expired } = await db.query<{
+      owner_user_id: string;
+      resume_id: string | null;
+    }>(
+      `
+      DELETE FROM hound.applications
+      WHERE owner_user_id = ANY($1::text[]) AND ${recycleBinExpired}
+      RETURNING owner_user_id, resume_id
+    `,
+      [owners],
+    );
+    const files = expired.flatMap((a) => (a.resume_id ? [a.resume_id] : []));
+    if (files.length)
+      await db.query(
+        `UPDATE hound.resumes SET upload_status = 'delete_pending', updated_at = now()
+         WHERE owner_user_id = ANY($1::text[]) AND id = ANY($2::uuid[])`,
+        [owners, files],
+      );
+    if (expired.length)
+      await db.query(
+        `UPDATE hound.workspace_settings SET revision = revision + 1, updated_at = now()
+         WHERE owner_user_id = ANY($1::text[])`,
+        [[...new Set(expired.map((a) => a.owner_user_id))]],
+      );
+    return expired.length;
+  });
 }

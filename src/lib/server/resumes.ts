@@ -78,7 +78,7 @@ export async function reserveResume(
         404,
       );
     const app = await db.query(
-      "SELECT 1 FROM hound.applications WHERE id = $1 AND owner_user_id = $2",
+      "SELECT 1 FROM hound.applications WHERE id = $1 AND owner_user_id = $2 AND deleted_at IS NULL",
       [application, owner],
     );
     if (!app.rowCount)
@@ -211,7 +211,7 @@ async function attachedResume(owner: string, application: string) {
     `
     SELECT r.object_key, r.original_filename FROM hound.applications a
     JOIN hound.resumes r ON (r.owner_user_id, r.id) = (a.owner_user_id, a.resume_id)
-    WHERE a.owner_user_id = $1 AND a.id = $2 AND r.upload_status = 'ready'
+    WHERE a.owner_user_id = $1 AND a.id = $2 AND a.deleted_at IS NULL AND r.upload_status = 'ready'
   `,
     [owner, application],
   );
@@ -305,4 +305,21 @@ export async function cleanResumes(owner: string) {
       );
     }),
   );
+}
+
+export async function cleanQueuedResumes() {
+  if (!resumesConfigured()) return;
+  const { rows } = await database().query<{ owner_user_id: string }>(
+    `
+    SELECT owner_user_id FROM hound.resumes
+    WHERE upload_status = 'delete_pending' AND upload_expires_at < now()
+    GROUP BY owner_user_id ORDER BY min(upload_expires_at) LIMIT 20
+    `,
+  );
+  const results = await Promise.allSettled(
+    rows.map((row) => cleanResumes(row.owner_user_id)),
+  );
+  if (results.some((result) => result.status === "rejected")) {
+    throw new Error("Some queued resume cleanup could not run");
+  }
 }
