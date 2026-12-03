@@ -1657,6 +1657,22 @@ select {
   color: #d1d4da;
   margin-left: 8px;
 }
+.inactivity-toast {
+  width: max-content;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: min(360px, calc(100vw - 30px));
+  overflow-wrap: anywhere;
+}
+.inactivity-toast p {
+  margin: 4px 0 0;
+}
+.inactivity-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .loading {
   height: 100vh;
   display: flex;

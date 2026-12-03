@@ -58,6 +58,7 @@ import {
   day,
   emptyStore,
   formatDate,
+  ghostingReviewDue,
   nextAction,
   safeUrl,
   Stage,
@@ -253,6 +254,7 @@ export function Workspace({
   const [firstApplicationId, setFirstApplicationId] = useState<string | null>(null);
   const [firstActionHintDismissed, setFirstActionHintDismissed] = useState(true);
   const [toast, setToast] = useState("");
+  const [reviewDate, setReviewDate] = useState("");
   const [reminders, setReminders] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -383,6 +385,17 @@ export function Workspace({
     const t = setTimeout(() => setToast(""), 4500);
     return () => clearTimeout(t);
   }, [toast]);
+  useEffect(() => {
+    if (preview) return;
+    const checkDate = () => setReviewDate(day());
+    checkDate();
+    const timer = window.setInterval(checkDate, 60_000);
+    window.addEventListener("focus", checkDate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", checkDate);
+    };
+  }, [preview]);
   useEffect(() => setTablePage(0), [query, filter, tab, company, page]);
   const update = (id: string, patch: Partial<Application>) =>
     setStore((s) => ({
@@ -457,6 +470,32 @@ export function Workspace({
     dueBoards.length +
     rounds.filter((r) => r.date <= day()).length;
   const current = store.applications.find((a) => a.id === selected);
+  const inactivityReview =
+    !preview && reviewDate
+      ? store.applications.find((a) => ghostingReviewDue(a, reviewDate))
+      : undefined;
+  const resolveInactivityReview = (review: Application, archive: boolean) => {
+    const today = day();
+    const updated = cloud ? new Date().toISOString().slice(0, 10) : today;
+    setStore((s) => {
+      const application = s.applications.find((a) => a.id === review.id);
+      if (
+        !application ||
+        application.updated !== review.updated ||
+        !ghostingReviewDue(application, today)
+      )
+        return s;
+
+      return {
+        ...s,
+        applications: s.applications.map((a) =>
+          a.id === application.id
+            ? { ...a, stage: archive ? "Ghosted" : a.stage, updated }
+            : a,
+        ),
+      };
+    });
+  };
   const cloudSaved = cloud?.saved;
   useEffect(() => {
     if (
@@ -1877,7 +1916,38 @@ export function Workspace({
             </form>
           </Dialog>
         )}
-        {notification}
+        {notification ||
+          (inactivityReview && !modal && !mobile && (
+            <div className="toast inactivity-toast">
+              <div role="status">
+                <strong>No update in two months</strong>
+                <p>
+                  Mark {inactivityReview.role} at {inactivityReview.company} as
+                  Ghosted and move it to Archived?
+                </p>
+              </div>
+              <div className="inactivity-toast-actions">
+                <button
+                  className="button small"
+                  type="button"
+                  onClick={() =>
+                    resolveInactivityReview(inactivityReview, false)
+                  }
+                >
+                  Keep active
+                </button>
+                <button
+                  className="button primary small"
+                  type="button"
+                  onClick={() =>
+                    resolveInactivityReview(inactivityReview, true)
+                  }
+                >
+                  Archive as ghosted
+                </button>
+              </div>
+            </div>
+          ))}
       </div>
     </CompanyDirectory.Provider>
   );
