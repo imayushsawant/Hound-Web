@@ -95,7 +95,7 @@ export function ghostingReviewDue(a: Application, today = day()) {
   // Start at the end of the target month, then clamp the day for short months.
   due.setUTCMonth(due.getUTCMonth() + 3, 0);
   due.setUTCDate(Math.min(activityDay, due.getUTCDate()));
-  return due.toISOString().slice(0, 10) <= today;
+  return due.getTime() <= Date.parse(`${today}T12:00:00Z`);
 }
 export function nextAction(a: Application, followUpDays = 7, today = day()) {
   if (a.nextAction.trim()) return a.nextAction.trim();

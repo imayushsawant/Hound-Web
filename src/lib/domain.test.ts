@@ -53,6 +53,12 @@ describe("ghosting review", () => {
     );
   });
 
+  it("ignores applications with future update dates", () => {
+    expect(
+      ghostingReviewDue({ ...application, updated: "9999-12-01" }, "2026-12-03"),
+    ).toBe(false);
+  });
+
   it.each(["Saved", "Offer", "Rejected", "Ghosted", "Withdrawn"] as const)(
     "skips applications with stage %s",
     (stage) => {
