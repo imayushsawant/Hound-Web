@@ -108,6 +108,7 @@ const applicationViews = [
   "All applications",
   "Active",
   "Follow-ups",
+  "Offers",
   "Archived",
 ] as const;
 type ApplicationView = (typeof applicationViews)[number];
@@ -468,9 +469,22 @@ export function Workspace({
     }
   }, [cloudSaved, firstApplicationId, store.applications]);
   const scopedApplications = useMemo(
-    () => store.applications.filter((a) => !company || a.company === company),
+    () =>
+      company
+        ? store.applications.filter((a) => a.company === company)
+        : store.applications,
     [store.applications, company],
   );
+  const offerCount = store.applications.filter(
+    (a) => a.stage === "Offer",
+  ).length;
+  const hasOffers = company
+    ? scopedApplications.some((a) => a.stage === "Offer")
+    : offerCount > 0;
+  const availableViews = applicationViews.filter(
+    (view) => view !== "Offers" || hasOffers,
+  );
+  if (tab === "Offers" && !hasOffers) setTab("All applications");
   const showingArchive = tab === "Archived";
   const openApplicationCount = scopedApplications.filter((a) =>
     openStages.includes(a.stage),
@@ -483,6 +497,7 @@ export function Workspace({
             archivedStages.includes(a.stage) === showingArchive &&
             (filter === "All stages" || a.stage === filter) &&
             (tab !== "Active" || active(a)) &&
+            (tab !== "Offers" || a.stage === "Offer") &&
             (tab !== "Follow-ups" ||
               nextAction(a, store.settings.followUpDays) === "Follow up") &&
             `${a.company} ${a.role} ${a.location}`
@@ -591,14 +606,14 @@ export function Workspace({
         )}
       </div>
       <div className="table-tabs" role="group" aria-label="Application view">
-        {applicationViews.map((t) => (
+        {availableViews.map((t) => (
           <button
             type="button"
             aria-pressed={tab === t}
             className={tab === t ? "chosen" : ""}
             key={t}
             onClick={() => {
-              if ((t === "Archived") !== showingArchive)
+              if (t === "Offers" || (t === "Archived") !== showingArchive)
                 setFilter("All stages");
               setTab(t);
             }}
@@ -627,19 +642,21 @@ export function Workspace({
           )}
         </label>
         <div className="tool-group">
-          <label className="select-button">
-            <ListFilter size={15} />
-            <select
-              aria-label="Filter by stage"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option>All stages</option>
-              {(showingArchive ? archivedStages : openStages).map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
+          {tab !== "Offers" && (
+            <label className="select-button">
+              <ListFilter size={15} />
+              <select
+                aria-label="Filter by stage"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              >
+                <option>All stages</option>
+                {(showingArchive ? archivedStages : openStages).map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <button
             className={clsx("button small", sort && "pressed")}
             onClick={() => setSort(!sort)}
@@ -763,7 +780,7 @@ export function Workspace({
               onClick={() => {
                 setQuery("");
                 setFilter("All stages");
-                setTab("All applications");
+                if (tab !== "Offers") setTab("All applications");
                 searchRef.current?.focus();
               }}
             >
@@ -1266,14 +1283,12 @@ export function Workspace({
                     },
                     {
                       label: "Offers received",
-                      value: store.applications.filter(
-                        (a) => a.stage === "Offer",
-                      ).length,
+                      value: offerCount,
                       icon: CheckCheck,
                       tone: "amber",
                       onClick: () => {
                         navigate("Applications");
-                        setFilter("Offer");
+                        if (offerCount) setTab("Offers");
                       },
                     },
                     {
