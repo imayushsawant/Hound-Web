@@ -108,11 +108,16 @@ type Page =
 const applicationViews = [
   "Active",
   "All applications",
+  "Saved",
   "Follow-ups",
   "Offers",
   "Archived",
 ] as const;
 type ApplicationView = (typeof applicationViews)[number];
+const applicationViewStages: Partial<Record<ApplicationView, Stage>> = {
+  Saved: "Saved",
+  Offers: "Offer",
+};
 const openStages = stages.filter((stage) => !archivedStages.includes(stage));
 function defaultApplicationView(page: Page): ApplicationView {
   return page === "Applications" ? "Active" : "All applications";
@@ -520,13 +525,12 @@ export function Workspace({
   const offerCount = store.applications.filter(
     (a) => a.stage === "Offer",
   ).length;
-  const hasOffers = company
-    ? scopedApplications.some((a) => a.stage === "Offer")
-    : offerCount > 0;
-  const availableViews = applicationViews.filter(
-    (view) => view !== "Offers" || hasOffers,
-  );
-  if (tab === "Offers" && !hasOffers) setTab(defaultApplicationView(page));
+  const availableViews = applicationViews.filter((view) => {
+    const stage = applicationViewStages[view];
+    return !stage || scopedApplications.some((a) => a.stage === stage);
+  });
+  if (!availableViews.includes(tab)) setTab(defaultApplicationView(page));
+  const viewStage = applicationViewStages[tab];
   const showingArchive = tab === "Archived";
   const openApplicationCount = scopedApplications.filter((a) =>
     openStages.includes(a.stage),
@@ -539,7 +543,7 @@ export function Workspace({
             archivedStages.includes(a.stage) === showingArchive &&
             (filter === "All stages" || a.stage === filter) &&
             (tab !== "Active" || active(a)) &&
-            (tab !== "Offers" || a.stage === "Offer") &&
+            (!viewStage || a.stage === viewStage) &&
             (tab !== "Follow-ups" ||
               nextAction(a, store.settings.followUpDays) === "Follow up") &&
             `${a.company} ${a.role} ${a.location}`
@@ -553,6 +557,7 @@ export function Workspace({
       showingArchive,
       filter,
       tab,
+      viewStage,
       query,
       sort,
     ],
@@ -659,7 +664,10 @@ export function Workspace({
             className={tab === t ? "chosen" : ""}
             key={t}
             onClick={() => {
-              if (t === "Offers" || (t === "Archived") !== showingArchive)
+              if (
+                applicationViewStages[t] ||
+                (t === "Archived") !== showingArchive
+              )
                 setFilter("All stages");
               setTab(t);
             }}
@@ -688,7 +696,7 @@ export function Workspace({
           )}
         </label>
         <div className="tool-group">
-          {tab !== "Offers" && (
+          {!viewStage && (
             <label className="select-button">
               <ListFilter size={15} />
               <select
@@ -834,7 +842,7 @@ export function Workspace({
               onClick={() => {
                 setQuery("");
                 setFilter("All stages");
-                if (tab !== "Offers") setTab(defaultApplicationView(page));
+                if (!viewStage) setTab(defaultApplicationView(page));
                 searchRef.current?.focus();
               }}
             >
