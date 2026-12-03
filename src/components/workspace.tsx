@@ -105,14 +105,17 @@ type Page =
   | "Job boards"
   | "Settings";
 const applicationViews = [
-  "All applications",
   "Active",
+  "All applications",
   "Follow-ups",
   "Offers",
   "Archived",
 ] as const;
 type ApplicationView = (typeof applicationViews)[number];
 const openStages = stages.filter((stage) => !archivedStages.includes(stage));
+function defaultApplicationView(page: Page): ApplicationView {
+  return page === "Applications" ? "Active" : "All applications";
+}
 type CloudWorkspace = {
   resumesEnabled: boolean;
   flush: () => Promise<boolean>;
@@ -239,7 +242,7 @@ export function Workspace({
   const [theme, setTheme] = useState(initialTheme);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All stages");
-  const [tab, setTab] = useState<ApplicationView>("All applications");
+  const [tab, setTab] = useState(() => defaultApplicationView(initialPage));
   const [sort, setSort] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [roundCompletion, setRoundCompletion] = useState<{
@@ -424,7 +427,7 @@ export function Workspace({
   const navigate = (p: Page) => {
     setRoundCompletion(null);
     setPage(p);
-    setTab("All applications");
+    setTab(defaultApplicationView(p));
     setFilter("All stages");
     setQuery("");
     setCompany(null);
@@ -484,7 +487,7 @@ export function Workspace({
   const availableViews = applicationViews.filter(
     (view) => view !== "Offers" || hasOffers,
   );
-  if (tab === "Offers" && !hasOffers) setTab("All applications");
+  if (tab === "Offers" && !hasOffers) setTab(defaultApplicationView(page));
   const showingArchive = tab === "Archived";
   const openApplicationCount = scopedApplications.filter((a) =>
     openStages.includes(a.stage),
@@ -580,11 +583,15 @@ export function Workspace({
     </div>
   );
   const hasApplicationFilters =
-    Boolean(query) || filter !== "All stages" || tab !== "All applications";
+    Boolean(query) ||
+    filter !== "All stages" ||
+    (tab !== "Active" && tab !== "All applications");
   const onlyArchivedApplications =
     !hasApplicationFilters &&
     openApplicationCount === 0 &&
     scopedApplications.length > 0;
+  const noActiveApplications =
+    !hasApplicationFilters && tab === "Active" && openApplicationCount > 0;
   const table = (
     <section className="table-card">
       <div className="table-title">
@@ -759,6 +766,8 @@ export function Workspace({
           <h3>
             {onlyArchivedApplications
               ? "No open applications"
+              : noActiveApplications
+                ? "No active applications"
               : hasApplicationFilters
               ? "No matching applications"
               : "No applications yet"}
@@ -766,6 +775,8 @@ export function Workspace({
           <p>
             {onlyArchivedApplications
               ? "Your closed applications are in Archived."
+              : noActiveApplications
+                ? "Find saved roles and offers in All applications."
               : hasApplicationFilters
               ? "Try another search or clear your filters."
               : "Add an application to track its status and next steps."}
@@ -774,13 +785,17 @@ export function Workspace({
             <button className="button" onClick={() => setTab("Archived")}>
               View archived
             </button>
+          ) : noActiveApplications ? (
+            <button className="button" onClick={() => setTab("All applications")}>
+              View all applications
+            </button>
           ) : hasApplicationFilters ? (
             <button
               className="button"
               onClick={() => {
                 setQuery("");
                 setFilter("All stages");
-                if (tab !== "Offers") setTab("All applications");
+                if (tab !== "Offers") setTab(defaultApplicationView(page));
                 searchRef.current?.focus();
               }}
             >
@@ -1266,10 +1281,7 @@ export function Workspace({
                         ? `Of ${store.applications.length} total`
                         : undefined,
                       tone: "green",
-                      onClick: () => {
-                        navigate("Applications");
-                        setTab("Active");
-                      },
+                      onClick: () => navigate("Applications"),
                     },
                     {
                       label: "Interviews ahead",
