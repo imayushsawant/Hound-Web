@@ -84,6 +84,19 @@ export function addDays(date: string, count: number) {
   d.setDate(d.getDate() + count);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+export function ghostingReviewDue(a: Application, today = day()) {
+  const lastActivity = a.updated || a.applied;
+  if (!active(a) || !lastActivity) return false;
+
+  const due = new Date(`${lastActivity}T12:00:00Z`);
+  if (Number.isNaN(due.getTime())) return false;
+
+  const activityDay = due.getUTCDate();
+  // Start at the end of the target month, then clamp the day for short months.
+  due.setUTCMonth(due.getUTCMonth() + 3, 0);
+  due.setUTCDate(Math.min(activityDay, due.getUTCDate()));
+  return due.toISOString().slice(0, 10) <= today;
+}
 export function nextAction(a: Application, followUpDays = 7, today = day()) {
   if (a.nextAction.trim()) return a.nextAction.trim();
   if (terminal.includes(a.stage))

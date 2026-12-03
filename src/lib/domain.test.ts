@@ -3,6 +3,7 @@ import {
   addDays,
   demoStore,
   emptyStore,
+  ghostingReviewDue,
   nextAction,
   validStore,
 } from "./domain";
@@ -29,6 +30,37 @@ describe("workspace integrity", () => {
     expect(validStore(other)).toBe(false);
     expect(validStore({ version: 1 })).toBe(false);
   });
+});
+describe("ghosting review", () => {
+  const application = {
+    ...demoStore().applications[0],
+    stage: "Applied" as const,
+    applied: "2026-09-01",
+    updated: "2026-10-03",
+  };
+
+  it("uses the last update and waits two calendar months", () => {
+    expect(ghostingReviewDue(application, "2026-12-02")).toBe(false);
+    expect(ghostingReviewDue(application, "2026-12-03")).toBe(true);
+  });
+
+  it("handles short months and applications with only an applied date", () => {
+    const older = { ...application, updated: "", applied: "2026-12-31" };
+    expect(ghostingReviewDue(older, "2027-02-27")).toBe(false);
+    expect(ghostingReviewDue(older, "2027-02-28")).toBe(true);
+    expect(ghostingReviewDue({ ...older, applied: "" }, "2027-02-28")).toBe(
+      false,
+    );
+  });
+
+  it.each(["Saved", "Offer", "Rejected", "Ghosted", "Withdrawn"] as const)(
+    "skips applications with stage %s",
+    (stage) => {
+      expect(ghostingReviewDue({ ...application, stage }, "2026-12-03")).toBe(
+        false,
+      );
+    },
+  );
 });
 describe("next actions", () => {
   const base = () => ({
