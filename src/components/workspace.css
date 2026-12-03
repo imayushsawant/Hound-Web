@@ -742,6 +742,8 @@
   display: block;
   width: 22px;
   height: 22px;
+  max-width: 100%;
+  max-height: 100%;
   border-radius: 50%;
   object-fit: contain;
 }
