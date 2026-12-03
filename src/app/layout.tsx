@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkConfigured } from "@/lib/auth-config";
+import { siteName, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Hound",
+  metadataBase: new URL(siteUrl),
+  title: siteName,
   icons: {
-    icon: { url: "/hound.svg?v=2", type: "image/svg+xml" },
+    icon: { url: "/hound.svg?v=2", type: "image/svg+xml", sizes: "any" },
     shortcut: "/hound.svg?v=2",
   },
-  description:
-    "A focused workspace for your job search. Track applications, prepare for interviews, and know what comes next.",
 };
 
 export default function RootLayout({
