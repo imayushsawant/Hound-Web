@@ -413,9 +413,16 @@
 }
 
 .application-header-actions {
-  display: grid;
-  justify-items: end;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.app-layout .application-detail .application-header-actions .stage-select {
+  min-width: 104px;
+  min-height: 36px;
+  font-size: 13px;
 }
 
 .application-header-actions > .icon-button {
@@ -564,23 +571,10 @@
   border-color: #b1bfd8;
 }
 
-.stage-select.applied {
+.stage-select:is(.applied, .screening, .oa, .interview) {
   background-color: #e5eeff;
   color: #244d9e;
   border-color: #9db8ef;
-}
-
-.stage-select.screening,
-.stage-select.oa {
-  background-color: #fff0d4;
-  color: #754a06;
-  border-color: #d8ad66;
-}
-
-.stage-select.interview {
-  background-color: #efe6ff;
-  color: #573396;
-  border-color: #bca4e9;
 }
 
 .stage-select.offer {
@@ -589,12 +583,17 @@
   border-color: #91c9ad;
 }
 
-.stage-select.rejected,
-.stage-select.ghosted,
-.stage-select.withdrawn {
+.stage-select.rejected {
   background-color: #fce7eb;
   color: #8a2d46;
   border-color: #de9dad;
+}
+
+.stage-select:is(.ghosted, .withdrawn) {
+  background-color: #25272b;
+  color: #f7f7f8;
+  border-color: #44474f;
+  color-scheme: dark;
 }
 
 .round-status-select {
@@ -646,8 +645,9 @@
     display: none;
   }
 
-  .application-header-actions .stage-select {
-    max-width: 120px;
+  .application-detail .application-identity {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .dashboard-round-row {

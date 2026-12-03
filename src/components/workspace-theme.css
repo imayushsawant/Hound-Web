@@ -318,10 +318,28 @@
     color: var(--text);
   }
 
-  & :is(.stage-select, .badge).applied {
+  & :is(.stage-select, .badge):is(.applied, .screening, .oa, .interview) {
     background-color: var(--workspace-accent-soft);
     border-color: var(--workspace-accent);
     color: var(--hound-dark-accent-ink);
+  }
+
+  & .stage-select.offer {
+    background-color: #133328;
+    border-color: #346c54;
+    color: #a8dfbe;
+  }
+
+  & .stage-select.rejected {
+    background-color: #3b2029;
+    border-color: #825062;
+    color: #ffbeca;
+  }
+
+  & .stage-select:is(.ghosted, .withdrawn) {
+    background-color: #18191b;
+    border-color: #515359;
+    color: #e5e5e7;
   }
 
   & .badge.interview .status-mark {

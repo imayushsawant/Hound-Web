@@ -83,7 +83,7 @@ import {
   SourceSelect,
 } from "./application-fields";
 import { removeFixtures } from "@/lib/fixtures";
-import { companyFavicon } from "@/lib/company-logo";
+import { companyFavicon, companyWebsite } from "@/lib/company-logo";
 import { workspacePath } from "@/lib/routes";
 import {
   workspaceThemeCookie,
@@ -911,41 +911,15 @@ export function Workspace({
             }
           : undefined
       }
-      companyBranding={store.companies.find(
-        (entry) => entry.name === current.company,
-      )!}
-      onCompanyBrandingChange={(patch) => updateCompany(current.company, patch)}
-      companyOverview={
-        store.companies.find((entry) => entry.name === current.company)
-          ?.overview ?? ""
-      }
-      onSaveOverview={(name, patch) =>
-        setStore((s) => {
-          const existing = s.companies.find(
-            (entry) => entry.name.toLowerCase() === name.toLowerCase(),
-          );
-          const canonical = existing?.name ?? name;
-          return {
-            ...s,
-            companies: existing
-              ? s.companies
-              : [...s.companies, { name, domain: "", overview: "", notes: "" }],
-            applications: s.applications.map((a) =>
-              a.id === current.id
-                ? { ...a, ...patch, company: canonical, updated: day() }
-                : a,
-            ),
-          };
-        })
-      }
-      onCompanyOverviewChange={(overview) =>
-        setStore((s) => ({
-          ...s,
-          companies: s.companies.map((entry) =>
-            entry.name === current.company ? { ...entry, overview } : entry,
-          ),
-        }))
-      }
+      website={companyWebsite(
+        store.companies.find((entry) => entry.name === current.company)?.domain ??
+          "",
+      )}
+      onEditCompany={() => {
+        navigate("Companies");
+        setCompany(current.company);
+        requestAnimationFrame(() => headingRef.current?.focus());
+      }}
       completionRoundId={
         roundCompletion?.applicationId === current.id
           ? roundCompletion.roundId
@@ -2108,13 +2082,10 @@ function Detail({
   country,
   followUpDays,
   onDismissFirstActionHint,
-  companyOverview,
-  companyBranding,
-  onCompanyBrandingChange,
+  website,
+  onEditCompany,
   completionRoundId,
   onFinishCompletion,
-  onSaveOverview,
-  onCompanyOverviewChange,
   onClose,
   onUpdate,
   onDelete,
@@ -2126,13 +2097,10 @@ function Detail({
   country: string;
   followUpDays: number;
   onDismissFirstActionHint?: () => void;
-  companyOverview: string;
-  companyBranding: Company;
-  onCompanyBrandingChange: (patch: Pick<Company, "domain">) => void;
+  website: string;
+  onEditCompany: () => void;
   completionRoundId?: string;
   onFinishCompletion: () => void;
-  onSaveOverview: (name: string, patch: Partial<Application>) => void;
-  onCompanyOverviewChange: (overview: string) => void;
   onClose: () => void;
   onUpdate: (p: Partial<Application>) => void;
   onDelete: () => void;
@@ -2330,18 +2298,19 @@ function Detail({
             </div>
           </div>
           <div className="application-header-actions">
+            <StageSelect
+              stage={a.stage}
+              label="Application stage"
+              onChange={(stage) => onUpdate({ stage })}
+            />
             <button
+              type="button"
               className="icon-button"
               onClick={onDelete}
               aria-label="Delete application"
             >
               <Trash2 size={17} />
             </button>
-            <StageSelect
-              stage={a.stage}
-              label="Application stage"
-              onChange={(stage) => onUpdate({ stage })}
-            />
           </div>
         </header>
         <div className="application-overview-group">
@@ -2365,10 +2334,9 @@ function Detail({
                 onSubmit={(event) => {
                   event.preventDefault();
                   const data = new FormData(event.currentTarget);
-                  const company = String(data.get("company")).trim();
                   const role = String(data.get("role")).trim();
-                  if (!company || !role) return;
-                  onSaveOverview(company, {
+                  if (!role) return;
+                  onUpdate({
                     role,
                     location: overviewDraft.location,
                     source: overviewDraft.source,
@@ -2383,22 +2351,13 @@ function Detail({
               >
                 <div className="form-grid">
                   <label>
-                    Company
-                    <input
-                      name="company"
-                      defaultValue={a.company}
-                      required
-                      maxLength={120}
-                      autoFocus
-                    />
-                  </label>
-                  <label>
                     Role
                     <input
                       name="role"
                       defaultValue={a.role}
                       required
                       maxLength={160}
+                      autoFocus
                     />
                   </label>
                   <label>
@@ -2565,23 +2524,30 @@ function Detail({
             </div>
           </section>
           <section className="application-section">
-            <h2>Company overview</h2>
-            <CompanyBranding
-              company={companyBranding}
-              onSave={onCompanyBrandingChange}
-            />
-            <label>
-              Team size, culture, and mission
-              <textarea
-                key={a.company}
-                rows={4}
-                defaultValue={companyOverview}
-                onBlur={(e) => {
-                  if (e.target.value !== companyOverview)
-                    onCompanyOverviewChange(e.target.value);
-                }}
-              />
-            </label>
+            <div className="application-section-heading">
+              <h2>Company details</h2>
+              <button
+                type="button"
+                className="button small"
+                onClick={onEditCompany}
+              >
+                <Pencil size={14} /> Edit company
+              </button>
+            </div>
+            <dl className="application-facts">
+              <div>
+                <dt>Website</dt>
+                <dd>
+                  {website ? (
+                    <a href={website} target="_blank" rel="noreferrer">
+                      {new URL(website).hostname} <ExternalLink size={13} />
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
+            </dl>
           </section>
           <section className="application-section application-notes">
             <h2>
