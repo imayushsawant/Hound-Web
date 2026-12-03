@@ -51,6 +51,8 @@ import {
   active,
   addDays,
   Application,
+  applicationDeletionDeadline,
+  applicationDeletionExpired,
   archivedStages,
   Company,
   Round,
@@ -67,7 +69,7 @@ import {
   terminal,
   validStore,
 } from "@/lib/domain";
-import { readFile, saveFile } from "@/lib/files";
+import { readFile, removeFiles, saveFile } from "@/lib/files";
 import {
   downloadResume,
   previewResume,
@@ -243,6 +245,10 @@ export function Workspace({
   const [localStore, setLocalStore] = useState<Store>(emptyStore);
   const store = controlledStore ?? localStore;
   const setStore = onStoreChange ?? setLocalStore;
+  const applications = useMemo(
+    () => store.applications.filter((a) => !a.deletedAt),
+    [store.applications],
+  );
   const [loaded, setLoaded] = useState(preview || Boolean(cloud));
   const [page, setPage] = useState<Page>(initialPage);
   const [theme, setTheme] = useState(initialTheme);
@@ -259,7 +265,7 @@ export function Workspace({
   const [firstApplicationId, setFirstApplicationId] = useState<string | null>(null);
   const [firstActionHintDismissed, setFirstActionHintDismissed] = useState(true);
   const [toast, setToast] = useState("");
-  const [reviewDate, setReviewDate] = useState("");
+  const [workspaceTime, setWorkspaceTime] = useState(0);
   const [reminders, setReminders] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -281,7 +287,7 @@ export function Workspace({
       ? accountFirstRunKey
       : `${storageKey}:onboarding`;
   const showFirstApplication =
-    Boolean(firstRunKey) && !firstApplicationId && store.applications.length === 0;
+    Boolean(firstRunKey) && !firstApplicationId && applications.length === 0;
   const showWorkspaceSidebar = !preview || previewSidebar;
   const Content = preview ? "div" : "main";
   const PageTitle = preview ? "div" : "h1";
@@ -392,15 +398,46 @@ export function Workspace({
   }, [toast]);
   useEffect(() => {
     if (preview) return;
-    const checkDate = () => setReviewDate(day());
-    checkDate();
-    const timer = window.setInterval(checkDate, 60_000);
-    window.addEventListener("focus", checkDate);
+    const checkTime = () => setWorkspaceTime(Date.now());
+    checkTime();
+    const timer = window.setInterval(checkTime, 60_000);
+    window.addEventListener("focus", checkTime);
     return () => {
       window.clearInterval(timer);
-      window.removeEventListener("focus", checkDate);
+      window.removeEventListener("focus", checkTime);
     };
   }, [preview]);
+  useEffect(() => {
+    if (!loaded || preview || cloud || !workspaceTime) return;
+    const expired = store.applications.filter((a) =>
+      applicationDeletionExpired(a, workspaceTime),
+    );
+    if (!expired.length) return;
+    const expiredIds = new Set(expired.map((a) => a.id));
+    const retainedFiles = new Set(
+      store.applications
+        .filter((a) => !expiredIds.has(a.id))
+        .map((a) => a.resumeId),
+    );
+    const files = expired.flatMap((a) =>
+      a.resumeId && !retainedFiles.has(a.resumeId) ? [a.resumeId] : [],
+    );
+    let cancelled = false;
+    void removeFiles(files)
+      .then(() => {
+        if (cancelled) return;
+        setStore((s) => ({
+          ...s,
+          applications: s.applications.filter(
+            (a) => !applicationDeletionExpired(a, workspaceTime),
+          ),
+        }));
+      })
+      .catch(() => console.error("Recycle bin cleanup could not run"));
+    return () => {
+      cancelled = true;
+    };
+  }, [cloud, loaded, preview, setStore, store.applications, workspaceTime]);
   useEffect(() => setTablePage(0), [query, filter, tab, company, page]);
   const update = (id: string, patch: Partial<Application>) =>
     setStore((s) => ({
@@ -455,14 +492,14 @@ export function Workspace({
     if (!preview) window.scrollTo(0, 0);
     if (mobile) requestAnimationFrame(() => headingRef.current?.focus());
   };
-  const rounds = store.applications
+  const rounds = applications
     .flatMap((a) =>
       a.rounds
         .filter((r) => r.status === "Upcoming")
         .map((r) => ({ ...r, application: a })),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
-  const followups = store.applications.filter(
+  const followups = applications.filter(
     (a) =>
       !archivedStages.includes(a.stage) &&
       nextAction(a, store.settings.followUpDays) === "Follow up",
@@ -474,10 +511,11 @@ export function Workspace({
     followups.length +
     dueBoards.length +
     rounds.filter((r) => r.date <= day()).length;
-  const current = store.applications.find((a) => a.id === selected);
+  const current = applications.find((a) => a.id === selected);
+  const reviewDate = workspaceTime ? day() : "";
   const inactivityReview =
     !preview && reviewDate
-      ? store.applications.find((a) => ghostingReviewDue(a, reviewDate))
+      ? applications.find((a) => ghostingReviewDue(a, reviewDate))
       : undefined;
   const resolveInactivityReview = (review: Application, archive: boolean) => {
     const today = day();
@@ -507,24 +545,20 @@ export function Workspace({
       cloudSaved &&
       firstApplicationId &&
       !firstSaveAnnounced.current &&
-      store.applications.some(
-        (application) => application.id === firstApplicationId,
-      )
+      applications.some((application) => application.id === firstApplicationId)
     ) {
       firstSaveAnnounced.current = true;
       setToast("First application saved");
     }
-  }, [cloudSaved, firstApplicationId, store.applications]);
+  }, [cloudSaved, firstApplicationId, applications]);
   const scopedApplications = useMemo(
     () =>
       company
-        ? store.applications.filter((a) => a.company === company)
-        : store.applications,
-    [store.applications, company],
+        ? applications.filter((a) => a.company === company)
+        : applications,
+    [applications, company],
   );
-  const offerCount = store.applications.filter(
-    (a) => a.stage === "Offer",
-  ).length;
+  const offerCount = applications.filter((a) => a.stage === "Offer").length;
   const availableViews = applicationViews.filter((view) => {
     const stage = applicationViewStages[view];
     return !stage || scopedApplications.some((a) => a.stage === stage);
@@ -912,8 +946,8 @@ export function Workspace({
           : undefined
       }
       website={companyWebsite(
-        store.companies.find((entry) => entry.name === current.company)?.domain ??
-          "",
+        store.companies.find((entry) => entry.name === current.company)
+          ?.domain ?? "",
       )}
       onEditCompany={() => {
         navigate("Companies");
@@ -934,15 +968,12 @@ export function Workspace({
       onDelete={() => {
         if (
           confirm(
-            `Delete your ${current.role} application at ${current.company}?`,
+            `Move your ${current.role} application at ${current.company} to the Recycle bin? You can restore it for one month.`,
           )
         ) {
-          setStore((s) => ({
-            ...s,
-            applications: s.applications.filter((a) => a.id !== current.id),
-          }));
+          update(current.id, { deletedAt: new Date().toISOString() });
           setSelected(null);
-          setToast("Application deleted");
+          setToast("Application moved to the Recycle bin");
         }
       }}
       notify={setToast}
@@ -1015,7 +1046,7 @@ export function Workspace({
               icon: <Icon size={18} />,
               count:
                 name === "Applications"
-                  ? store.applications.length
+                  ? applications.length
                   : name === "Interviews"
                     ? rounds.length || undefined
                     : undefined,
@@ -1296,10 +1327,10 @@ export function Workspace({
                   {[
                     {
                       label: "Active applications",
-                      value: store.applications.filter(active).length,
+                      value: applications.filter(active).length,
                       icon: BriefcaseBusiness,
-                      detail: store.applications.length
-                        ? `Of ${store.applications.length} total`
+                      detail: applications.length
+                        ? `Of ${applications.length} total`
                         : undefined,
                       tone: "green",
                       onClick: () => navigate("Applications"),
@@ -1514,19 +1545,21 @@ export function Workspace({
                         ? "Add interview rounds inside an application to see your schedule here."
                         : "Add a round to an application and it’ll appear on this schedule."
                     }
-                    action={!preview && (
-                      <button
-                        className="button"
-                        onClick={() => {
-                          if (store.applications.length) navigate("Applications");
-                          else setModal("application");
-                        }}
-                      >
-                        {store.applications.length
-                          ? "View applications"
-                          : "Add an application"}
-                      </button>
-                    )}
+                    action={
+                      !preview && (
+                        <button
+                          className="button"
+                          onClick={() => {
+                            if (applications.length) navigate("Applications");
+                            else setModal("application");
+                          }}
+                        >
+                          {applications.length
+                            ? "View applications"
+                            : "Add an application"}
+                        </button>
+                      )
+                    }
                   />
                 )}
               </section>
@@ -1621,15 +1654,14 @@ export function Workspace({
                           <footer>
                             <span>
                               {
-                                store.applications.filter(
-                                  (a) => a.company === c.name,
-                                ).length
+                                applications.filter((a) => a.company === c.name)
+                                  .length
                               }{" "}
                               applications
                             </span>
                             <span>
                               {
-                                store.applications.filter(
+                                applications.filter(
                                   (a) => a.company === c.name && active(a),
                                 ).length
                               }{" "}
@@ -1757,6 +1789,7 @@ export function Workspace({
                 setStore={setStore}
                 notify={setToast}
                 cloud={Boolean(cloud)}
+                workspaceTime={workspaceTime}
                 dataHeadingRef={dataHeadingRef}
               />
             )}
@@ -1807,7 +1840,7 @@ export function Workspace({
                     Company <span className="required">*</span>
                     <CompanySelect
                       companies={store.companies}
-                      applications={store.applications}
+                      applications={applications}
                     />
                   </label>
                   <label>
@@ -3046,15 +3079,47 @@ function Settings({
   setStore,
   notify,
   cloud,
+  workspaceTime,
   dataHeadingRef,
 }: {
   store: Store;
   setStore: React.Dispatch<React.SetStateAction<Store>>;
   notify: (s: string) => void;
   cloud: boolean;
+  workspaceTime: number;
   dataHeadingRef: React.Ref<HTMLHeadingElement>;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const recycleBinHeading = useId();
+  const recycleBin = store.applications
+    .flatMap((application) =>
+      application.deletedAt &&
+      !applicationDeletionExpired(application, workspaceTime)
+        ? [
+            {
+              application,
+              deadline: applicationDeletionDeadline(application.deletedAt),
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => a.deadline.getTime() - b.deadline.getTime());
+
+  function restoreApplication(application: Application) {
+    if (applicationDeletionExpired(application)) {
+      notify("The recovery period has ended for that application");
+      return;
+    }
+    setStore((s) => ({
+      ...s,
+      applications: s.applications.map((a) =>
+        a.id === application.id && a.deletedAt === application.deletedAt
+          ? { ...a, deletedAt: null, updated: day() }
+          : a,
+      ),
+    }));
+    notify("Application restored");
+  }
   return (
     <div className="settings-layout">
       <section className="content-card settings-card">
@@ -3109,6 +3174,44 @@ function Settings({
           </select>
         </div>
       </section>
+      <section
+        className="content-card settings-card"
+        aria-labelledby={recycleBinHeading}
+      >
+        <h2 id={recycleBinHeading}>Recycle bin</h2>
+        <p className="muted">
+          Deleted applications can be restored for one month.
+        </p>
+        {recycleBin.length ? (
+          recycleBin.map(({ application, deadline }) => (
+            <div className="settings-row" key={application.id}>
+              <div>
+                <h3>{application.role}</h3>
+                <p>
+                  {application.company} · Expires{" "}
+                  <time dateTime={deadline.toISOString()}>
+                    {deadline.toLocaleDateString(undefined, {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </time>
+                </p>
+              </div>
+              <button
+                type="button"
+                className="button"
+                aria-label={`Restore ${application.role} at ${application.company}`}
+                onClick={() => restoreApplication(application)}
+              >
+                Restore
+              </button>
+            </div>
+          ))
+        ) : (
+          <p className="muted">The recycle bin is empty.</p>
+        )}
+      </section>
       <section className="content-card settings-card">
         <h2 ref={dataHeadingRef} tabIndex={-1}>
           Your data
@@ -3122,17 +3225,29 @@ function Settings({
           <div>
             <h3>Export workspace</h3>
             <p>
-              Applications, companies, rounds and preferences. Resume files are
-              separate.
+              Current applications, companies, rounds, and preferences. Resume
+              files are separate.
             </p>
           </div>
           <button
             className="button"
             onClick={() =>
               download(
-                new Blob([JSON.stringify(store, null, 2)], {
-                  type: "application/json",
-                }),
+                new Blob(
+                  [
+                    JSON.stringify(
+                      {
+                        ...store,
+                        applications: store.applications.filter(
+                          (a) => !a.deletedAt,
+                        ),
+                      },
+                      null,
+                      2,
+                    ),
+                  ],
+                  { type: "application/json" },
+                ),
                 `hound-${day()}.json`,
               )
             }
@@ -3167,7 +3282,13 @@ function Settings({
                     "Replace this workspace? Export your current data first if you want to keep it.",
                   )
                 ) {
-                  const restored = removeFixtures(data);
+                  const backup = removeFixtures(data);
+                  const restored = {
+                    ...backup,
+                    applications: backup.applications.filter(
+                      (a) => !a.deletedAt,
+                    ),
+                  };
                   setStore(
                     cloud
                       ? {
@@ -3215,7 +3336,9 @@ function Settings({
             className="button danger"
             onClick={() => {
               if (
-                confirm("Clear your workspace? Export first to keep a copy.")
+                confirm(
+                  "Permanently clear your workspace and recycle bin? Export first to keep a copy of current applications.",
+                )
               ) {
                 setStore({ ...emptyStore(), settings: store.settings });
                 notify("Workspace cleared");

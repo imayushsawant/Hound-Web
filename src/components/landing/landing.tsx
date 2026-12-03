@@ -50,6 +50,7 @@ export function Landing() {
   }
 
   const nextRound = store.applications
+    .filter((application) => !application.deletedAt)
     .flatMap((a) =>
       a.rounds
         .filter((r) => r.status === "Upcoming")

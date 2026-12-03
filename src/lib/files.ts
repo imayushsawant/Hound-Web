@@ -36,3 +36,19 @@ export async function readFile(id: string): Promise<Blob | undefined> {
     db.close();
   }
 }
+export async function removeFiles(ids: string[]) {
+  if (!ids.length) return;
+  const db = await database();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("resumes", "readwrite");
+      const files = tx.objectStore("resumes");
+      for (const id of ids) files.delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
