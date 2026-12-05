@@ -13,6 +13,9 @@ CREATE TABLE IF NOT EXISTS hound.email_preferences (
   CHECK (requested_at IS NULL OR (access = 'unapproved' AND (interviews OR boards)))
 );
 
+ALTER TABLE hound.email_preferences
+  ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 0 CHECK (revision >= 0);
+
 CREATE INDEX IF NOT EXISTS email_preferences_pending_idx
   ON hound.email_preferences (requested_at, owner_user_id)
   WHERE requested_at IS NOT NULL;

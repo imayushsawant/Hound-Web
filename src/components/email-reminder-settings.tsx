@@ -10,6 +10,7 @@ import {
 } from "@/lib/email-reminders";
 
 const endpoint = "/api/email-reminders";
+class EmailPreferencesChanged extends Error {}
 
 export function useEmailReminders() {
   const [data, setData] = useState<{
@@ -52,6 +53,10 @@ export function useEmailReminders() {
       body: JSON.stringify(input),
     });
     const result = await response.json();
+    if (response.status === 409) {
+      await refresh();
+      throw new EmailPreferencesChanged(result.error);
+    }
     if (!response.ok)
       throw new Error(result.error || "Email settings could not be saved.");
     sequence.current += 1;
@@ -145,6 +150,7 @@ function PreferencesForm({
     interviews: preferences.interviews,
     boards: preferences.boards,
     timeZone: preferences.timeZone ?? suggestedZone,
+    revision: preferences.revision,
   };
   const wantsEmails = values.interviews || values.boards;
   const status = preferences.requestedAt
@@ -170,6 +176,7 @@ function PreferencesForm({
       if (requested) onRequestSent();
       else onSaved();
     } catch (error) {
+      if (error instanceof EmailPreferencesChanged) setDraft(null);
       setError(
         error instanceof Error
           ? error.message
