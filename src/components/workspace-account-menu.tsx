@@ -1,6 +1,7 @@
 "use client";
 
 import { UserButton, useUser } from "@clerk/nextjs";
+import { Mail } from "lucide-react";
 import { useState } from "react";
 
 const hideDefaultAvatar = {
@@ -10,7 +11,11 @@ const hideDefaultAvatar = {
   },
 };
 
-export function WorkspaceAccountMenu() {
+export function WorkspaceAccountMenu({
+  showEmailAccess = false,
+}: {
+  showEmailAccess?: boolean;
+}) {
   const { user } = useUser();
   const [failedPhoto, setFailedPhoto] = useState("");
   const email = user?.primaryEmailAddress?.emailAddress;
@@ -32,9 +37,17 @@ export function WorkspaceAccountMenu() {
 
   return (
     <div className="workspace-account-menu">
-      <UserButton
-        appearance={hasProfilePhoto ? undefined : hideDefaultAvatar}
-      />
+      <UserButton appearance={hasProfilePhoto ? undefined : hideDefaultAvatar}>
+        {showEmailAccess && (
+          <UserButton.MenuItems>
+            <UserButton.Link
+              label="Email access"
+              labelIcon={<Mail size={16} />}
+              href="/admin/email-access"
+            />
+          </UserButton.MenuItems>
+        )}
+      </UserButton>
       {!hasProfilePhoto && (
         <span className="workspace-account-avatar" aria-hidden="true">
           {photo && photo !== failedPhoto ? (

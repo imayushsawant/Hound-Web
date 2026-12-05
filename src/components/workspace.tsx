@@ -99,6 +99,13 @@ import "./workspace-revamp.css";
 import "./workspace-navigation.css";
 import "./workspace-floating-sidebar.css";
 import "./workspace-theme.css";
+import "./email-reminders.css";
+import { localCalendarDate } from "@/lib/email-reminders";
+import {
+  EmailReminderSettings,
+  ReminderHourSelect,
+  type EmailReminders,
+} from "./email-reminder-settings";
 
 type Page =
   | "Overview"
@@ -228,6 +235,7 @@ export function Workspace({
   onStoreChange,
   accountFirstRunKey,
   cloud,
+  emailReminders,
 }: {
   storageKey?: string;
   preferredCountry?: string;
@@ -241,6 +249,7 @@ export function Workspace({
   onStoreChange?: React.Dispatch<React.SetStateAction<Store>>;
   accountFirstRunKey?: string;
   cloud?: CloudWorkspace;
+  emailReminders?: EmailReminders;
 }) {
   const [localStore, setLocalStore] = useState<Store>(emptyStore);
   const store = controlledStore ?? localStore;
@@ -262,6 +271,7 @@ export function Workspace({
     roundId: string;
   } | null>(null);
   const [modal, setModal] = useState<"application" | "board" | null>(null);
+  const [emailRequestSent, setEmailRequestSent] = useState(false);
   const [firstApplicationId, setFirstApplicationId] = useState<string | null>(null);
   const [firstActionHintDismissed, setFirstActionHintDismissed] = useState(true);
   const [toast, setToast] = useState("");
@@ -492,6 +502,12 @@ export function Workspace({
     if (!preview) window.scrollTo(0, 0);
     if (mobile) requestAnimationFrame(() => headingRef.current?.focus());
   };
+  const closeEmailRequest = () => {
+    setEmailRequestSent(false);
+    requestAnimationFrame(() =>
+      document.getElementById("email-reminders-heading")?.focus(),
+    );
+  };
   const rounds = applications
     .flatMap((a) =>
       a.rounds
@@ -504,8 +520,13 @@ export function Workspace({
       !archivedStages.includes(a.stage) &&
       nextAction(a, store.settings.followUpDays) === "Follow up",
   );
+  const boardPreferences = emailReminders?.data?.preferences;
+  const boardTimeZone = boardPreferences?.boards
+    ? boardPreferences.timeZone
+    : null;
+  const boardToday = boardTimeZone ? localCalendarDate(boardTimeZone) : day();
   const dueBoards = store.boards.filter(
-    (b) => !b.checked || addDays(b.checked, b.frequency) <= day(),
+    (b) => !b.checked || addDays(b.checked, b.frequency) <= boardToday,
   );
   const reminderCount =
     followups.length +
@@ -1686,8 +1707,20 @@ export function Workspace({
               ))}
             {page === "Job boards" && (
               <div className="board-list">
+                {boardTimeZone && (
+                  <p className="board-reminder-note muted">
+                    Reminder times use {boardTimeZone}. Boards due at the same
+                    hour share one email.
+                  </p>
+                )}
                 {store.boards.map((b) => (
-                  <section className="content-card board-card" key={b.id}>
+                  <section
+                    className={clsx(
+                      "content-card board-card",
+                      boardTimeZone && "board-card-email",
+                    )}
+                    key={b.id}
+                  >
                     <span className="board-icon">
                       <JobBoardsIcon size={23} />
                     </span>
@@ -1711,29 +1744,50 @@ export function Workspace({
                           : `Last checked ${formatDate(b.checked)}`}
                       </p>
                     </div>
-                    <label className="board-frequency">
-                      Check every{" "}
-                      <select
-                        aria-label={`Check frequency for ${b.name}`}
-                        value={b.frequency}
-                        onChange={(e) =>
-                          setStore((s) => ({
-                            ...s,
-                            boards: s.boards.map((x) =>
-                              x.id === b.id
-                                ? { ...x, frequency: Number(e.target.value) }
-                                : x,
-                            ),
-                          }))
-                        }
-                      >
-                        {[1, 2, 3, 7, 14].map((n) => (
-                          <option key={n} value={n}>
-                            {n} {n === 1 ? "day" : "days"}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <div className="board-reminder-controls">
+                      <label className="board-frequency">
+                        Check every{" "}
+                        <select
+                          aria-label={`Check frequency for ${b.name}`}
+                          value={b.frequency}
+                          onChange={(e) =>
+                            setStore((s) => ({
+                              ...s,
+                              boards: s.boards.map((x) =>
+                                x.id === b.id
+                                  ? { ...x, frequency: Number(e.target.value) }
+                                  : x,
+                              ),
+                            }))
+                          }
+                        >
+                          {[1, 2, 3, 7, 14].map((n) => (
+                            <option key={n} value={n}>
+                              {n} {n === 1 ? "day" : "days"}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {boardTimeZone && (
+                        <label className="board-frequency">
+                          Reminder time
+                          <ReminderHourSelect
+                            hour={b.reminderHour}
+                            label={`Reminder time for ${b.name}`}
+                            onChange={(reminderHour) =>
+                              setStore((current) => ({
+                                ...current,
+                                boards: current.boards.map((board) =>
+                                  board.id === b.id
+                                    ? { ...board, reminderHour }
+                                    : board,
+                                ),
+                              }))
+                            }
+                          />
+                        </label>
+                      )}
+                    </div>
                     <button
                       className={clsx(
                         "button",
@@ -1744,7 +1798,7 @@ export function Workspace({
                         setStore((s) => ({
                           ...s,
                           boards: s.boards.map((x) =>
-                            x.id === b.id ? { ...x, checked: day() } : x,
+                            x.id === b.id ? { ...x, checked: boardToday } : x,
                           ),
                         }));
                         setToast(`${b.name} marked as checked`);
@@ -1791,6 +1845,8 @@ export function Workspace({
                 cloud={Boolean(cloud)}
                 workspaceTime={workspaceTime}
                 dataHeadingRef={dataHeadingRef}
+                emailReminders={emailReminders}
+                onEmailRequestSent={() => setEmailRequestSent(true)}
               />
             )}
             {preview && (
@@ -1827,6 +1883,9 @@ export function Workspace({
                     url: String(d.get("url") || ""),
                     frequency: Number(d.get("frequency")),
                     checked: "",
+                    reminderHour: d.has("reminderHour")
+                      ? Number(d.get("reminderHour"))
+                      : undefined,
                   };
                   setStore((s) => ({ ...s, boards: [...s.boards, b] }));
                   setModal(null);
@@ -1913,6 +1972,12 @@ export function Workspace({
                       ))}
                     </select>
                   </label>
+                  {boardTimeZone && (
+                    <label>
+                      Reminder time ({boardTimeZone})
+                      <ReminderHourSelect />
+                    </label>
+                  )}
                 </>
               )}
               <div className="dialog-footer">
@@ -1931,8 +1996,25 @@ export function Workspace({
             </form>
           </Dialog>
         )}
+        {emailRequestSent && (
+          <Dialog
+            title="Request sent"
+            description="An admin needs to approve your access before emails can start."
+            onClose={closeEmailRequest}
+          >
+            <div className="dialog-footer">
+              <button
+                className="button primary"
+                type="button"
+                onClick={closeEmailRequest}
+              >
+                Done
+              </button>
+            </div>
+          </Dialog>
+        )}
         {notification ||
-          (inactivityReview && !modal && !mobile && (
+          (inactivityReview && !modal && !mobile && !emailRequestSent && (
             <div className="toast inactivity-toast">
               <div role="status">
                 <strong>No update in two months</strong>
@@ -3081,6 +3163,8 @@ function Settings({
   cloud,
   workspaceTime,
   dataHeadingRef,
+  emailReminders,
+  onEmailRequestSent,
 }: {
   store: Store;
   setStore: React.Dispatch<React.SetStateAction<Store>>;
@@ -3088,6 +3172,8 @@ function Settings({
   cloud: boolean;
   workspaceTime: number;
   dataHeadingRef: React.Ref<HTMLHeadingElement>;
+  emailReminders?: EmailReminders;
+  onEmailRequestSent: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const recycleBinHeading = useId();
@@ -3174,6 +3260,13 @@ function Settings({
           </select>
         </div>
       </section>
+      {emailReminders && (
+        <EmailReminderSettings
+          reminders={emailReminders}
+          onRequestSent={onEmailRequestSent}
+          onSaved={() => notify("Email preferences saved")}
+        />
+      )}
       <section
         className="content-card settings-card"
         aria-labelledby={recycleBinHeading}

@@ -1,0 +1,293 @@
+.email-settings-card form {
+  display: grid;
+  gap: 12px;
+}
+
+.email-settings-summary,
+.email-settings-feedback,
+.email-settings-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.email-settings-summary {
+  justify-content: space-between;
+}
+
+.email-settings-summary p {
+  overflow-wrap: anywhere;
+}
+
+.email-settings-card .email-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.email-option span span {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+}
+
+.email-option input[type="checkbox"],
+.email-account-toggle input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--workspace-accent, var(--hound-accent, #284dc8));
+}
+
+.email-time-zone {
+  max-width: 320px;
+}
+
+.email-status,
+.email-count {
+  width: fit-content;
+  border: 1px solid var(--border, #dce4f1);
+  border-radius: 5px;
+  padding: 3px 8px;
+  color: var(--muted, #52617a);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.email-status[data-access="approved"] {
+  color: var(--workspace-positive-ink, var(--text, #17243a));
+}
+
+.email-error {
+  color: var(--email-error-color, #9a2843);
+}
+
+[data-theme="dark"] .email-error {
+  --email-error-color: #ffbeca;
+}
+
+.board-reminder-note {
+  margin: 0;
+}
+
+.board-card > .board-reminder-controls {
+  display: contents;
+}
+
+.board-card-email > .board-reminder-controls {
+  display: grid;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.email-admin-page,
+.email-unsubscribe-page {
+  --text: #17243a;
+  --muted: #52617a;
+  --surface: #fff;
+  --border: #dce4f1;
+  --workspace-accent: #284dc8;
+  --email-canvas: #f6f7f8;
+  min-height: 100dvh;
+  padding: 32px 16px 56px;
+  background: var(--email-canvas);
+  color: var(--text);
+  color-scheme: light;
+}
+
+:is(.email-admin-page, .email-unsubscribe-page)[data-email-theme="dark"] {
+  --text: #ededed;
+  --muted: #adadad;
+  --surface: #181818;
+  --border: #363636;
+  --workspace-accent: #a4baff;
+  --email-canvas: #101010;
+  --email-error-color: #ffbeca;
+  color-scheme: dark;
+}
+
+.email-admin-content,
+.email-unsubscribe-content {
+  display: grid;
+  gap: 18px;
+  width: min(960px, 100%);
+  margin-inline: auto;
+}
+
+.email-unsubscribe-content {
+  width: min(440px, 100%);
+  margin-block: clamp(16px, 10vh, 96px) 0;
+}
+
+.email-admin-heading,
+.email-admin-panel header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.email-admin-heading h1,
+.email-unsubscribe-content h1 {
+  margin: 0;
+  font-size: 1.875rem;
+  letter-spacing: -0.035em;
+}
+
+.email-back-link {
+  width: fit-content;
+  color: var(--workspace-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.email-admin-panel,
+.email-unsubscribe-content {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.email-admin-panel h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.email-admin-panel .muted,
+.email-unsubscribe-content .muted {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.email-admin-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.email-admin-search label {
+  display: grid;
+  flex: 1 1 220px;
+  max-width: 360px;
+  gap: 5px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.email-admin-search input {
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.email-account-list {
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+
+.email-account-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.email-account-row p {
+  margin: 3px 0 0;
+  color: var(--muted);
+}
+
+.email-account-row p.email-error {
+  grid-column: 1 / -1;
+  margin-top: 0;
+  color: var(--email-error-color, #9a2843);
+}
+
+.email-account-details {
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.email-account-toggle,
+.email-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.email-account-toggle {
+  min-height: 36px;
+}
+
+.email-pagination {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+:is(.email-admin-page, .email-unsubscribe-page) .button {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+:is(.email-admin-page, .email-unsubscribe-page) .button.primary {
+  background: #284dc8;
+  border-color: #284dc8;
+  color: #fff;
+}
+
+:is(.email-admin-page, .email-unsubscribe-page) .button:not(:disabled):hover {
+  filter: brightness(0.92);
+}
+
+:is(.email-admin-page, .email-unsubscribe-page) :focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .board-card-email {
+    flex-wrap: wrap;
+  }
+
+  .email-admin-page,
+  .email-unsubscribe-page {
+    padding-top: 20px;
+  }
+
+  .email-admin-panel,
+  .email-unsubscribe-content {
+    padding: 16px;
+  }
+
+  .email-account-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 3px;
+  }
+
+  .email-account-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+}
