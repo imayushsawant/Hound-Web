@@ -63,12 +63,15 @@ try {
       "utf8",
     ),
   );
+  await db.query(
+    readFileSync(new URL("../database/migrations/005_email_reminders.sql", import.meta.url), "utf8"),
+  );
   const {
     rows: [{ count }],
   } = await db.query(
     "SELECT count(*)::int AS count FROM information_schema.tables WHERE table_schema = 'hound' AND table_type = 'BASE TABLE'",
   );
-  if (count !== 6) throw new Error("Unexpected application table count");
+  if (count !== 8) throw new Error("Unexpected application table count");
   await db.query(values.check ? "ROLLBACK" : "COMMIT");
   console.log(
     values.check

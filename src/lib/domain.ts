@@ -1,3 +1,5 @@
+import { isReminderHour } from "./email-reminders";
+
 export const stages = [
   "Saved",
   "Applied",
@@ -52,6 +54,7 @@ export type Board = {
   url: string;
   frequency: number;
   checked: string;
+  reminderHour?: number;
 };
 export type Company = {
   name: string;
@@ -330,6 +333,7 @@ export function validStore(value: unknown): value is Store {
           text(b.url) &&
           Number.isInteger(b.frequency) &&
           b.frequency > 0 &&
+          (b.reminderHour === undefined || isReminderHour(b.reminderHour)) &&
           date(b.checked),
       ) &&
       !!s.settings &&
