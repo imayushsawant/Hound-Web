@@ -127,9 +127,6 @@ const applicationViewStages: Partial<Record<ApplicationView, Stage>> = {
   Offers: "Offer",
 };
 const openStages = stages.filter((stage) => !archivedStages.includes(stage));
-function defaultApplicationView(page: Page): ApplicationView {
-  return page === "Applications" ? "Active" : "All applications";
-}
 type CloudWorkspace = {
   resumesEnabled: boolean;
   flush: () => Promise<boolean>;
@@ -269,7 +266,13 @@ export function Workspace({
   const [theme, setTheme] = useState(initialTheme);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All stages");
-  const [tab, setTab] = useState(() => defaultApplicationView(initialPage));
+  const [selectedTab, setTab] = useState<ApplicationView | null>(null);
+  const activeApplicationCount = applications.filter(active).length;
+  const defaultTab =
+    page === "Applications" && activeApplicationCount > 0
+      ? "Active"
+      : "All applications";
+  const tab = selectedTab ?? defaultTab;
   const [sort, setSort] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [roundCompletion, setRoundCompletion] = useState<{
@@ -500,7 +503,7 @@ export function Workspace({
   const navigate = (p: Page) => {
     setRoundCompletion(null);
     setPage(p);
-    setTab(defaultApplicationView(p));
+    setTab(null);
     setFilter("All stages");
     setQuery("");
     setCompany(null);
@@ -593,7 +596,7 @@ export function Workspace({
     const stage = applicationViewStages[view];
     return !stage || scopedApplications.some((a) => a.stage === stage);
   });
-  if (!availableViews.includes(tab)) setTab(defaultApplicationView(page));
+  if (!availableViews.includes(tab)) setTab(null);
   const viewStage = applicationViewStages[tab];
   const showingArchive = tab === "Archived";
   const openApplicationCount = scopedApplications.filter((a) =>
@@ -906,7 +909,7 @@ export function Workspace({
               onClick={() => {
                 setQuery("");
                 setFilter("All stages");
-                if (!viewStage) setTab(defaultApplicationView(page));
+                if (!viewStage) setTab(null);
                 searchRef.current?.focus();
               }}
             >
@@ -1372,7 +1375,7 @@ export function Workspace({
                   {[
                     {
                       label: "Active applications",
-                      value: applications.filter(active).length,
+                      value: activeApplicationCount,
                       icon: BriefcaseBusiness,
                       detail: applications.length
                         ? `Of ${applications.length} total`

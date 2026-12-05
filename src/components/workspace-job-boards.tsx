@@ -165,7 +165,10 @@ export function JobBoardForm({
           <button
             type="button"
             className={checked ? "button board-checked" : "button"}
-            onClick={onCheck}
+            onClick={() => {
+              onCheck?.();
+              if (url) window.open(url, "_blank", "noopener,noreferrer");
+            }}
           >
             <Check size={16} aria-hidden="true" />{" "}
             {checked ? "Checked" : "Mark checked"}
