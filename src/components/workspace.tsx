@@ -2000,6 +2000,7 @@ export function Workspace({
           <Dialog
             title="Request sent"
             description="An admin needs to approve your access before emails can start."
+            className="email-request-dialog"
             onClose={closeEmailRequest}
           >
             <div className="dialog-footer">
@@ -2104,11 +2105,13 @@ function ApplicationStatusFields({ firstRun }: { firstRun: boolean }) {
 function Dialog({
   title,
   description,
+  className,
   onClose,
   children,
 }: {
   title: string;
   description?: string;
+  className?: string;
   onClose: () => void;
   children: React.ReactNode;
 }) {
@@ -2164,7 +2167,7 @@ function Dialog({
       }}
     >
       <div
-        className="dialog"
+        className={clsx("dialog", className)}
         ref={ref}
         role="dialog"
         aria-modal="true"

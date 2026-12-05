@@ -3,6 +3,14 @@
   gap: 12px;
 }
 
+#email-reminders-heading {
+  width: fit-content;
+}
+
+.email-request-dialog .dialog-heading p {
+  color: var(--muted, #52617a);
+}
+
 .email-settings-summary,
 .email-settings-feedback,
 .email-settings-actions {
@@ -235,6 +243,7 @@
 
 .email-account-toggle {
   min-height: 36px;
+  color: var(--muted);
 }
 
 .email-pagination {
@@ -266,7 +275,42 @@
 
 @media (max-width: 600px) {
   .board-card-email {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .board-card-email > div:not(.board-reminder-controls) {
+    min-width: 0;
+  }
+
+  .board-card-email h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .board-card-email > .board-reminder-controls {
+    grid-area: 2 / 1 / 3 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .board-card-email > .button {
+    grid-area: 3 / 1 / 4 / -1;
+    justify-self: end;
+  }
+
+  .board-card-email > .icon-button {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+
+  .board-card-email .board-frequency {
+    display: grid;
+    gap: 4px;
+  }
+
+  .board-card-email .board-frequency select {
+    width: 100% !important;
+    min-width: 0;
   }
 
   .email-admin-page,
