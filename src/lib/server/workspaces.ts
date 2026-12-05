@@ -1,6 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { emptyStore, validStore, type Store } from "@/lib/domain";
+import { defaultBoardReminderHour } from "@/lib/email-reminders";
 import { COUNTRIES } from "@/lib/options";
 import { database, transaction } from "./db";
 
@@ -78,7 +79,8 @@ export async function loadWorkspace(
         'overview', overview, 'notes', notes) ORDER BY created_at, id)
         FROM hound.companies WHERE owner_user_id = $1), '[]') AS companies,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'name', name, 'url', url,
-        'frequency', check_every_days, 'checked', COALESCE(last_checked_on::text, '')) ORDER BY created_at, id)
+        'frequency', check_every_days, 'checked', COALESCE(last_checked_on::text, ''),
+        'reminderHour', reminder_hour) ORDER BY created_at, id)
         FROM hound.job_boards WHERE owner_user_id = $1), '[]') AS boards
   `,
     [owner],
@@ -130,7 +132,7 @@ const fields = {
     "prep_notes_markdown",
     "interview_notes_markdown",
   ],
-  job_boards: ["name", "url", "check_every_days", "last_checked_on"],
+  job_boards: ["name", "url", "check_every_days", "last_checked_on", "reminder_hour"],
 } as const;
 
 async function syncRows(
@@ -342,6 +344,7 @@ export async function saveWorkspaceInTransaction(
       url: b.url,
       check_every_days: b.frequency,
       last_checked_on: b.checked || null,
+      reminder_hour: b.reminderHour ?? defaultBoardReminderHour,
     })),
   );
   await db.query(

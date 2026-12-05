@@ -9,12 +9,14 @@ import {
 } from "react";
 import type { Store } from "@/lib/domain";
 import type { WorkspaceTheme } from "@/lib/workspace-theme";
+import { useEmailReminders } from "./email-reminder-settings";
 import { Workspace } from "./workspace";
 
 export function WorkspaceAccount({
   initialStore,
   initialRevision,
   initialTheme,
+  initialPage,
   firstRunKey,
   account,
   resumesEnabled,
@@ -22,11 +24,15 @@ export function WorkspaceAccount({
   initialStore: Store;
   initialRevision: number;
   initialTheme: WorkspaceTheme;
+  initialPage: NonNullable<
+    React.ComponentProps<typeof Workspace>["initialPage"]
+  >;
   firstRunKey?: string;
   account: React.ReactNode;
   resumesEnabled: boolean;
 }) {
   const [store, setStore] = useState(initialStore);
+  const emailReminders = useEmailReminders();
   const [status, setStatus] = useState<{
     state: "saving" | "saved" | "error" | "conflict";
     message?: string;
@@ -102,6 +108,8 @@ export function WorkspaceAccount({
       <Workspace
         account={account}
         initialTheme={initialTheme}
+        initialPage={initialPage}
+        emailReminders={emailReminders}
         controlledStore={store}
         onStoreChange={change}
         accountFirstRunKey={firstRunKey}

@@ -7,12 +7,22 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { clerkConfigured } from "@/lib/auth-config";
 import { COUNTRIES } from "@/lib/options";
+import { workspaceView, workspaceViewPage } from "@/lib/routes";
+import { isEmailAdmin } from "@/lib/server/email-preferences";
 import { cleanResumes, resumesConfigured } from "@/lib/server/resumes";
-import { loadWorkspace, purgeExpiredApplications } from "@/lib/server/workspaces";
+import {
+  loadWorkspace,
+  purgeExpiredApplications,
+} from "@/lib/server/workspaces";
 import { workspaceThemeCookie } from "@/lib/workspace-theme";
 
 export const dynamic = "force-dynamic";
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string | string[] }>;
+}) {
+  const view = workspaceView((await searchParams).view);
   const initialTheme =
     (await cookies()).get(workspaceThemeCookie)?.value === "dark"
       ? "dark"
@@ -29,7 +39,7 @@ export default async function Home() {
     );
   }
   const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect(view ? `/sign-in?view=${view}` : "/sign-in");
   const country = user.publicMetadata.country;
   if (typeof country !== "string" || !COUNTRIES.includes(country))
     redirect("/onboarding");
@@ -60,6 +70,7 @@ export default async function Home() {
       initialStore={workspace.store}
       initialRevision={workspace.revision}
       initialTheme={initialTheme}
+      initialPage={workspaceViewPage(view)}
       firstRunKey={
         user.publicMetadata.onboardingComplete === true
           ? `hound-web-v1:${user.id}:onboarding`
@@ -68,7 +79,7 @@ export default async function Home() {
       resumesEnabled={resumesEnabled}
       account={
         <div className="profile">
-          <WorkspaceAccountMenu />
+          <WorkspaceAccountMenu showEmailAccess={isEmailAdmin(user.id)} />
           <div className="profile-copy">
             <strong>{user.firstName || "Your account"}</strong>
             <span>{user.primaryEmailAddress?.emailAddress}</span>

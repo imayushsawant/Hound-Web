@@ -90,6 +90,32 @@ Set the public Clerk variables before building and keep the Clerk secret key, da
 
 Apply the database migrations before deploying the recycle bin. Set a server-only `CRON_SECRET` in the Vercel production environment to authorize the daily cleanup of expired applications and attachments. Expired items are also cleaned up when you open your workspace. [Vercel cron setup](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#securing-cron-jobs)
 
+### Email reminders beta
+
+Apply `npm run db:migrate` before deploying. Verify a sender domain in Resend and configure `RESEND_API_KEY`, `EMAIL_REMINDER_FROM`, and `EMAIL_REMINDER_ORIGIN` for the deployment. Set `EMAIL_ADMIN_USER_IDS` to the comma-separated Clerk IDs that can approve access. Generate separate high-entropy values for `EMAIL_CRON_SECRET` and `EMAIL_UNSUBSCRIBE_SECRET`. Keep the unsubscribe secret stable so links in previously sent emails continue to work.
+
+Enable Supabase Cron and `pg_net`. In Supabase Vault, create `hound_email_cron_url` containing the full HTTPS `/api/cron/email-reminders` URL and `hound_email_cron_secret` containing the same value as `EMAIL_CRON_SECRET`. Run this once in the Supabase SQL editor to schedule the sender.
+
+```sql
+SELECT cron.schedule('hound-email-reminders', '*/5 * * * *', $$
+  SELECT net.http_post(
+    url := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'hound_email_cron_url'),
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (
+        SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'hound_email_cron_secret'
+      )
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 55000
+  );
+$$);
+```
+
+For the first delivery check, use a designated verified test account and approve it from **Account → Email access**. Enable both categories in its workspace. Add an upcoming interview dated tomorrow and a due board set to the next local send hour. Confirm the board email at that hour and the interview email at 9 AM local time the day before the round. Check the email links and unsubscribe from one category to confirm the other stays enabled. Use a staging deployment with its own database and sender configuration for test deliveries.
+
+The sender reserves quota in UTC. The defaults allow 90 daily and 2,400 monthly reminders, including up to 60 daily and 1,800 monthly board digests. Configure the four `EMAIL_*_LIMIT` settings before changing provider capacity. The cron endpoint reports aggregate send, retry, failure, and quota counts in the application logs. Review usage at 70 sends in a day, 2,000 in a month, or the first quota skip. [Supabase Cron](https://supabase.com/docs/guides/cron) · [Resend pricing](https://resend.com/pricing)
+
 ## Development
 
 Hound Web uses Next.js 16 (App Router), React 19, TypeScript, and CSS. Workspace data is accessed through `pg`, resume files through the AWS SDK for S3, and Markdown through React Markdown and `remark-gfm`.
