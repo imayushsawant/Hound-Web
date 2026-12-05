@@ -11,6 +11,7 @@ import {
   type DueReminder,
   type ReminderLimits,
 } from "./reminder-schedule";
+import { renderReminderEmail } from "./reminder-templates";
 import { reminderUnsubscribeToken } from "./reminder-unsubscribe";
 
 type Sender = {
@@ -69,33 +70,10 @@ function message(sender: Sender, reminder: DueReminder, email: string) {
       sender.unsubscribeSecret,
     ),
   );
-  let subject: string;
-  let details: string[];
-  if (category === "interviews") {
-    const { title, company, role, scheduledOn } = reminder.content;
-    const date = new Intl.DateTimeFormat("en", {
-      dateStyle: "full",
-      timeZone: "UTC",
-    }).format(new Date(scheduledOn + "T12:00:00Z"));
-    subject =
-      "Interview tomorrow: " +
-      company.replace(/\s+/g, " ").trim().slice(0, 100);
-    details = [title, role + " at " + company, date];
-  } else {
-    subject = "Job boards to check";
-    details = reminder.content.map(({ name }) => "- " + name);
-  }
   return JSON.stringify({
     from: sender.from,
     to: [email],
-    subject,
-    text: [
-      ...details,
-      "",
-      "Open Hound: " + workspace.href,
-      "Email preferences: " + settings.href,
-      "Unsubscribe: " + unsubscribe.href,
-    ].join("\n"),
+    ...renderReminderEmail(reminder, { workspace, settings, unsubscribe }),
   });
 }
 

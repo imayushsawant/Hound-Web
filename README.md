@@ -96,6 +96,8 @@ Apply `npm run db:migrate` on the target database before rolling out job-board d
 
 Apply `npm run db:migrate` before deploying. Verify a sender domain in Resend and configure `RESEND_API_KEY`, `EMAIL_REMINDER_FROM`, and `EMAIL_REMINDER_ORIGIN` for the deployment. Set `EMAIL_ADMIN_USER_IDS` to the comma-separated Clerk IDs that can approve access. Generate separate high-entropy values for `EMAIL_CRON_SECRET` and `EMAIL_UNSUBSCRIBE_SECRET`. Keep the unsubscribe secret stable so links in previously sent emails continue to work.
 
+Hound renders the interview and job-board templates in [`src/lib/server/reminder-templates.ts`](src/lib/server/reminder-templates.ts) and sends both HTML and plain text to Resend. Deploy template changes with the app. The sender configuration is shared by both email types.
+
 Enable Supabase Cron and `pg_net`. In Supabase Vault, create `hound_email_cron_url` containing the full HTTPS `/api/cron/email-reminders` URL and `hound_email_cron_secret` containing the same value as `EMAIL_CRON_SECRET`. Run this once in the Supabase SQL editor to schedule the sender.
 
 ```sql

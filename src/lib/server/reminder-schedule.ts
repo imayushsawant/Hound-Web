@@ -15,7 +15,7 @@ export type DueReminder = Delivery &
           scheduledOn: string;
         };
       }
-    | { category: "boards"; content: { name: string }[] }
+    | { category: "boards"; content: { name: string; url: string }[] }
   );
 
 const localSlot = `WITH tick AS (
@@ -40,7 +40,7 @@ const localSlot = `WITH tick AS (
   WHERE e.interviews AND a.deleted_at IS NULL
     AND a.stage NOT IN ('Rejected', 'Withdrawn', 'Ghosted')
 ), due_boards AS (
-  SELECT e.owner_user_id AS owner, b.id, b.name, e.instant, e.time_zone,
+  SELECT e.owner_user_id AS owner, b.id, b.name, b.url, e.instant, e.time_zone,
     (e.local_date + make_time(b.reminder_hour, 0, 0)) AT TIME ZONE e.time_zone AS due_at
   FROM eligible e JOIN hound.job_boards b USING (owner_user_id)
   CROSS JOIN LATERAL (
@@ -51,7 +51,7 @@ const localSlot = `WITH tick AS (
 ), board_slots AS (
   SELECT owner, 'boards' AS category,
     'boards:' || owner || ':' || to_char(due_at AT TIME ZONE time_zone, 'YYYY-MM-DD"T"HH24') AS slot_key,
-    due_at, instant, jsonb_agg(jsonb_build_object('name', name) ORDER BY name, id) AS content
+    due_at, instant, jsonb_agg(jsonb_build_object('name', name, 'url', url) ORDER BY name, id) AS content
   FROM due_boards
   GROUP BY owner, instant, time_zone, due_at
 ), due AS (
