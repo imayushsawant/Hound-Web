@@ -19,7 +19,11 @@ export function companyWebsite(value: string) {
   }
 }
 
-export function companyFavicon(company?: Company) {
-  const website = companyWebsite(company?.domain ?? "");
+export function websiteFavicon(url: string) {
+  const website = companyWebsite(url);
   return website ? new URL("/favicon.ico", website).href : "";
+}
+
+export function companyFavicon(company?: Company) {
+  return websiteFavicon(company?.domain ?? "");
 }

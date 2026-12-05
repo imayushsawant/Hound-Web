@@ -49,14 +49,13 @@ import {
 import clsx from "clsx";
 import {
   active,
-  addDays,
   Application,
   applicationDeletionDeadline,
   applicationDeletionExpired,
   archivedStages,
+  boardNextCheck,
   Company,
   Round,
-  Board,
   day,
   emptyStore,
   formatDate,
@@ -103,9 +102,9 @@ import "./email-reminders.css";
 import { localCalendarDate } from "@/lib/email-reminders";
 import {
   EmailReminderSettings,
-  ReminderHourSelect,
   type EmailReminders,
 } from "./email-reminder-settings";
+import { JobBoardForm, JobBoardRow } from "./workspace-job-boards";
 
 type Page =
   | "Overview"
@@ -277,7 +276,9 @@ export function Workspace({
     applicationId: string;
     roundId: string;
   } | null>(null);
-  const [modal, setModal] = useState<"application" | "board" | null>(null);
+  const [modal, setModal] = useState<
+    "application" | "board" | { boardId: string } | null
+  >(null);
   const [emailRequestSent, setEmailRequestSent] = useState(false);
   const [firstApplicationId, setFirstApplicationId] = useState<string | null>(null);
   const [firstActionHintDismissed, setFirstActionHintDismissed] = useState(true);
@@ -527,13 +528,14 @@ export function Workspace({
       !archivedStages.includes(a.stage) &&
       nextAction(a, store.settings.followUpDays) === "Follow up",
   );
-  const boardPreferences = emailReminders?.data?.preferences;
-  const boardTimeZone = boardPreferences?.boards
-    ? boardPreferences.timeZone
-    : null;
+  const boardTimeZone = emailReminders?.data?.preferences.timeZone;
   const boardToday = boardTimeZone ? localCalendarDate(boardTimeZone) : day();
+  const editingBoard =
+    modal && typeof modal === "object"
+      ? store.boards.find(({ id }) => id === modal.boardId)
+      : undefined;
   const dueBoards = store.boards.filter(
-    (b) => !b.checked || addDays(b.checked, b.frequency) <= boardToday,
+    (board) => boardNextCheck(board, boardToday) <= boardToday,
   );
   const reminderCount =
     followups.length +
@@ -1729,124 +1731,18 @@ export function Workspace({
               ))}
             {page === "Job boards" && (
               <div className="board-list">
-                {boardTimeZone && (
-                  <p className="board-reminder-note muted">
-                    Reminder times use {boardTimeZone}. Boards due at the same
-                    hour share one email.
-                  </p>
-                )}
-                {store.boards.map((b) => (
-                  <section
-                    className={clsx(
-                      "content-card board-card",
-                      boardTimeZone && "board-card-email",
-                    )}
-                    key={b.id}
-                  >
-                    <span className="board-icon">
-                      <JobBoardsIcon size={23} />
-                    </span>
-                    <div>
-                      <h2>
-                        {b.name}{" "}
-                        {safeUrl(b.url) && (
-                          <a
-                            href={safeUrl(b.url)}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`Visit ${b.name}`}
-                          >
-                            <ExternalLink size={14} />
-                          </a>
-                        )}
-                      </h2>
-                      <p>
-                        {!b.checked
-                          ? "Not checked yet"
-                          : `Last checked ${formatDate(b.checked)}`}
-                      </p>
-                    </div>
-                    <div className="board-reminder-controls">
-                      <label className="board-frequency">
-                        Check every{" "}
-                        <select
-                          aria-label={`Check frequency for ${b.name}`}
-                          value={b.frequency}
-                          onChange={(e) =>
-                            setStore((s) => ({
-                              ...s,
-                              boards: s.boards.map((x) =>
-                                x.id === b.id
-                                  ? { ...x, frequency: Number(e.target.value) }
-                                  : x,
-                              ),
-                            }))
-                          }
-                        >
-                          {[1, 2, 3, 7, 14].map((n) => (
-                            <option key={n} value={n}>
-                              {n} {n === 1 ? "day" : "days"}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {boardTimeZone && (
-                        <label className="board-frequency">
-                          Reminder time
-                          <ReminderHourSelect
-                            hour={b.reminderHour}
-                            label={`Reminder time for ${b.name}`}
-                            onChange={(reminderHour) =>
-                              setStore((current) => ({
-                                ...current,
-                                boards: current.boards.map((board) =>
-                                  board.id === b.id
-                                    ? { ...board, reminderHour }
-                                    : board,
-                                ),
-                              }))
-                            }
-                          />
-                        </label>
-                      )}
-                    </div>
-                    <button
-                      className={clsx(
-                        "button",
-                        !dueBoards.some((x) => x.id === b.id) &&
-                          "checked-button",
-                      )}
-                      onClick={() => {
-                        setStore((s) => ({
-                          ...s,
-                          boards: s.boards.map((x) =>
-                            x.id === b.id ? { ...x, checked: boardToday } : x,
-                          ),
-                        }));
-                        setToast(`${b.name} marked as checked`);
-                      }}
-                    >
-                      <Check size={16} />
-                      {dueBoards.some((x) => x.id === b.id)
-                        ? "Mark checked"
-                        : "Checked"}
-                    </button>
-                    <button
-                      className="icon-button"
-                      aria-label={`Remove ${b.name}`}
-                      onClick={() => {
-                        if (confirm(`Remove ${b.name}?`))
-                          setStore((s) => ({
-                            ...s,
-                            boards: s.boards.filter((x) => x.id !== b.id),
-                          }));
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </section>
-                ))}
-                {!store.boards.length && (
+                {store.boards.length ? (
+                  <ul className="content-card board-collection">
+                    {store.boards.map((board) => (
+                      <JobBoardRow
+                        key={board.id}
+                        board={board}
+                        today={boardToday}
+                        onOpen={() => setModal({ boardId: board.id })}
+                      />
+                    ))}
+                  </ul>
+                ) : (
                   <Empty
                     icon={JobBoardsIcon}
                     title="Build your search routine"
@@ -1880,129 +1776,67 @@ export function Workspace({
             )}
           </Content>
         </div>
-        {modal && (
+        {modal === "application" && (
           <Dialog
-            title={
-              modal === "application" ? "Add application" : "Add job board"
-            }
+            title="Add application"
             description={
-              modal === "application"
-                ? showFirstApplication
-                  ? "Company and role are required. Choose Applied if you’ve already applied."
-                  : "Company and role are required."
-                : "Set how often you want a check-in reminder."
+              showFirstApplication
+                ? "Company and role are required. Choose Applied if you’ve already applied."
+                : "Company and role are required."
             }
             onClose={() => setModal(null)}
           >
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const d = new FormData(e.currentTarget);
-                if (modal === "application") addApplication(d);
-                else {
-                  const b: Board = {
-                    id: crypto.randomUUID(),
-                    name: String(d.get("name")).trim(),
-                    url: String(d.get("url") || ""),
-                    frequency: Number(d.get("frequency")),
-                    checked: "",
-                    reminderHour: d.has("reminderHour")
-                      ? Number(d.get("reminderHour"))
-                      : undefined,
-                  };
-                  setStore((s) => ({ ...s, boards: [...s.boards, b] }));
-                  setModal(null);
-                  setToast("Job board added");
-                }
+              onSubmit={(event) => {
+                event.preventDefault();
+                addApplication(new FormData(event.currentTarget));
               }}
             >
-              {modal === "application" ? (
-                <>
+              <label>
+                Company <span className="required">*</span>
+                <CompanySelect
+                  companies={store.companies}
+                  applications={applications}
+                />
+              </label>
+              <label>
+                Role <span className="required">*</span>
+                <input
+                  name="role"
+                  required
+                  maxLength={160}
+                  placeholder="e.g. Product Designer"
+                />
+              </label>
+              <ApplicationStatusFields firstRun={showFirstApplication} />
+              <details>
+                <summary>
+                  More details <Plus size={14} />
+                </summary>
+                <div className="form-grid">
                   <label>
-                    Company <span className="required">*</span>
-                    <CompanySelect
-                      companies={store.companies}
-                      applications={applications}
-                    />
+                    Location
+                    <LocationSelect country={store.settings.country} />
                   </label>
                   <label>
-                    Role <span className="required">*</span>
-                    <input
-                      name="role"
-                      required
-                      maxLength={160}
-                      placeholder="e.g. Product Designer"
-                    />
-                  </label>
-                  <ApplicationStatusFields firstRun={showFirstApplication} />
-                  <details>
-                    <summary>
-                      More details <Plus size={14} />
-                    </summary>
-                    <div className="form-grid">
-                      <label>
-                        Location
-                        <LocationSelect country={store.settings.country} />
-                      </label>
-                      <label>
-                        Employment type
-                        <select name="employment">
-                          <option>Full-time</option>
-                          <option>Internship</option>
-                          <option>Contract</option>
-                          <option>Part-time</option>
-                        </select>
-                      </label>
-                    </div>
-                    <label>
-                      Source
-                      <SourceSelect />
-                    </label>
-                    <label>
-                      Posting URL
-                      <input name="url" type="url" placeholder="https://…" />
-                    </label>
-                  </details>
-                </>
-              ) : (
-                <>
-                  <label>
-                    Name
-                    <input
-                      name="name"
-                      required
-                      maxLength={120}
-                      placeholder="e.g. Wellfound"
-                      autoFocus
-                    />
-                  </label>
-                  <label>
-                    Website
-                    <input
-                      name="url"
-                      type="url"
-                      required
-                      placeholder="https://…"
-                    />
-                  </label>
-                  <label>
-                    Check every
-                    <select name="frequency">
-                      {[1, 2, 3, 7, 14].map((n) => (
-                        <option key={n} value={n}>
-                          {n} {n === 1 ? "day" : "days"}
-                        </option>
-                      ))}
+                    Employment type
+                    <select name="employment">
+                      <option>Full-time</option>
+                      <option>Internship</option>
+                      <option>Contract</option>
+                      <option>Part-time</option>
                     </select>
                   </label>
-                  {boardTimeZone && (
-                    <label>
-                      Reminder time ({boardTimeZone})
-                      <ReminderHourSelect />
-                    </label>
-                  )}
-                </>
-              )}
+                </div>
+                <label>
+                  Source
+                  <SourceSelect />
+                </label>
+                <label>
+                  Posting URL
+                  <input name="url" type="url" placeholder="https://…" />
+                </label>
+              </details>
               <div className="dialog-footer">
                 <button
                   type="button"
@@ -2012,11 +1846,65 @@ export function Workspace({
                   Cancel
                 </button>
                 <button className="button primary" type="submit">
-                  <Plus size={16} />
-                  {modal === "application" ? "Add application" : "Add board"}
+                  <Plus size={16} /> Add application
                 </button>
               </div>
             </form>
+          </Dialog>
+        )}
+        {(modal === "board" || editingBoard) && (
+          <Dialog
+            title={editingBoard?.name ?? "Add job board"}
+            className="board-dialog"
+            onClose={() => setModal(null)}
+          >
+            <JobBoardForm
+              key={editingBoard?.id ?? "new-board"}
+              board={editingBoard}
+              today={boardToday}
+              timeZone={boardTimeZone}
+              onClose={() => setModal(null)}
+              onSave={(edits) => {
+                const id = editingBoard?.id ?? crypto.randomUUID();
+                setStore((current) => ({
+                  ...current,
+                  boards: editingBoard
+                    ? current.boards.map((board) =>
+                        board.id === id ? { ...board, ...edits } : board,
+                      )
+                    : [...current.boards, { ...edits, id, checked: "" }],
+                }));
+                setModal(null);
+                setToast(
+                  editingBoard ? "Job board updated" : "Job board added",
+                );
+              }}
+              onCheck={() => {
+                setStore((current) => ({
+                  ...current,
+                  boards: current.boards.map((board) =>
+                    board.id === editingBoard?.id
+                      ? { ...board, checked: boardToday }
+                      : board,
+                  ),
+                }));
+              }}
+              onRemove={() => {
+                if (
+                  !editingBoard ||
+                  !confirm("Remove " + editingBoard.name + "?")
+                )
+                  return;
+                setStore((current) => ({
+                  ...current,
+                  boards: current.boards.filter(
+                    (board) => board.id !== editingBoard.id,
+                  ),
+                }));
+                setModal(null);
+                setToast("Job board removed");
+              }}
+            />
           </Dialog>
         )}
         {emailRequestSent && (
@@ -3239,30 +3127,38 @@ function Settings({
       {accountSettings}
       <section className="content-card settings-card">
         <h2>Personal preferences</h2>
-        <p className="muted">A few details to make Hound work for you.</p>
-        <label>
-          Your name
-          <input
-            defaultValue={store.settings.name}
-            placeholder="Your name"
-            maxLength={60}
-            onBlur={(e) =>
-              setStore((s) => ({
-                ...s,
-                settings: { ...s.settings, name: e.target.value.trim() },
-              }))
-            }
-          />
-        </label>
-        <label>
-          Preferred country
-          <CountrySelect
-            value={store.settings.country}
-            onChange={(country) =>
-              setStore((s) => ({ ...s, settings: { ...s.settings, country } }))
-            }
-          />
-        </label>
+        <div className="settings-fields">
+          <label>
+            Your name
+            <input
+              defaultValue={store.settings.name}
+              maxLength={60}
+              onBlur={(event) => {
+                const name = event.currentTarget.value.trim();
+                setStore((current) =>
+                  current.settings.name === name
+                    ? current
+                    : {
+                        ...current,
+                        settings: { ...current.settings, name },
+                      },
+                );
+              }}
+            />
+          </label>
+          <label>
+            Preferred country
+            <CountrySelect
+              value={store.settings.country}
+              onChange={(country) =>
+                setStore((s) => ({
+                  ...s,
+                  settings: { ...s.settings, country },
+                }))
+              }
+            />
+          </label>
+        </div>
         <div className="settings-row">
           <div>
             <h3>Follow-up interval</h3>
@@ -3331,7 +3227,7 @@ function Settings({
             </div>
           ))
         ) : (
-          <p className="muted">The recycle bin is empty.</p>
+          <p className="settings-empty muted">The recycle bin is empty.</p>
         )}
       </section>
       <section className="content-card settings-card">

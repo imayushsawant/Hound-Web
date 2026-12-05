@@ -90,6 +90,8 @@ Set the public Clerk variables before building and keep the Clerk secret key, da
 
 Apply the database migrations before deploying the recycle bin. Set a server-only `CRON_SECRET` in the Vercel production environment to authorize the daily cleanup of expired applications and attachments. Expired items are also cleaned up when you open your workspace. [Vercel cron setup](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#securing-cron-jobs)
 
+Apply `npm run db:migrate` on the target database before rolling out job-board descriptions.
+
 ### Email reminders beta
 
 Apply `npm run db:migrate` before deploying. Verify a sender domain in Resend and configure `RESEND_API_KEY`, `EMAIL_REMINDER_FROM`, and `EMAIL_REMINDER_ORIGIN` for the deployment. Set `EMAIL_ADMIN_USER_IDS` to the comma-separated Clerk IDs that can approve access. Generate separate high-entropy values for `EMAIL_CRON_SECRET` and `EMAIL_UNSUBSCRIBE_SECRET`. Keep the unsubscribe secret stable so links in previously sent emails continue to work.

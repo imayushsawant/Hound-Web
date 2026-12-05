@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companyFavicon, companyWebsite } from "./company-logo";
+import { companyFavicon, companyWebsite, websiteFavicon } from "./company-logo";
 import { demoStore, validStore } from "./domain";
 
 describe("company logos", () => {
@@ -15,6 +15,9 @@ describe("company logos", () => {
       "https://acme.example/jobs",
     );
     expect(companyFavicon(company)).toBe("https://acme.example/favicon.ico");
+    expect(websiteFavicon("roles.example/search")).toBe(
+      "https://roles.example/favicon.ico",
+    );
     expect(companyFavicon()).toBe("");
   });
 
@@ -27,6 +30,7 @@ describe("company logos", () => {
       "not a website",
     ]) {
       expect(companyWebsite(value)).toBe("");
+      expect(websiteFavicon(value)).toBe("");
     }
   });
 

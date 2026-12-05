@@ -3,6 +3,8 @@ import {
   addDays,
   applicationDeletionDeadline,
   applicationDeletionExpired,
+  boardDescriptionLimit,
+  boardNextCheck,
   demoStore,
   emptyStore,
   ghostingReviewDue,
@@ -31,6 +33,30 @@ describe("workspace integrity", () => {
     other.boards[0].frequency = 0;
     expect(validStore(other)).toBe(false);
     expect(validStore({ version: 1 })).toBe(false);
+  });
+});
+
+describe("job board check-ins", () => {
+  it("calculates the next date from the saved interval and last check", () => {
+    const board = { ...demoStore().boards[0], checked: "2026-12-30" };
+    expect(boardNextCheck({ ...board, frequency: 3 }, "2026-12-31")).toBe(
+      "2027-01-02",
+    );
+    expect(boardNextCheck({ ...board, frequency: 7 }, "2026-12-31")).toBe(
+      "2027-01-06",
+    );
+    expect(boardNextCheck({ ...board, checked: "" }, "2026-12-31")).toBe(
+      "2026-12-31",
+    );
+  });
+
+  it("accepts older boards and validates descriptions on import", () => {
+    const store = demoStore();
+    expect(validStore(store)).toBe(true);
+    store.boards[0].description = "Check saved searches for early-stage teams.";
+    expect(validStore(store)).toBe(true);
+    store.boards[0].description = "x".repeat(boardDescriptionLimit + 1);
+    expect(validStore(store)).toBe(false);
   });
 });
 describe("application recycle bin", () => {
@@ -86,7 +112,10 @@ describe("ghosting review", () => {
 
   it("ignores applications with future update dates", () => {
     expect(
-      ghostingReviewDue({ ...application, updated: "9999-12-01" }, "2026-12-03"),
+      ghostingReviewDue(
+        { ...application, updated: "9999-12-01" },
+        "2026-12-03",
+      ),
     ).toBe(false);
   });
 

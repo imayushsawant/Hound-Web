@@ -9,6 +9,7 @@ export const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export class WorkspaceConflict extends Error {}
 export class InvalidWorkspace extends Error {}
+export class BoardDescriptionsUnavailable extends Error {}
 const recycleBinExpired = `deleted_at IS NOT NULL
   AND (deleted_at AT TIME ZONE 'UTC') + interval '1 month' <= now() AT TIME ZONE 'UTC'`;
 
@@ -80,8 +81,8 @@ export async function loadWorkspace(
         FROM hound.companies WHERE owner_user_id = $1), '[]') AS companies,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'name', name, 'url', url,
         'frequency', check_every_days, 'checked', COALESCE(last_checked_on::text, ''),
-        'reminderHour', reminder_hour) ORDER BY created_at, id)
-        FROM hound.job_boards WHERE owner_user_id = $1), '[]') AS boards
+        'reminderHour', reminder_hour, 'description', COALESCE(to_jsonb(board)->>'description', '')) ORDER BY created_at, id)
+        FROM hound.job_boards board WHERE owner_user_id = $1), '[]') AS boards
   `,
     [owner],
   );
@@ -140,9 +141,13 @@ async function syncRows(
   owner: string,
   table: keyof typeof fields,
   rows: ({ id: string } & Record<string, unknown>)[],
+  boardDescriptions = false,
 ) {
   // Only the static table and column names above become SQL identifiers.
-  const columns = fields[table];
+  const columns =
+    table === "job_boards" && boardDescriptions
+      ? [...fields.job_boards, "description"]
+      : fields[table];
   const list = columns.join(", ");
   const changedId = table === "interview_rounds" ? "application_id" : "id";
   const deleted = await db.query<{ changed_id: string }>(
@@ -334,6 +339,18 @@ export async function saveWorkspaceInTransaction(
         ),
       ],
     );
+  // Workspace saves continue to work while the optional board-description migration rolls out.
+  const boardDescriptions =
+    input.boards.length > 0 &&
+    (
+      await db.query<{ available: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM pg_attribute
+     WHERE attrelid = 'hound.job_boards'::regclass AND attname = 'description' AND NOT attisdropped) AS available`,
+      )
+    ).rows[0].available;
+  if (!boardDescriptions && input.boards.some((board) => board.description)) {
+    throw new BoardDescriptionsUnavailable();
+  }
   await syncRows(
     db,
     owner,
@@ -342,10 +359,12 @@ export async function saveWorkspaceInTransaction(
       id: b.id,
       name: b.name,
       url: b.url,
+      description: b.description ?? "",
       check_every_days: b.frequency,
       last_checked_on: b.checked || null,
       reminder_hour: b.reminderHour ?? defaultBoardReminderHour,
     })),
+    boardDescriptions,
   );
   await db.query(
     "DELETE FROM hound.companies WHERE owner_user_id = $1 AND NOT (name = ANY($2::text[]))",

@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { accountId, BodyTooLarge, json, jsonBody } from "@/lib/server/api";
 import { cleanResumes } from "@/lib/server/resumes";
 import {
+  BoardDescriptionsUnavailable,
   InvalidWorkspace,
   saveWorkspace,
   validAccountStore,
@@ -33,6 +34,9 @@ export async function PUT(request: Request) {
     );
     return json({ revision });
   } catch (error) {
+    if (error instanceof BoardDescriptionsUnavailable) {
+      return json({ error: "Board descriptions are unavailable until the database update is applied." }, 503);
+    }
     if (error instanceof WorkspaceConflict) {
       return json(
         {

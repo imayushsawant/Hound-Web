@@ -72,7 +72,6 @@
       .content-card,
       .table-card,
       .company-card,
-      .board-card,
       .upcoming-card,
       .upcoming-card > .section-title,
       .followup-card,
@@ -134,7 +133,6 @@
       .company-card > div,
       .company-card p,
       .company-card footer,
-      .board-card h2 a,
       .settings-row p,
       .empty p,
       .dialog-heading p,
@@ -187,8 +185,7 @@
       .round-label,
       .date-block,
       .resume-upload,
-      .round-add,
-      .checked-button
+      .round-add
     ) {
     background: var(--workspace-raised);
     border-color: var(--border);

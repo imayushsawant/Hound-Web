@@ -48,10 +48,12 @@ export type Application = {
   rejection: string;
   rounds: Round[];
 };
+export const boardDescriptionLimit = 500;
 export type Board = {
   id: string;
   name: string;
   url: string;
+  description?: string;
   frequency: number;
   checked: string;
   reminderHour?: number;
@@ -87,6 +89,10 @@ export function addDays(date: string, count: number) {
   const d = new Date(`${date}T12:00:00`);
   d.setDate(d.getDate() + count);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function boardNextCheck(board: Board, today: string) {
+  return board.checked ? addDays(board.checked, board.frequency) : today;
 }
 function addUtcMonths(date: Date, months: number) {
   const due = new Date(date);
@@ -333,6 +339,8 @@ export function validStore(value: unknown): value is Store {
           text(b.url) &&
           Number.isInteger(b.frequency) &&
           b.frequency > 0 &&
+          (b.description === undefined ||
+            (typeof b.description === "string" && b.description.length <= boardDescriptionLimit)) &&
           (b.reminderHour === undefined || isReminderHour(b.reminderHour)) &&
           date(b.checked),
       ) &&
