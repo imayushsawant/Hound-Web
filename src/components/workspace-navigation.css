@@ -169,6 +169,33 @@
   color: var(--rail-text);
 }
 
+.app-layout.workspace-sidebar .profile .profile-settings-trigger {
+  display: block;
+  max-width: 100%;
+  margin-left: 0;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--rail-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-settings-trigger > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.profile-settings-trigger:hover strong,
+.profile-settings-trigger:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .app-layout.workspace-sidebar .profile-avatar {
   flex: none;
   background: #2b406a;

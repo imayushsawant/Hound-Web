@@ -1,5 +1,6 @@
 "use client";
 
+import { useClerk } from "@clerk/nextjs";
 import {
   useCallback,
   useEffect,
@@ -11,6 +12,7 @@ import type { Store } from "@/lib/domain";
 import type { WorkspaceTheme } from "@/lib/workspace-theme";
 import { useEmailReminders } from "./email-reminder-settings";
 import { Workspace } from "./workspace";
+import { WorkspaceAccountMenu } from "./workspace-account-menu";
 
 export function WorkspaceAccount({
   initialStore,
@@ -18,7 +20,7 @@ export function WorkspaceAccount({
   initialTheme,
   initialPage,
   firstRunKey,
-  account,
+  profile,
   resumesEnabled,
 }: {
   initialStore: Store;
@@ -28,11 +30,14 @@ export function WorkspaceAccount({
     React.ComponentProps<typeof Workspace>["initialPage"]
   >;
   firstRunKey?: string;
-  account: React.ReactNode;
+  profile: { name: string; email?: string; canManageEmailAccess: boolean };
   resumesEnabled: boolean;
 }) {
   const [store, setStore] = useState(initialStore);
+  const { signOut } = useClerk();
   const emailReminders = useEmailReminders();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const [status, setStatus] = useState<{
     state: "saving" | "saved" | "error" | "conflict";
     message?: string;
@@ -42,6 +47,7 @@ export function WorkspaceAccount({
   const revision = useRef(initialRevision);
   const inFlight = useRef<Promise<boolean> | null>(null);
   const conflict = useRef(false);
+  const leaving = useRef(false);
 
   const flush = useCallback((): Promise<boolean> => {
     if (conflict.current) return Promise.resolve(false);
@@ -97,16 +103,68 @@ export function WorkspaceAccount({
 
   useEffect(() => {
     function warn(event: BeforeUnloadEvent) {
-      if (latest.current !== saved.current) event.preventDefault();
+      if (!leaving.current && latest.current !== saved.current)
+        event.preventDefault();
     }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
+  async function logOut() {
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      if (
+        !(await flush()) &&
+        !window.confirm(
+          "Some workspace changes could not be saved. Log out anyway?",
+        )
+      )
+        return;
+      leaving.current = true;
+      await signOut({ redirectUrl: "/" });
+    } catch {
+      leaving.current = false;
+      setLogoutError("Could not log out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
+  const displayName = store.settings.name.trim() || profile.name;
   return (
     <>
       <Workspace
-        account={account}
+        account={{
+          name: displayName,
+          email: profile.email,
+          menu: (
+            <WorkspaceAccountMenu
+              displayName={displayName}
+              showEmailAccess={profile.canManageEmailAccess}
+            />
+          ),
+          settings: (
+            <section className="content-card settings-card">
+              <div className="account-settings-row">
+                <h2>Account</h2>
+                <button
+                  className="button"
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={() => void logOut()}
+                >
+                  {loggingOut ? "Logging out…" : "Log out"}
+                </button>
+              </div>
+              {logoutError && (
+                <p className="email-error" role="alert">
+                  {logoutError}
+                </p>
+              )}
+            </section>
+          ),
+        }}
         initialTheme={initialTheme}
         initialPage={initialPage}
         emailReminders={emailReminders}

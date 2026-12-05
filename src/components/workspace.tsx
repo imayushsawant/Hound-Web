@@ -226,6 +226,7 @@ export function Workspace({
   storageKey = "hound-web-v1",
   preferredCountry = "India",
   account,
+  previewAccount,
   preview = false,
   previewTheme = "light",
   previewSidebar = false,
@@ -239,7 +240,13 @@ export function Workspace({
 }: {
   storageKey?: string;
   preferredCountry?: string;
-  account?: React.ReactNode;
+  account?: {
+    name: string;
+    email?: string;
+    menu: React.ReactNode;
+    settings: React.ReactNode;
+  };
+  previewAccount?: React.ReactNode;
   preview?: boolean;
   previewTheme?: WorkspaceTheme;
   previewSidebar?: boolean;
@@ -1100,7 +1107,22 @@ export function Workspace({
                 </button>
               )
             )}
-            {account || (
+            {account ? (
+              <div className="profile">
+                {account.menu}
+                <div className="profile-copy">
+                  <button
+                    className="profile-settings-trigger"
+                    type="button"
+                    aria-current={page === "Settings" ? "page" : undefined}
+                    onClick={() => navigate("Settings")}
+                  >
+                    <strong>{account.name}</strong>
+                    {account.email && <span>{account.email}</span>}
+                  </button>
+                </div>
+              </div>
+            ) : previewAccount || (
               <div className="profile local-profile">
                 <span className="profile-avatar">
                   {store.settings.name.slice(0, 1) || "Y"}
@@ -1845,6 +1867,7 @@ export function Workspace({
                 cloud={Boolean(cloud)}
                 workspaceTime={workspaceTime}
                 dataHeadingRef={dataHeadingRef}
+                accountSettings={account?.settings}
                 emailReminders={emailReminders}
                 onEmailRequestSent={() => setEmailRequestSent(true)}
               />
@@ -3166,6 +3189,7 @@ function Settings({
   cloud,
   workspaceTime,
   dataHeadingRef,
+  accountSettings,
   emailReminders,
   onEmailRequestSent,
 }: {
@@ -3175,6 +3199,7 @@ function Settings({
   cloud: boolean;
   workspaceTime: number;
   dataHeadingRef: React.Ref<HTMLHeadingElement>;
+  accountSettings?: React.ReactNode;
   emailReminders?: EmailReminders;
   onEmailRequestSent: () => void;
 }) {
@@ -3211,6 +3236,7 @@ function Settings({
   }
   return (
     <div className="settings-layout">
+      {accountSettings}
       <section className="content-card settings-card">
         <h2>Personal preferences</h2>
         <p className="muted">A few details to make Hound work for you.</p>
