@@ -1,6 +1,5 @@
 import { Workspace } from "@/components/workspace";
 import { WorkspaceAccount } from "@/components/workspace-account";
-import { WorkspaceAccountMenu } from "@/components/workspace-account-menu";
 import { currentUser } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -77,15 +76,11 @@ export default async function Home({
           : undefined
       }
       resumesEnabled={resumesEnabled}
-      account={
-        <div className="profile">
-          <WorkspaceAccountMenu showEmailAccess={isEmailAdmin(user.id)} />
-          <div className="profile-copy">
-            <strong>{user.firstName || "Your account"}</strong>
-            <span>{user.primaryEmailAddress?.emailAddress}</span>
-          </div>
-        </div>
-      }
+      profile={{
+        name: user.firstName || "Your account",
+        email: user.primaryEmailAddress?.emailAddress,
+        canManageEmailAccess: isEmailAdmin(user.id),
+      }}
     />
   );
 }

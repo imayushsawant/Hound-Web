@@ -12,8 +12,7 @@
 }
 
 .email-settings-summary,
-.email-settings-feedback,
-.email-settings-actions {
+.email-settings-feedback {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -51,8 +50,30 @@
   accent-color: var(--workspace-accent, var(--hound-accent, #284dc8));
 }
 
-.email-time-zone {
+.email-time-zone-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.email-time-zone-row .email-time-zone {
+  flex: 1 1 0;
+  min-width: 0;
   max-width: 320px;
+  margin: 0;
+}
+
+.email-time-zone-row .button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.email-save-short {
+  display: none;
+}
+
+.email-request-again {
+  justify-self: start;
 }
 
 .email-status,
@@ -274,6 +295,14 @@
 }
 
 @media (max-width: 600px) {
+  .email-save-full {
+    display: none;
+  }
+
+  .email-save-short {
+    display: inline;
+  }
+
   .board-card-email {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

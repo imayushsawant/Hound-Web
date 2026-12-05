@@ -169,7 +169,7 @@ export function Landing() {
               previewSidebar
               controlledStore={store}
               onStoreChange={setStore}
-              account={
+              previewAccount={
                 <div className="profile">
                   <span className="profile-avatar">AM</span>
                   <div className="profile-copy">

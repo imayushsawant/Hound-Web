@@ -12,8 +12,10 @@ const hideDefaultAvatar = {
 };
 
 export function WorkspaceAccountMenu({
+  displayName,
   showEmailAccess = false,
 }: {
+  displayName: string;
   showEmailAccess?: boolean;
 }) {
   const { user } = useUser();
@@ -31,9 +33,7 @@ export function WorkspaceAccountMenu({
     connectedPhotos.find((account) => account.emailAddress === email) ??
     connectedPhotos[0]
   )?.imageUrl;
-  const initial = Array.from(
-    user?.firstName?.trim() || email || "U",
-  )[0].toUpperCase();
+  const initial = Array.from(displayName)[0].toUpperCase();
 
   return (
     <div className="workspace-account-menu">

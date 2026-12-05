@@ -1322,6 +1322,12 @@ tbody tr:hover {
   display: grid;
   gap: 22px;
 }
+.account-settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
 .settings-card {
   padding: 25px;
 }

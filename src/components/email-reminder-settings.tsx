@@ -146,12 +146,17 @@ function PreferencesForm({
     setSuggestedZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   }, []);
 
-  const values = draft ?? {
+  const savedValues = {
     interviews: preferences.interviews,
     boards: preferences.boards,
     timeZone: preferences.timeZone ?? suggestedZone,
     revision: preferences.revision,
   };
+  const values = draft ?? savedValues;
+  const changed =
+    values.interviews !== savedValues.interviews ||
+    values.boards !== savedValues.boards ||
+    values.timeZone?.trim() !== savedValues.timeZone.trim();
   const wantsEmails = values.interviews || values.boards;
   const status = preferences.requestedAt
     ? "Awaiting approval"
@@ -191,7 +196,7 @@ function PreferencesForm({
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        void submit();
+        if (changed && !saving) void submit();
       }}
     >
       <div className="email-settings-summary">
@@ -228,52 +233,64 @@ function PreferencesForm({
           />
         </label>
       ))}
-      <label className="email-time-zone">
-        Time zone
-        <input
-          list={formId}
-          value={values.timeZone ?? ""}
-          onChange={(event) =>
-            setDraft({ ...values, timeZone: event.target.value })
-          }
-          placeholder="Choose a time zone"
-          autoComplete="off"
-          disabled={saving}
-        />
-        <datalist id={formId}>
-          <option value="UTC" />
-          {suggestedZone &&
-            !zones.includes(suggestedZone) &&
-            suggestedZone !== "UTC" && <option value={suggestedZone} />}
-          {zones.map((zone) => (
-            <option key={zone} value={zone} />
-          ))}
-        </datalist>
-      </label>
+      <div className="email-time-zone-row">
+        <label className="email-time-zone">
+          Time zone
+          <input
+            list={formId}
+            value={values.timeZone ?? ""}
+            onChange={(event) =>
+              setDraft({ ...values, timeZone: event.target.value })
+            }
+            placeholder="Choose a time zone"
+            autoComplete="off"
+            disabled={saving}
+          />
+          <datalist id={formId}>
+            <option value="UTC" />
+            {suggestedZone &&
+              !zones.includes(suggestedZone) &&
+              suggestedZone !== "UTC" && <option value={suggestedZone} />}
+            {zones.map((zone) => (
+              <option key={zone} value={zone} />
+            ))}
+          </datalist>
+        </label>
+        {(changed || saving) && (
+          <button
+            className="button primary"
+            type="submit"
+            disabled={saving}
+            aria-label={
+              saving ? "Saving email preferences" : "Save email preferences"
+            }
+          >
+            {saving ? (
+              "Saving…"
+            ) : (
+              <>
+                <span className="email-save-full">Save email preferences</span>
+                <span className="email-save-short">Save</span>
+              </>
+            )}
+          </button>
+        )}
+      </div>
       {error && (
         <p className="email-error" role="alert">
           {error}
         </p>
       )}
-      <div className="email-settings-actions">
+      {preferences.access === "revoked" && wantsEmails && email && (
         <button
-          className="button primary"
-          type="submit"
-          disabled={saving || !draft}
+          className="button email-request-again"
+          type="button"
+          disabled={saving}
+          onClick={() => void submit(true)}
         >
-          {saving ? "Saving…" : "Save email preferences"}
+          Request access again
         </button>
-        {preferences.access === "revoked" && wantsEmails && email && (
-          <button
-            className="button"
-            type="button"
-            disabled={saving}
-            onClick={() => void submit(true)}
-          >
-            Request access again
-          </button>
-        )}
-      </div>
+      )}
     </form>
   );
 }
