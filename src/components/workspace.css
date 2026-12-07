@@ -400,6 +400,23 @@
   letter-spacing: -0.045em;
 }
 
+.application-company-name {
+  padding: 0;
+  letter-spacing: inherit;
+  text-align: start;
+  text-underline-offset: 0.14em;
+}
+
+@media (hover: hover) {
+  .application-company-name:hover {
+    text-decoration: underline;
+  }
+}
+
+.application-company-name:focus-visible {
+  outline-color: currentColor;
+}
+
 .application-detail .application-detail-header p {
   color: #f0f5ff;
   font-size: 16px;

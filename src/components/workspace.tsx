@@ -975,7 +975,7 @@ export function Workspace({
         store.companies.find((entry) => entry.name === current.company)
           ?.domain ?? "",
       )}
-      onEditCompany={() => {
+      onOpenCompany={() => {
         navigate("Companies");
         setCompany(current.company);
         requestAnimationFrame(() => headingRef.current?.focus());
@@ -2108,7 +2108,7 @@ function Detail({
   followUpDays,
   onDismissFirstActionHint,
   website,
-  onEditCompany,
+  onOpenCompany,
   completionRoundId,
   onFinishCompletion,
   onClose,
@@ -2123,7 +2123,7 @@ function Detail({
   followUpDays: number;
   onDismissFirstActionHint?: () => void;
   website: string;
-  onEditCompany: () => void;
+  onOpenCompany: () => void;
   completionRoundId?: string;
   onFinishCompletion: () => void;
   onClose: () => void;
@@ -2312,7 +2312,15 @@ function Detail({
         <header className="application-detail-header">
           <Logo name={a.company} />
           <div className="application-identity">
-            <h1>{a.company}</h1>
+            <h1>
+              <button
+                type="button"
+                className="application-company-name"
+                onClick={onOpenCompany}
+              >
+                {a.company}
+              </button>
+            </h1>
             <p>
               {a.role} <span>· {a.employment}</span>
             </p>
@@ -2554,7 +2562,7 @@ function Detail({
               <button
                 type="button"
                 className="button small"
-                onClick={onEditCompany}
+                onClick={onOpenCompany}
               >
                 <Pencil size={14} /> Edit company
               </button>
