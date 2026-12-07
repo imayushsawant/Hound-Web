@@ -7,33 +7,14 @@ import {
   formatDate,
   type Board,
 } from "@/lib/domain";
-import { companyWebsite, websiteFavicon } from "@/lib/company-logo";
+import { companyWebsite } from "@/lib/company-logo";
+import { WebsiteFavicon } from "./website-favicon";
 import { ReminderHourSelect } from "./email-reminder-settings";
 import {
   Check,
   ChevronRight,
   ExternalLink,
-  JobBoardsIcon,
 } from "./hound-icons";
-
-function BoardIcon({ url }: { url: string }) {
-  const source = websiteFavicon(url);
-  const [failed, setFailed] = useState("");
-  return (
-    <span className="board-icon" aria-hidden="true">
-      {source && source !== failed ? (
-        <img
-          src={source}
-          alt=""
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(source)}
-        />
-      ) : (
-        <JobBoardsIcon size={20} />
-      )}
-    </span>
-  );
-}
 
 function BoardDates({ board, today }: { board: Board; today: string }) {
   const next = boardNextCheck(board, today);
@@ -75,7 +56,7 @@ export function JobBoardRow({
         onClick={onOpen}
       >
         <span className="board-identity">
-          <BoardIcon url={board.url} />
+          <WebsiteFavicon url={board.url} name={board.name} className="board-icon" />
           <span className="board-details">
             <strong>{board.name}</strong>
             {board.description && (

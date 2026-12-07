@@ -738,6 +738,11 @@
   text-underline-offset: 3px;
 }
 
+.website-initials {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .company-favicon {
   display: block;
   width: 22px;

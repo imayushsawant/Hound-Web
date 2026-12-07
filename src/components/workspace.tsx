@@ -84,7 +84,8 @@ import {
   SourceSelect,
 } from "./application-fields";
 import { removeFixtures } from "@/lib/fixtures";
-import { companyFavicon, companyWebsite } from "@/lib/company-logo";
+import { companyWebsite } from "@/lib/company-logo";
+import { WebsiteFavicon } from "./website-favicon";
 import { workspacePath } from "@/lib/routes";
 import {
   workspaceThemeCookie,
@@ -139,29 +140,21 @@ const navigation = [
   { name: "Companies", icon: Building2 },
   { name: "Job boards", icon: JobBoardsIcon },
 ] as const;
-const CompanyDirectory = createContext<Company[]>([]);
+const CompanyDirectory = createContext<{ companies: Company[]; preview: boolean }>({
+  companies: [],
+  preview: false,
+});
 const mobileNavigationQuery = "(max-width: 760px)";
 function Logo({ name }: { name: string }) {
-  const companies = useContext(CompanyDirectory);
-  const source = companyFavicon(
-    companies.find((company) => company.name === name),
-  );
-  const [failedSource, setFailedSource] = useState("");
-
+  const { companies, preview } = useContext(CompanyDirectory);
   return (
-    <span className="company-logo">
-      {source && failedSource !== source ? (
-        <img
-          src={source}
-          alt=""
-          className="company-favicon"
-          referrerPolicy="no-referrer"
-          onError={() => setFailedSource(source)}
-        />
-      ) : (
-        <Building2 size={18} />
-      )}
-    </span>
+    <WebsiteFavicon
+      url={companies.find((company) => company.name === name)?.domain ?? ""}
+      name={name}
+      className="company-logo"
+      imageClassName="company-favicon"
+      discover={!preview}
+    />
   );
 }
 function StageSelect({
@@ -1024,7 +1017,7 @@ export function Workspace({
     </>
   );
   return (
-    <CompanyDirectory.Provider value={store.companies}>
+    <CompanyDirectory.Provider value={{ companies: store.companies, preview }}>
       <div
         className={clsx(
           "app-layout",
