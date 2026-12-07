@@ -404,13 +404,6 @@
   padding: 0;
   letter-spacing: inherit;
   text-align: start;
-  text-underline-offset: 0.14em;
-}
-
-@media (hover: hover) {
-  .application-company-name:hover {
-    text-decoration: underline;
-  }
 }
 
 .application-company-name:focus-visible {
