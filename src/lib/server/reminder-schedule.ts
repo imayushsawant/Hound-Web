@@ -43,11 +43,25 @@ const localSlot = `WITH tick AS (
   SELECT e.owner_user_id AS owner, b.id, b.name, b.url, e.instant, e.time_zone,
     (e.local_date + make_time(b.reminder_hour, 0, 0)) AT TIME ZONE e.time_zone AS due_at
   FROM eligible e JOIN hound.job_boards b USING (owner_user_id)
+  LEFT JOIN LATERAL (
+    SELECT (period->>'firstDue')::date AS first_due, (period->>'frequency')::int AS frequency
+    FROM jsonb_array_elements(b.check_schedule) AS period
+    WHERE (period->>'start')::date <= e.local_date
+    ORDER BY (period->>'start')::date DESC LIMIT 1
+  ) schedule ON true
   CROSS JOIN LATERAL (
-    SELECT e.local_date - COALESCE(b.last_checked_on, (b.created_at AT TIME ZONE e.time_zone)::date) AS days_elapsed
+    SELECT e.local_date - COALESCE(schedule.first_due, b.last_checked_on,
+      (b.created_at AT TIME ZONE e.time_zone)::date) AS days_elapsed
   ) cadence
-  WHERE e.boards AND cadence.days_elapsed >= CASE WHEN b.last_checked_on IS NULL THEN 0 ELSE b.check_every_days END
-    AND cadence.days_elapsed % b.check_every_days = 0
+  WHERE e.boards
+    AND (b.check_schedule IS NULL OR schedule.first_due IS NOT NULL)
+    AND cadence.days_elapsed >= CASE
+      WHEN b.check_schedule IS NULL AND b.last_checked_on IS NOT NULL THEN b.check_every_days
+      ELSE 0
+    END
+    AND cadence.days_elapsed % COALESCE(schedule.frequency, b.check_every_days) = 0
+    AND b.last_checked_on IS DISTINCT FROM e.local_date
+    AND NOT (e.local_date = ANY(b.check_dates))
 ), board_slots AS (
   SELECT owner, 'boards' AS category,
     'boards:' || owner || ':' || to_char(due_at AT TIME ZONE time_zone, 'YYYY-MM-DD"T"HH24') AS slot_key,

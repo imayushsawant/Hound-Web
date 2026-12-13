@@ -39,6 +39,7 @@ export type Application = {
   workMode?: string;
   compensation?: string;
   outcome?: string;
+  withdrawalReason?: string;
   nextAction: string;
   followUpDone: boolean;
   resumeId: string | null;
@@ -49,6 +50,7 @@ export type Application = {
   rounds: Round[];
 };
 export const boardDescriptionLimit = 500;
+export type BoardSchedule = { start: string; firstDue: string; frequency: number };
 export type Board = {
   id: string;
   name: string;
@@ -56,6 +58,8 @@ export type Board = {
   description?: string;
   frequency: number;
   checked: string;
+  checkDates?: string[];
+  schedule?: BoardSchedule[];
   reminderHour?: number;
 };
 export type Company = {
@@ -91,9 +95,6 @@ export function addDays(date: string, count: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function boardNextCheck(board: Board, today: string) {
-  return board.checked ? addDays(board.checked, board.frequency) : today;
-}
 function addUtcMonths(date: Date, months: number) {
   const due = new Date(date);
   const originalDay = due.getUTCDate();
@@ -253,6 +254,31 @@ export function validStore(value: unknown): value is Store {
     text(v) &&
     (v === "" ||
       (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))));
+  const calendarDate = (v: unknown): v is string =>
+    typeof v === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+    !v.startsWith("0000") &&
+    Number.isFinite(Date.parse(v)) &&
+    new Date(v).toISOString().slice(0, 10) === v;
+  const checkDates = (dates: unknown) =>
+    Array.isArray(dates) &&
+    dates.every(
+      (day, index) => calendarDate(day) && (!index || dates[index - 1] < day),
+    );
+  const boardSchedule = (schedule: unknown) =>
+    Array.isArray(schedule) &&
+    schedule.length > 0 &&
+    schedule.every(
+      (period, index) =>
+        period &&
+        calendarDate(period.start) &&
+        calendarDate(period.firstDue) &&
+        period.firstDue >= period.start &&
+        Number.isInteger(period.frequency) &&
+        period.frequency > 0 &&
+        period.frequency <= 2_147_483_647 &&
+        (!index || schedule[index - 1].start < period.start),
+    );
   const timestamp = (v: unknown) => {
     if (!text(v) || !/^\d{4}-/.test(v)) return false;
     const parsed = new Date(v);
@@ -287,7 +313,9 @@ export function validStore(value: unknown): value is Store {
             a.offer,
             a.rejection,
           ].every(text) &&
-          [a.workMode, a.compensation, a.outcome].every(optionalText) &&
+          [a.workMode, a.compensation, a.outcome, a.withdrawalReason].every(
+            optionalText,
+          ) &&
           date(a.applied) &&
           date(a.updated) &&
           (a.deletedAt == null || timestamp(a.deletedAt)) &&
@@ -342,7 +370,9 @@ export function validStore(value: unknown): value is Store {
           (b.description === undefined ||
             (typeof b.description === "string" && b.description.length <= boardDescriptionLimit)) &&
           (b.reminderHour === undefined || isReminderHour(b.reminderHour)) &&
-          date(b.checked),
+          (b.checked === "" || calendarDate(b.checked)) &&
+          (b.checkDates === undefined || checkDates(b.checkDates)) &&
+          (b.schedule === undefined || boardSchedule(b.schedule)),
       ) &&
       !!s.settings &&
       text(s.settings.name) &&
