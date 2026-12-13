@@ -411,10 +411,14 @@
   border: 1px solid #e3e7ee;
 }
 
+.app-layout:not(.preview-workspace) .application-detail-body {
+  --application-section-gap: 18px;
+}
+
 .app-layout:not(.preview-workspace) .application-overview-group {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 18px;
+  gap: var(--application-section-gap);
 }
 
 .app-layout:not(.preview-workspace) .application-overview-group > section {
@@ -432,7 +436,6 @@
 
 .app-layout:not(.preview-workspace) .application-resume {
   grid-column: 1 / -1;
-  margin-bottom: 20px;
 }
 
 .app-layout:not(.preview-workspace) .application-section {
@@ -502,8 +505,12 @@
   font-size: 12px;
 }
 
-.app-layout:not(.preview-workspace) .rounds-panel {
-  margin-top: 20px;
+.app-layout:not(.preview-workspace) .application-overview-group + .application-section {
+  margin-block-start: var(--application-section-gap);
+}
+
+.app-layout:not(.preview-workspace) .application-detail-body > .detail-form {
+  margin-block-end: var(--application-section-gap);
 }
 
 .app-layout:not(.preview-workspace) .rounds-panel > .section-title {
