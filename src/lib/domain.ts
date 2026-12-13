@@ -39,6 +39,7 @@ export type Application = {
   workMode?: string;
   compensation?: string;
   outcome?: string;
+  withdrawalReason?: string;
   nextAction: string;
   followUpDone: boolean;
   resumeId: string | null;
@@ -312,7 +313,9 @@ export function validStore(value: unknown): value is Store {
             a.offer,
             a.rejection,
           ].every(text) &&
-          [a.workMode, a.compensation, a.outcome].every(optionalText) &&
+          [a.workMode, a.compensation, a.outcome, a.withdrawalReason].every(
+            optionalText,
+          ) &&
           date(a.applied) &&
           date(a.updated) &&
           (a.deletedAt == null || timestamp(a.deletedAt)) &&

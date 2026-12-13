@@ -506,6 +506,12 @@
   overflow-wrap: anywhere;
 }
 
+.application-withdrawal-reason {
+  grid-column: 1 / -1;
+}
+.application-withdrawal-reason dd {
+  white-space: pre-wrap;
+}
 .application-facts a {
   color: #254aa7;
   text-decoration: underline;

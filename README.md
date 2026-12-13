@@ -90,7 +90,7 @@ Set the public Clerk variables before building and keep the Clerk secret key, da
 
 Apply the database migrations before deploying the recycle bin. Set a server-only `CRON_SECRET` in the Vercel production environment to authorize the daily cleanup of expired applications and attachments. Expired items are also cleaned up when you open your workspace. [Vercel cron setup](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#securing-cron-jobs)
 
-Apply `npm run db:migrate` on the target database before rolling out job-board descriptions or check calendars.
+Apply `npm run db:migrate` on the target database before rolling out job-board descriptions, check calendars, or application withdrawal reasons.
 
 ### Email reminders beta
 

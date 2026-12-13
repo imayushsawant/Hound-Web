@@ -64,6 +64,7 @@ export async function loadWorkspace(
         'applied', COALESCE(a.applied_on::text, ''), 'updated', to_char(a.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD'),
         'deletedAt', to_char(a.deleted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
         'workMode', a.work_mode, 'compensation', a.compensation, 'outcome', a.outcome,
+        'withdrawalReason', a.withdrawal_reason,
         'employment', a.employment_type, 'nextAction', a.next_action_override,
         'followUpDone', a.follow_up_done, 'resumeId', a.resume_id,
         'resumeName', COALESCE(f.original_filename, ''), 'notes', a.notes_markdown,
@@ -119,6 +120,7 @@ const fields = {
     "work_mode",
     "compensation",
     "outcome",
+    "withdrawal_reason",
     "next_action_override",
     "notes_markdown",
     "offer_details",
@@ -224,9 +226,10 @@ export async function saveWorkspaceInTransaction(
     id: string;
     resume_id: string | null;
     deleted_at: Date | null;
+    withdrawal_reason: string;
     expired: boolean;
   }>(
-    `SELECT id, resume_id, deleted_at, (${recycleBinExpired}) AS expired
+    `SELECT id, resume_id, deleted_at, withdrawal_reason, (${recycleBinExpired}) AS expired
      FROM hound.applications WHERE owner_user_id = $1`,
     [owner],
   );
@@ -301,6 +304,10 @@ export async function saveWorkspaceInTransaction(
       work_mode: a.workMode ?? "",
       compensation: a.compensation ?? "",
       outcome: a.outcome ?? "",
+      withdrawal_reason:
+        a.withdrawalReason ??
+        existingApplications.get(a.id)?.withdrawal_reason ??
+        "",
       next_action_override: a.nextAction,
       follow_up_done: a.followUpDone,
       resume_id: a.resumeId,

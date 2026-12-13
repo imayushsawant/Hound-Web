@@ -282,8 +282,10 @@ export function Workspace({
     roundId: string;
   } | null>(null);
   const [modal, setModal] = useState<
-    "application" | "board" | { boardId: string } | null
+    "application" | "board" | { boardId: string } | { withdrawalId: string } | null
   >(null);
+  const [withdrawalDraft, setWithdrawalDraft] = useState<FormData | null>(null);
+  const addApplicationSubmit = useRef<HTMLButtonElement>(null);
   const [emailRequestSent, setEmailRequestSent] = useState(false);
   const [firstApplicationId, setFirstApplicationId] = useState<string | null>(null);
   const [firstActionHintDismissed, setFirstActionHintDismissed] = useState(true);
@@ -480,6 +482,14 @@ export function Workspace({
         a.id === id ? { ...a, ...patch, updated: day() } : a,
       ),
     }));
+  const changeApplicationStage = (application: Application, stage: Stage) => {
+    if (stage === application.stage) return;
+    if (stage === "Withdrawn") {
+      setModal({ withdrawalId: application.id });
+    } else {
+      update(application.id, { stage });
+    }
+  };
   const updateRoundStatus = (
     application: Application,
     id: string,
@@ -549,8 +559,12 @@ export function Workspace({
     boardTimeZone ? localCalendarDate(boardTimeZone) : day();
   const boardToday = currentBoardDate();
   const editingBoard =
-    modal && typeof modal === "object"
+    modal && typeof modal === "object" && "boardId" in modal
       ? store.boards.find(({ id }) => id === modal.boardId)
+      : undefined;
+  const withdrawingApplication =
+    modal && typeof modal === "object" && "withdrawalId" in modal
+      ? applications.find(({ id }) => id === modal.withdrawalId)
       : undefined;
   const dueBoards = store.boards.filter((board) =>
     boardCheckDue(board, boardToday),
@@ -648,7 +662,15 @@ export function Workspace({
     tablePage,
     Math.max(0, Math.ceil(results.length / 7) - 1),
   );
-  const addApplication = (data: FormData) => {
+  const closeAddApplication = () => {
+    if (withdrawalDraft) {
+      setWithdrawalDraft(null);
+      requestAnimationFrame(() => addApplicationSubmit.current?.focus());
+    } else {
+      setModal(null);
+    }
+  };
+  const addApplication = (data: FormData, withdrawalReason?: string) => {
     const name = String(data.get("company") || "").trim();
     const role = String(data.get("role") || "").trim();
     if (!name || !role) return;
@@ -674,6 +696,7 @@ export function Workspace({
       notes: "",
       offer: "",
       rejection: "",
+      withdrawalReason,
       rounds: [],
     };
     setStore((s) => ({
@@ -686,6 +709,7 @@ export function Workspace({
             { name: canonical, domain: "", overview: "", notes: "" },
           ],
     }));
+    setWithdrawalDraft(null);
     setModal(null);
     if (showFirstApplication) {
       setFirstApplicationId(app.id);
@@ -841,7 +865,7 @@ export function Workspace({
                     <StageSelect
                       stage={a.stage}
                       label={`Stage for ${a.company} · ${a.role}`}
-                      onChange={(stage) => update(a.id, { stage })}
+                      onChange={(stage) => changeApplicationStage(a, stage)}
                     />
                   </td>
                   <td>
@@ -1013,6 +1037,7 @@ export function Workspace({
         setSelected(null);
       }}
       onUpdate={(patch) => update(current.id, patch)}
+      onStageChange={(stage) => changeApplicationStage(current, stage)}
       onDelete={() => {
         if (
           confirm(
@@ -1797,18 +1822,26 @@ export function Workspace({
         </div>
         {modal === "application" && (
           <Dialog
-            title="Add application"
+            title={withdrawalDraft ? "Withdraw application" : "Add application"}
             description={
-              showFirstApplication
-                ? "Company and role are required. Choose Applied if you’ve already applied."
-                : "Company and role are required."
+              withdrawalDraft
+                ? undefined
+                : showFirstApplication
+                  ? "Company and role are required. Choose Applied if you’ve already applied."
+                  : "Company and role are required."
             }
-            onClose={() => setModal(null)}
+            onClose={closeAddApplication}
           >
             <form
+              hidden={Boolean(withdrawalDraft)}
               onSubmit={(event) => {
                 event.preventDefault();
-                addApplication(new FormData(event.currentTarget));
+                const data = new FormData(event.currentTarget);
+                if (data.get("stage") === "Withdrawn") {
+                  setWithdrawalDraft(data);
+                } else {
+                  addApplication(data);
+                }
               }}
             >
               <label>
@@ -1860,15 +1893,48 @@ export function Workspace({
                 <button
                   type="button"
                   className="button"
-                  onClick={() => setModal(null)}
+                  onClick={closeAddApplication}
                 >
                   Cancel
                 </button>
-                <button className="button primary" type="submit">
+                <button
+                  className="button primary"
+                  type="submit"
+                  ref={addApplicationSubmit}
+                >
                   <Plus size={16} /> Add application
                 </button>
               </div>
             </form>
+            {withdrawalDraft && (
+              <WithdrawalReasonForm
+                submitLabel="Add as withdrawn"
+                onCancel={closeAddApplication}
+                onSubmit={(reason) => addApplication(withdrawalDraft, reason)}
+              />
+            )}
+          </Dialog>
+        )}
+        {withdrawingApplication && (
+          <Dialog
+            title="Withdraw application"
+            description={`${withdrawingApplication.role} at ${withdrawingApplication.company}`}
+            onClose={() => setModal(null)}
+          >
+            <WithdrawalReasonForm
+              initialReason={withdrawingApplication.withdrawalReason}
+              submitLabel="Withdraw application"
+              onCancel={() => setModal(null)}
+              onSubmit={(reason) => {
+                const { id } = withdrawingApplication;
+                update(id, { stage: "Withdrawn", withdrawalReason: reason });
+                setModal(null);
+                setToast("Application withdrawn");
+                if (selected !== id) {
+                  requestAnimationFrame(() => headingRef.current?.focus());
+                }
+              }}
+            />
           </Dialog>
         )}
         {modal === "board" && (
@@ -2052,6 +2118,62 @@ function ApplicationStatusFields({ firstRun }: { firstRun: boolean }) {
   );
 }
 
+function WithdrawalReasonForm({
+  initialReason,
+  submitLabel,
+  onCancel,
+  onSubmit,
+}: {
+  initialReason?: string;
+  submitLabel: string;
+  onCancel: () => void;
+  onSubmit: (reason: string) => void;
+}) {
+  const reasonField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => reasonField.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const field = reasonField.current;
+        if (!field) return;
+        const reason = field.value.trim();
+        if (!reason) {
+          field.setCustomValidity("Enter a reason for withdrawing.");
+          field.reportValidity();
+          return;
+        }
+        onSubmit(reason);
+      }}
+    >
+      <label>
+        Reason for withdrawal
+        <textarea
+          ref={reasonField}
+          data-dialog-initial-focus
+          defaultValue={initialReason}
+          rows={4}
+          required
+          maxLength={200000}
+          onChange={(event) => event.currentTarget.setCustomValidity("")}
+        />
+      </label>
+      <div className="dialog-footer">
+        <button className="button" type="button" onClick={onCancel}>
+          Cancel
+        </button>
+        <button className="button primary" type="submit">
+          {submitLabel}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function Dialog({
   title,
   description,
@@ -2074,13 +2196,13 @@ function Dialog({
     const previous = document.activeElement as HTMLElement;
     const old = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const timer = setTimeout(
-      () =>
-        ref.current
-          ?.querySelector<HTMLElement>("input, button, select, textarea")
-          ?.focus(),
-      0,
-    );
+    const timer = setTimeout(() => {
+      const dialog = ref.current;
+      const initialFocus =
+        dialog?.querySelector<HTMLElement>("[data-dialog-initial-focus]") ??
+        dialog?.querySelector<HTMLElement>("input, button, select, textarea");
+      initialFocus?.focus();
+    }, 0);
     const listener = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeRef.current();
       if (e.key === "Tab") {
@@ -2156,6 +2278,7 @@ function Detail({
   onFinishCompletion,
   onClose,
   onUpdate,
+  onStageChange,
   onDelete,
   notify,
 }: {
@@ -2171,6 +2294,7 @@ function Detail({
   onFinishCompletion: () => void;
   onClose: () => void;
   onUpdate: (p: Partial<Application>) => void;
+  onStageChange: (stage: Stage) => void;
   onDelete: () => void;
   notify: (s: string) => void;
 }) {
@@ -2377,7 +2501,7 @@ function Detail({
             <StageSelect
               stage={a.stage}
               label="Application stage"
-              onChange={(stage) => onUpdate({ stage })}
+              onChange={onStageChange}
             />
             <button
               type="button"
@@ -2552,6 +2676,12 @@ function Detail({
                     )}
                   </dd>
                 </div>
+                {a.stage === "Withdrawn" && a.withdrawalReason && (
+                  <div className="application-withdrawal-reason">
+                    <dt>Withdrawal reason</dt>
+                    <dd>{a.withdrawalReason}</dd>
+                  </div>
+                )}
               </dl>
             )}
             <div className="application-next-action">
@@ -2811,6 +2941,24 @@ function Detail({
                   defaultValue={a.offer}
                   placeholder="Compensation, benefits, joining date…"
                   onBlur={(e) => onUpdate({ offer: e.target.value })}
+                />
+              </label>
+            )}
+            {a.stage === "Withdrawn" && (
+              <label>
+                Withdrawal reason
+                <textarea
+                  rows={3}
+                  defaultValue={a.withdrawalReason ?? ""}
+                  maxLength={200000}
+                  placeholder="Add a withdrawal reason"
+                  onBlur={(event) => {
+                    const reason = event.currentTarget.value.trim();
+                    event.currentTarget.value = reason;
+                    if (reason !== (a.withdrawalReason ?? "")) {
+                      onUpdate({ withdrawalReason: reason });
+                    }
+                  }}
                 />
               </label>
             )}

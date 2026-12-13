@@ -72,6 +72,9 @@ try {
   await db.query(
     readFileSync(new URL("../database/migrations/007_job_board_check_calendar.sql", import.meta.url), "utf8"),
   );
+  await db.query(
+    readFileSync(new URL("../database/migrations/008_application_withdrawal_reason.sql", import.meta.url), "utf8"),
+  );
   const {
     rows: [{ count }],
   } = await db.query(
