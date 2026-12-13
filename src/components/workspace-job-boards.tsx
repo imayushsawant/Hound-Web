@@ -296,18 +296,31 @@ export function JobBoardForm({
           "boardUrl",
         ) as HTMLInputElement;
         const name = nameField.value.trim();
-        const url = companyWebsite(urlField.value);
+        const website = urlField.value.trim();
+        const url = companyWebsite(website);
         nameField.setCustomValidity(name ? "" : "Enter a board name.");
         urlField.setCustomValidity(
-          url ? "" : "Enter a valid HTTP or HTTPS website.",
+          website && !url ? "Enter a valid HTTP or HTTPS website." : "",
         );
         if (!form.reportValidity()) return;
         const data = new FormData(form);
+        const frequency = Number(data.get("frequency"));
+        if (!board) {
+          const message = [
+            `Add "${name}" to your job boards?`,
+            !url && "This board has no website.",
+            frequency === 1 &&
+              "If job board email reminders are enabled, this board can trigger an email every day.",
+          ]
+            .filter(Boolean)
+            .join("\n\n");
+          if (!window.confirm(message)) return;
+        }
         onSave({
           name,
           url,
           description: String(data.get("description") ?? "").trim(),
-          frequency: Number(data.get("frequency")),
+          frequency,
           reminderHour: Number(data.get("reminderHour")),
         });
       }}
@@ -324,12 +337,11 @@ export function JobBoardForm({
       </label>
       <div className="board-editor-website">
         <label>
-          Website
+          Website <span className="optional">(optional)</span>
           <input
             name="boardUrl"
             inputMode="url"
             defaultValue={board?.url}
-            required
             maxLength={2048}
             placeholder="https://…"
             onChange={(event) => event.currentTarget.setCustomValidity("")}
