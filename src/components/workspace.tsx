@@ -53,7 +53,6 @@ import {
   applicationDeletionDeadline,
   applicationDeletionExpired,
   archivedStages,
-  boardNextCheck,
   Company,
   Round,
   day,
@@ -105,7 +104,17 @@ import {
   EmailReminderSettings,
   type EmailReminders,
 } from "./email-reminder-settings";
-import { JobBoardForm, JobBoardRow } from "./workspace-job-boards";
+import {
+  boardCheckDue,
+  changeBoardFrequency,
+  initializeBoardTracking,
+  markBoardChecked,
+} from "@/lib/job-board-schedule";
+import {
+  JobBoardDetails,
+  JobBoardForm,
+  JobBoardRow,
+} from "./workspace-job-boards";
 
 type Page =
   | "Overview"
@@ -388,7 +397,18 @@ export function Workspace({
         ...emptyStore(),
         settings: { ...emptyStore().settings, country: preferredCountry },
       };
-      setStore(validStore(parsed) ? removeFixtures(parsed) : initial);
+      if (validStore(parsed)) {
+        const saved = removeFixtures(parsed);
+        const today = day();
+        setStore({
+          ...saved,
+          boards: saved.boards.map((board) =>
+            initializeBoardTracking(board, today),
+          ),
+        });
+      } else {
+        setStore(initial);
+      }
     } catch {
       setToast("Could not read saved data. Your browser may restrict storage.");
     }
@@ -525,13 +545,15 @@ export function Workspace({
       nextAction(a, store.settings.followUpDays) === "Follow up",
   );
   const boardTimeZone = emailReminders?.data?.preferences.timeZone;
-  const boardToday = boardTimeZone ? localCalendarDate(boardTimeZone) : day();
+  const currentBoardDate = () =>
+    boardTimeZone ? localCalendarDate(boardTimeZone) : day();
+  const boardToday = currentBoardDate();
   const editingBoard =
     modal && typeof modal === "object"
       ? store.boards.find(({ id }) => id === modal.boardId)
       : undefined;
-  const dueBoards = store.boards.filter(
-    (board) => boardNextCheck(board, boardToday) <= boardToday,
+  const dueBoards = store.boards.filter((board) =>
+    boardCheckDue(board, boardToday),
   );
   const reminderCount =
     followups.length +
@@ -1758,6 +1780,7 @@ export function Workspace({
                 notify={setToast}
                 cloud={Boolean(cloud)}
                 workspaceTime={workspaceTime}
+                boardToday={boardToday}
                 dataHeadingRef={dataHeadingRef}
                 accountSettings={account?.settings}
                 emailReminders={emailReminders}
@@ -1848,49 +1871,69 @@ export function Workspace({
             </form>
           </Dialog>
         )}
-        {(modal === "board" || editingBoard) && (
+        {modal === "board" && (
           <Dialog
-            title={editingBoard?.name ?? "Add job board"}
+            title="Add job board"
             className="board-dialog"
             onClose={() => setModal(null)}
           >
             <JobBoardForm
-              key={editingBoard?.id ?? "new-board"}
-              board={editingBoard}
-              today={boardToday}
               timeZone={boardTimeZone}
               onClose={() => setModal(null)}
               onSave={(edits) => {
-                const id = editingBoard?.id ?? crypto.randomUUID();
+                const board = initializeBoardTracking(
+                  { ...edits, id: crypto.randomUUID(), checked: "" },
+                  currentBoardDate(),
+                );
                 setStore((current) => ({
                   ...current,
-                  boards: editingBoard
-                    ? current.boards.map((board) =>
-                        board.id === id ? { ...board, ...edits } : board,
-                      )
-                    : [...current.boards, { ...edits, id, checked: "" }],
+                  boards: [...current.boards, board],
                 }));
                 setModal(null);
-                setToast(
-                  editingBoard ? "Job board updated" : "Job board added",
-                );
+                setToast("Job board added");
               }}
-              onCheck={() => {
+            />
+          </Dialog>
+        )}
+        {editingBoard && (
+          <Dialog
+            title={editingBoard.name}
+            className="board-dialog board-check-dialog"
+            onClose={() => setModal(null)}
+          >
+            <JobBoardDetails
+              key={editingBoard.id}
+              board={editingBoard}
+              today={boardToday}
+              timeZone={boardTimeZone}
+              onSave={(edits) => {
+                const today = currentBoardDate();
                 setStore((current) => ({
                   ...current,
                   boards: current.boards.map((board) =>
-                    board.id === editingBoard?.id
-                      ? { ...board, checked: boardToday }
+                    board.id === editingBoard.id
+                      ? {
+                          ...changeBoardFrequency(board, edits.frequency, today),
+                          ...edits,
+                        }
+                      : board,
+                  ),
+                }));
+                setToast("Job board updated");
+              }}
+              onCheck={() => {
+                const today = currentBoardDate();
+                setStore((current) => ({
+                  ...current,
+                  boards: current.boards.map((board) =>
+                    board.id === editingBoard.id
+                      ? markBoardChecked(board, today)
                       : board,
                   ),
                 }));
               }}
               onRemove={() => {
-                if (
-                  !editingBoard ||
-                  !confirm("Remove " + editingBoard.name + "?")
-                )
-                  return;
+                if (!confirm("Delete " + editingBoard.name + "?")) return;
                 setStore((current) => ({
                   ...current,
                   boards: current.boards.filter(
@@ -1898,7 +1941,7 @@ export function Workspace({
                   ),
                 }));
                 setModal(null);
-                setToast("Job board removed");
+                setToast("Job board deleted");
               }}
             />
           </Dialog>
@@ -3080,6 +3123,7 @@ function Settings({
   notify,
   cloud,
   workspaceTime,
+  boardToday,
   dataHeadingRef,
   accountSettings,
   emailReminders,
@@ -3090,6 +3134,7 @@ function Settings({
   notify: (s: string) => void;
   cloud: boolean;
   workspaceTime: number;
+  boardToday: string;
   dataHeadingRef: React.Ref<HTMLHeadingElement>;
   accountSettings?: React.ReactNode;
   emailReminders?: EmailReminders;
@@ -3307,6 +3352,9 @@ function Settings({
                   const backup = removeFixtures(data);
                   const restored = {
                     ...backup,
+                    boards: backup.boards.map((board) =>
+                      initializeBoardTracking(board, boardToday),
+                    ),
                     applications: backup.applications.filter(
                       (a) => !a.deletedAt,
                     ),

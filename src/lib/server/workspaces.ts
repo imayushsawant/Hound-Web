@@ -2,6 +2,10 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { emptyStore, validStore, type Store } from "@/lib/domain";
 import { defaultBoardReminderHour } from "@/lib/email-reminders";
+import {
+  changeBoardFrequency,
+  initializeBoardTracking,
+} from "@/lib/job-board-schedule";
 import { COUNTRIES } from "@/lib/options";
 import { database, transaction } from "./db";
 
@@ -81,19 +85,23 @@ export async function loadWorkspace(
         FROM hound.companies WHERE owner_user_id = $1), '[]') AS companies,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'name', name, 'url', url,
         'frequency', check_every_days, 'checked', COALESCE(last_checked_on::text, ''),
+        'checkDates', check_dates, 'schedule', check_schedule,
         'reminderHour', reminder_hour, 'description', COALESCE(to_jsonb(board)->>'description', '')) ORDER BY created_at, id)
         FROM hound.job_boards board WHERE owner_user_id = $1), '[]') AS boards
   `,
     [owner],
   );
   const initial = emptyStore();
+  const today = new Date().toISOString().slice(0, 10);
   return {
     revision: snapshot.revision ?? 0,
     store: {
       ...initial,
       applications: snapshot.applications,
       companies: snapshot.companies,
-      boards: snapshot.boards,
+      boards: snapshot.boards.map((board) =>
+        initializeBoardTracking(board, today),
+      ),
       settings: snapshot.settings ?? { ...initial.settings, country },
     },
   };
@@ -133,7 +141,15 @@ const fields = {
     "prep_notes_markdown",
     "interview_notes_markdown",
   ],
-  job_boards: ["name", "url", "check_every_days", "last_checked_on", "reminder_hour"],
+  job_boards: [
+    "name",
+    "url",
+    "check_every_days",
+    "last_checked_on",
+    "check_dates",
+    "check_schedule",
+    "reminder_hour",
+  ],
 } as const;
 
 async function syncRows(
@@ -351,19 +367,52 @@ export async function saveWorkspaceInTransaction(
   if (!boardDescriptions && input.boards.some((board) => board.description)) {
     throw new BoardDescriptionsUnavailable();
   }
+  // Older snapshots omit tracking fields. Keep the history already saved for those boards.
+  const legacyBoardIds = input.boards
+    .filter((board) => !board.schedule || !board.checkDates)
+    .map((board) => board.id);
+  type Tracking = Pick<
+    Store["boards"][number],
+    "id" | "checked" | "checkDates" | "schedule" | "frequency"
+  >;
+  const storedTracking = legacyBoardIds.length
+    ? (
+        await db.query<Tracking>(
+          `SELECT id, COALESCE(last_checked_on::text, '') AS checked,
+            to_jsonb(check_dates) AS "checkDates", check_schedule AS schedule, check_every_days AS frequency
+           FROM hound.job_boards WHERE owner_user_id = $1 AND id = ANY($2::uuid[])`,
+          [owner, legacyBoardIds],
+        )
+      ).rows
+    : [];
+  const trackingById = new Map(storedTracking.map((board) => [board.id, board]));
+  const today = new Date().toISOString().slice(0, 10);
   await syncRows(
     db,
     owner,
     "job_boards",
-    input.boards.map((b) => ({
-      id: b.id,
-      name: b.name,
-      url: b.url,
-      description: b.description ?? "",
-      check_every_days: b.frequency,
-      last_checked_on: b.checked || null,
-      reminder_hour: b.reminderHour ?? defaultBoardReminderHour,
-    })),
+    input.boards.map((b) => {
+      const previous = trackingById.get(b.id);
+      const schedule =
+        b.schedule ??
+        (previous &&
+          changeBoardFrequency({ ...b, ...previous }, b.frequency, today).schedule);
+      const checkDates =
+        b.checkDates ??
+        (previous && [...(previous.checkDates ?? []), previous.checked]);
+      const tracked = initializeBoardTracking({ ...b, schedule, checkDates }, today);
+      return {
+        id: b.id,
+        name: b.name,
+        url: b.url,
+        description: b.description ?? "",
+        check_every_days: b.frequency,
+        last_checked_on: tracked.checked || null,
+        check_dates: tracked.checkDates,
+        check_schedule: tracked.schedule,
+        reminder_hour: b.reminderHour ?? defaultBoardReminderHour,
+      };
+    }),
     boardDescriptions,
   );
   await db.query(

@@ -4,13 +4,13 @@ import {
   applicationDeletionDeadline,
   applicationDeletionExpired,
   boardDescriptionLimit,
-  boardNextCheck,
   demoStore,
   emptyStore,
   ghostingReviewDue,
   nextAction,
   validStore,
 } from "./domain";
+import { boardNextCheck } from "./job-board-schedule";
 
 describe("workspace integrity", () => {
   it("accepts empty and demo workspaces", () => {
