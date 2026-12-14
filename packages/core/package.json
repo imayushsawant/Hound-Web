@@ -6,6 +6,7 @@
     "./domain": "./src/domain.ts",
     "./email-reminders": "./src/email-reminders.ts",
     "./job-board-schedule": "./src/job-board-schedule.ts",
+    "./notes": "./src/notes.ts",
     "./workspace-api": "./src/workspace-api.ts"
   }
 }

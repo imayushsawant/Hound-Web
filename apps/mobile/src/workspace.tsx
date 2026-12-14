@@ -1,4 +1,4 @@
-import { demoStore, type Stage } from "@hound/core/domain";
+import { demoStore, type Stage, type Store } from "@hound/core/domain";
 import {
   workspaceOnboardingRequired,
   type WorkspaceSnapshot,
@@ -28,6 +28,11 @@ export type StageEdit = {
   revision: number;
   withdrawalReason?: string;
 };
+
+export type SaveChange = (
+  change: (store: Store) => Store,
+  revision: number,
+) => Promise<WorkspaceSnapshot>;
 
 function updateStage(
   snapshot: WorkspaceSnapshot,
@@ -83,6 +88,12 @@ export function AccountWorkspace({
   const [error, setError] = useState<WorkspaceError>();
   const [exitError, setExitError] = useState(false);
   const busy = useRef(false);
+  const latest = useRef<WorkspaceSnapshot | undefined>(undefined);
+
+  function receive(next: WorkspaceSnapshot | undefined) {
+    latest.current = next;
+    setSnapshot(next);
+  }
 
   async function refresh() {
     if (busy.current) return;
@@ -91,11 +102,11 @@ export function AccountWorkspace({
     setError(undefined);
     try {
       const next = await fetchWorkspace(getToken);
-      setSnapshot(next);
+      receive(next);
       return next;
     } catch (caught) {
       if (caught instanceof WorkspaceError && caught.status === 401)
-        setSnapshot(undefined);
+        receive(undefined);
       setError(
         caught instanceof WorkspaceError
           ? caught
@@ -118,19 +129,37 @@ export function AccountWorkspace({
     return () => subscription.remove();
   }, []);
 
-  async function commit(edit: StageEdit) {
-    if (!snapshot || busy.current)
+  const saveChange: SaveChange = async (change, expectedRevision) => {
+    const current = latest.current;
+    if (!current || busy.current)
       throw new WorkspaceError("Wait for the workspace to finish refreshing.");
-    const updated = updateStage(snapshot, edit);
-    if (updated === snapshot) return;
+    if (current.revision !== expectedRevision)
+      throw new WorkspaceError(
+        "Your workspace changed on another device.",
+        409,
+      );
+    const store = change(current.store);
+    if (store === current.store) return current;
 
     busy.current = true;
     try {
-      const revision = await saveWorkspace(getToken, updated);
-      setSnapshot({ ...updated, revision });
+      const revision = await saveWorkspace(getToken, {
+        store,
+        revision: current.revision,
+      });
+      const updated = { store, revision };
+      receive(updated);
+      return updated;
     } finally {
       busy.current = false;
     }
+  };
+
+  async function commit(edit: StageEdit) {
+    await saveChange(
+      (store) => updateStage({ store, revision: edit.revision }, edit).store,
+      edit.revision,
+    );
   }
 
   function exit() {
@@ -201,6 +230,7 @@ export function AccountWorkspace({
       exitError={exitError}
       onExit={exit}
       onSaveStage={commit}
+      saveChange={saveChange}
     />
   );
 }
@@ -210,15 +240,37 @@ export function SampleWorkspace({ onExit }: { onExit: () => void }) {
     store: demoStore(),
     revision: 0,
   }));
+  const latest = useRef(snapshot);
+
+  const saveChange: SaveChange = async (change, revision) => {
+    const current = latest.current;
+    if (current.revision !== revision)
+      throw new WorkspaceError(
+        "The sample changed. Review your edit and try again.",
+        409,
+      );
+    const store = change(current.store);
+    if (store === current.store) return current;
+    const next = { store, revision: revision + 1 };
+    latest.current = next;
+    setSnapshot(next);
+    return next;
+  };
 
   async function commit(edit: StageEdit) {
-    const updated = updateStage(snapshot, edit);
-    if (updated !== snapshot)
-      setSnapshot({ ...updated, revision: snapshot.revision + 1 });
+    await saveChange(
+      (store) => updateStage({ store, revision: edit.revision }, edit).store,
+      edit.revision,
+    );
   }
 
   return (
-    <WorkspaceView snapshot={snapshot} onExit={onExit} onSaveStage={commit} />
+    <WorkspaceView
+      snapshot={snapshot}
+      onExit={onExit}
+      onSaveStage={commit}
+      saveChange={saveChange}
+    />
   );
 }
 

@@ -40,13 +40,22 @@ import {
   View,
 } from "react-native";
 import { WorkspaceError } from "./api";
+import {
+  ApplicationActivities,
+  ApplicationEditor,
+  applicationFilters,
+  matchesApplicationFilter,
+  type ApplicationFilter,
+} from "./application-editor";
+import { ChoiceList } from "./forms";
 import { font, useTheme } from "./theme";
 import { Button, Mark, Message, Panel, StageBadge, Type } from "./ui";
-import type { StageEdit } from "./workspace";
+import type { SaveChange, StageEdit } from "./workspace";
 
 const tabs = [
   { label: "Overview", icon: LayoutGrid },
   { label: "Applications", icon: Briefcase },
+  { label: "Interviews", icon: CalendarDays },
   { label: "Job boards", icon: ListChecks },
   { label: "Account", icon: UserRound },
 ] as const;
@@ -62,6 +71,7 @@ export function WorkspaceView({
   exitError,
   onExit,
   onSaveStage,
+  saveChange,
 }: {
   snapshot: WorkspaceSnapshot;
   refresh?: Refresh;
@@ -70,11 +80,13 @@ export function WorkspaceView({
   exitError?: boolean;
   onExit: () => void;
   onSaveStage: SaveStage;
+  saveChange: SaveChange;
 }) {
   const { store, revision } = snapshot;
   const theme = useTheme();
   const [tab, setTab] = useState<Tab>("Overview");
   const [selection, setSelection] = useState<string>();
+  const [creating, setCreating] = useState(false);
   const selected = store.applications.find(
     (application) => application.id === selection && !application.deletedAt,
   );
@@ -123,6 +135,7 @@ export function WorkspaceView({
           refresh={refresh}
           refreshing={refreshing}
           onSaveStage={onSaveStage}
+          saveChange={saveChange}
         />
       ) : (
         <>
@@ -133,6 +146,7 @@ export function WorkspaceView({
               refresh={refresh}
               refreshing={refreshing}
               syncError={syncError}
+              create={() => setCreating(true)}
             />
           ) : (
             <ScrollView
@@ -146,6 +160,9 @@ export function WorkspaceView({
                 <Overview store={store} open={setSelection} openTab={setTab} />
               )}
               {tab === "Job boards" && <JobBoards store={store} />}
+              {tab === "Interviews" && (
+                <Interviews store={store} open={setSelection} />
+              )}
               {tab === "Account" && (
                 <>
                   <Type variant="title" accessibilityRole="header">
@@ -216,6 +233,15 @@ export function WorkspaceView({
             })}
           </View>
         </>
+      )}
+      {creating && (
+        <ApplicationEditor
+          revision={revision}
+          refresh={refresh}
+          saveChange={saveChange}
+          onClose={() => setCreating(false)}
+          onCreated={setSelection}
+        />
       )}
     </View>
   );
@@ -367,21 +393,27 @@ function Applications({
   refresh,
   refreshing,
   syncError,
+  create,
 }: {
   store: Store;
   open: (id: string) => void;
   refresh?: Refresh;
   refreshing: boolean;
   syncError?: string;
+  create: () => void;
 }) {
   const theme = useTheme();
   const [query, setQuery] = useState("");
-  const [archive, setArchive] = useState(false);
+  const [filter, setFilter] = useState<ApplicationFilter>("Active");
   const search = query.trim().toLowerCase();
   const applications = store.applications.filter(
     (item) =>
-      !item.deletedAt &&
-      archive === archivedStages.includes(item.stage) &&
+      matchesApplicationFilter(
+        item,
+        filter,
+        store.settings.followUpDays,
+        nextAction,
+      ) &&
       [item.company, item.role, item.location, item.stage].some((value) =>
         value.toLowerCase().includes(search),
       ),
@@ -408,6 +440,7 @@ function Applications({
           <Type variant="title" accessibilityRole="header">
             Applications
           </Type>
+          <Button label="Add application" onPress={create} />
           {syncError && (
             <Type tone="negative" accessibilityLiveRegion="polite">
               {syncError}
@@ -430,31 +463,11 @@ function Applications({
               returnKeyType="search"
             />
           </View>
-          <View style={styles.filters}>
-            {[false, true].map((isArchived) => (
-              <Pressable
-                key={String(isArchived)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: archive === isArchived }}
-                onPress={() => setArchive(isArchived)}
-                style={[
-                  styles.filter,
-                  {
-                    borderColor: theme.border,
-                    backgroundColor:
-                      archive === isArchived ? theme.accentSoft : theme.surface,
-                  },
-                ]}
-              >
-                <Type
-                  variant="label"
-                  tone={archive === isArchived ? "accentInk" : "muted"}
-                >
-                  {isArchived ? "Archive" : "Active"}
-                </Type>
-              </Pressable>
-            ))}
-          </View>
+          <ChoiceList
+            values={applicationFilters}
+            selected={filter}
+            onChange={(value) => setFilter(value as ApplicationFilter)}
+          />
         </View>
       }
       ListEmptyComponent={
@@ -462,7 +475,7 @@ function Applications({
           title={
             search
               ? "No matches"
-              : archive
+              : filter === "Archived"
                 ? "No archived applications"
                 : "No applications yet"
           }
@@ -470,9 +483,9 @@ function Applications({
           <Type tone="muted">
             {search
               ? "Try another search."
-              : archive
+              : filter === "Archived"
                 ? "Closed applications will appear here."
-                : "Applications added on Hound Web will appear here."}
+                : "Add an application or choose another view."}
           </Type>
         </Message>
       }
@@ -482,6 +495,54 @@ function Applications({
         </Panel>
       )}
     />
+  );
+}
+
+function Interviews({
+  store,
+  open,
+}: {
+  store: Store;
+  open: (id: string) => void;
+}) {
+  const rounds = store.applications
+    .filter((application) => !application.deletedAt)
+    .flatMap((application) =>
+      application.rounds.map((round) => ({ application, round })),
+    )
+    .sort((a, b) => a.round.date.localeCompare(b.round.date));
+  return (
+    <>
+      <Type variant="title" accessibilityRole="header">
+        Interviews
+      </Type>
+      {!rounds.length && (
+        <Message title="No interview rounds">
+          <Type tone="muted">Schedule a round from an application.</Type>
+        </Message>
+      )}
+      {(["Upcoming", "Completed", "Skipped"] as const).map((status) => {
+        const results = rounds.filter(({ round }) => round.status === status);
+        return (
+          results.length > 0 && (
+            <Panel key={status}>
+              <Type variant="heading">{status}</Type>
+              {results.map(({ application, round }) => (
+                <SummaryRow
+                  key={round.id}
+                  title={round.title}
+                  meta={application.company}
+                  trailing={[formatDate(round.date), round.time]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  onPress={() => open(application.id)}
+                />
+              ))}
+            </Panel>
+          )
+        );
+      })}
+    </>
   );
 }
 
@@ -610,6 +671,7 @@ function ApplicationDetail({
   refreshing,
   onBack,
   onSaveStage,
+  saveChange,
 }: {
   id: string;
   application?: Application;
@@ -618,6 +680,7 @@ function ApplicationDetail({
   refreshing: boolean;
   onBack: () => void;
   onSaveStage: SaveStage;
+  saveChange: SaveChange;
 }) {
   const theme = useTheme();
   const [picking, setPicking] = useState(false);
@@ -829,35 +892,13 @@ function ApplicationDetail({
                 </>
               ) : null}
             </Panel>
-            {application.notes ? (
-              <Panel>
-                <Type variant="heading">Notes</Type>
-                <Type>{application.notes}</Type>
-              </Panel>
-            ) : null}
-            {application.rounds.length > 0 && (
-              <Panel>
-                <Type variant="heading">Interview rounds</Type>
-                {application.rounds.map((round) => (
-                  <View
-                    key={round.id}
-                    style={[styles.summaryRow, { borderColor: theme.divider }]}
-                  >
-                    <View style={styles.rowLabels}>
-                      <Type variant="label">{round.title}</Type>
-                      <Type variant="meta" tone="muted">
-                        {round.status}
-                      </Type>
-                    </View>
-                    <Type variant="meta" tone="muted">
-                      {[formatDate(round.date), round.time]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Type>
-                  </View>
-                ))}
-              </Panel>
-            )}
+            <ApplicationActivities
+              application={application}
+              revision={revision}
+              refresh={refresh}
+              saveChange={saveChange}
+              onDeleted={onBack}
+            />
           </>
         ) : (
           <Message title="Application unavailable">

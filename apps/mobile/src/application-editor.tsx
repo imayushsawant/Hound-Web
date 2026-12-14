@@ -1,0 +1,441 @@
+import {
+  archivedStages,
+  day,
+  formatDate,
+  stages,
+  type Application,
+  type Round,
+  type Stage,
+  type Store,
+} from "@hound/core/domain";
+import { exportApplicationNotes, exportRoundNotes } from "@hound/core/notes";
+import { randomUUID } from "expo-crypto";
+import { useState } from "react";
+import { WorkspaceError } from "./api";
+import {
+  AsyncAction,
+  calendarDate,
+  RecordForm,
+  type Field,
+  type RefreshWorkspace,
+} from "./forms";
+import { NotesPanel } from "./notes";
+import { shareFile } from "./share-file";
+import { Button, Panel, Type } from "./ui";
+import type { SaveChange } from "./workspace";
+
+type EditingContext = {
+  revision: number;
+  refresh?: RefreshWorkspace;
+  saveChange: SaveChange;
+};
+const basicFields = [
+  { name: "company", label: "Company" },
+  { name: "role", label: "Role" },
+  { name: "location", label: "Location" },
+  { name: "employment", label: "Employment" },
+  { name: "workMode", label: "Work mode" },
+  { name: "source", label: "Source" },
+  { name: "url", label: "Job URL" },
+  { name: "applied", label: "Date applied", placeholder: "YYYY-MM-DD" },
+  { name: "compensation", label: "Compensation" },
+  { name: "nextAction", label: "Next step" },
+  { name: "outcome", label: "Outcome" },
+  { name: "offer", label: "Offer details", multiline: true },
+  { name: "rejection", label: "Rejection notes", multiline: true },
+] satisfies Field[];
+const roundStatuses = ["Upcoming", "Completed", "Skipped"] as const;
+const roundFields = [
+  { name: "title", label: "Round name" },
+  { name: "date", label: "Date", placeholder: "YYYY-MM-DD" },
+  { name: "time", label: "Time", placeholder: "HH:MM" },
+  { name: "status", label: "Status", choices: roundStatuses },
+  { name: "nextAction", label: "Next step" },
+  { name: "technicalTopics", label: "Technical topics", multiline: true },
+  { name: "outcome", label: "Outcome", multiline: true },
+] satisfies Field[];
+
+export function changeApplication(
+  store: Store,
+  id: string,
+  change: (record: Application) => Application,
+): Store {
+  if (
+    !store.applications.some((record) => record.id === id && !record.deletedAt)
+  )
+    throw new WorkspaceError("This application is no longer available.", 404);
+  return {
+    ...store,
+    applications: store.applications.map((record) =>
+      record.id === id
+        ? { ...change(record), updated: new Date().toISOString().slice(0, 10) }
+        : record,
+    ),
+  };
+}
+
+const stringFields = (fields: readonly Field[], values: object) =>
+  Object.fromEntries(
+    fields.map(({ name }) => [
+      name,
+      (values as Record<string, string | undefined>)[name] ?? "",
+    ]),
+  );
+
+export function ApplicationEditor({
+  application,
+  revision,
+  refresh,
+  saveChange,
+  onClose,
+  onCreated,
+}: EditingContext & {
+  application?: Application;
+  onClose: () => void;
+  onCreated?: (id: string) => void;
+}) {
+  const [id] = useState(() => application?.id ?? randomUUID());
+  const fields = application
+    ? basicFields
+    : [
+        ...basicFields,
+        { name: "stage", label: "Stage", choices: stages },
+        {
+          name: "withdrawalReason",
+          label: "Reason if withdrawn",
+          multiline: true,
+        },
+      ];
+  const initial = application
+    ? stringFields(fields, application)
+    : { ...stringFields(fields, {}), stage: "Saved", employment: "Full-time" };
+  return (
+    <RecordForm
+      title={application ? "Edit application" : "Add application"}
+      initial={initial}
+      fields={fields}
+      revision={revision}
+      refresh={refresh}
+      close={onClose}
+      save={async (values, changed, expected) => {
+        const companyName = values.company.trim();
+        const role = values.role.trim();
+        if (!companyName || !role) throw new Error("Enter a company and role.");
+        calendarDate(values.applied);
+        const stage = values.stage as Stage;
+        if (
+          !application &&
+          stage === "Withdrawn" &&
+          !values.withdrawalReason.trim()
+        )
+          throw new Error("Enter a reason for withdrawing.");
+        await saveChange((store) => {
+          const moveCompany = !application || changed.company !== undefined;
+          const existing =
+            moveCompany &&
+            store.companies.find(
+              (company) =>
+                company.name.toLowerCase() === companyName.toLowerCase(),
+            );
+          const canonical = existing ? existing.name : companyName;
+          const withCompany =
+            moveCompany && !existing
+              ? {
+                  ...store,
+                  companies: [
+                    ...store.companies,
+                    { name: canonical, domain: "", overview: "", notes: "" },
+                  ],
+                }
+              : store;
+          if (application) {
+            return changeApplication(withCompany, id, (record) => ({
+              ...record,
+              ...changed,
+              ...(moveCompany && { company: canonical }),
+              ...(changed.role !== undefined && { role }),
+            }));
+          }
+          const created: Application = {
+            ...stringFields(basicFields, values),
+            id,
+            company: canonical,
+            role,
+            stage,
+            updated: day(),
+            location: values.location,
+            source: values.source,
+            url: values.url,
+            applied: values.applied,
+            employment: values.employment,
+            nextAction: values.nextAction,
+            offer: values.offer,
+            rejection: values.rejection,
+            notes: "",
+            followUpDone: false,
+            resumeId: null,
+            resumeName: "",
+            rounds: [],
+            ...(stage === "Withdrawn" && {
+              withdrawalReason: values.withdrawalReason.trim(),
+            }),
+          };
+          return {
+            ...withCompany,
+            applications: [created, ...store.applications],
+          };
+        }, expected);
+        if (!application) onCreated?.(id);
+      }}
+    />
+  );
+}
+
+export function ApplicationActivities({
+  application,
+  revision,
+  refresh,
+  saveChange,
+  onDeleted,
+}: EditingContext & {
+  application: Application;
+  onDeleted: () => void;
+}) {
+  const [edit, setEdit] = useState(false);
+  const [roundId, setRoundId] = useState<"new" | string>();
+  const round = application.rounds.find((item) => item.id === roundId);
+  const change = (
+    update: (current: Application) => Application,
+    expected = revision,
+  ) =>
+    saveChange(
+      (store) => changeApplication(store, application.id, update),
+      expected,
+    );
+  const context = { revision, refresh, saveChange };
+
+  return (
+    <>
+      <Panel>
+        <Type variant="heading">Manage application</Type>
+        <Button
+          label="Edit application"
+          secondary
+          onPress={() => setEdit(true)}
+        />
+        <AsyncAction
+          label="Move to Recycle bin"
+          confirm="You can restore this application for one month."
+          run={async () => {
+            await change((current) => ({
+              ...current,
+              deletedAt: new Date().toISOString(),
+            }));
+            onDeleted();
+          }}
+        />
+      </Panel>
+      <NotesPanel
+        label="Application notes"
+        value={application.notes}
+        revision={revision}
+        refresh={refresh}
+        save={(notes, expected) =>
+          change((current) => ({ ...current, notes }), expected)
+        }
+      />
+      <Panel>
+        <Type variant="heading">Interview rounds</Type>
+        <Button
+          secondary
+          label="Schedule interview"
+          onPress={() => setRoundId("new")}
+        />
+        <AsyncAction
+          label="Export application and round notes"
+          run={() =>
+            shareFile(
+              application.company + "-notes.md",
+              exportApplicationNotes(application),
+              "text/markdown",
+            )
+          }
+        />
+      </Panel>
+      {application.rounds.map((item, index) => (
+        <Panel key={item.id}>
+          <Type variant="heading">{item.title}</Type>
+          <Type tone="muted">
+            {[formatDate(item.date), item.time, item.status]
+              .filter(Boolean)
+              .join(" · ")}
+          </Type>
+          {item.nextAction && <Type>{item.nextAction}</Type>}
+          {item.technicalTopics && (
+            <Type tone="muted">{item.technicalTopics}</Type>
+          )}
+          {item.outcome && <Type>{item.outcome}</Type>}
+          <Button
+            label="Edit round"
+            secondary
+            onPress={() => setRoundId(item.id)}
+          />
+          <NotesPanel
+            label="Preparation notes"
+            value={item.prep}
+            revision={revision}
+            refresh={refresh}
+            save={(prep, expected) =>
+              change(
+                (current) => withRound(current, item.id, { prep }),
+                expected,
+              )
+            }
+          />
+          <NotesPanel
+            label="Interview notes"
+            value={item.notes}
+            revision={revision}
+            refresh={refresh}
+            save={(notes, expected) =>
+              change(
+                (current) => withRound(current, item.id, { notes }),
+                expected,
+              )
+            }
+          />
+          <AsyncAction
+            label="Export round notes"
+            run={() =>
+              shareFile(
+                item.title + ".md",
+                exportRoundNotes(application, item, index),
+                "text/markdown",
+              )
+            }
+          />
+          <AsyncAction
+            label="Delete round"
+            confirm="This removes the interview round and its notes."
+            run={() =>
+              change((current) => ({
+                ...current,
+                rounds: current.rounds.filter(
+                  (candidate) => candidate.id !== item.id,
+                ),
+              }))
+            }
+          />
+        </Panel>
+      ))}
+      {edit && (
+        <ApplicationEditor
+          {...context}
+          application={application}
+          onClose={() => setEdit(false)}
+        />
+      )}
+      {roundId && (round || roundId === "new") && (
+        <RecordForm
+          title={round ? "Edit interview round" : "Schedule interview"}
+          initial={
+            round
+              ? stringFields(roundFields, round)
+              : {
+                  ...stringFields(roundFields, {}),
+                  date: day(1),
+                  status: "Upcoming",
+                }
+          }
+          fields={roundFields}
+          revision={revision}
+          refresh={refresh}
+          close={() => setRoundId(undefined)}
+          save={(values, changed, expected) => {
+            const title = values.title.trim();
+            if (!title) throw new Error("Enter a round name.");
+            calendarDate(values.date, true);
+            if (values.time && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(values.time))
+              throw new Error("Enter a time in HH:MM format.");
+            if (round)
+              return change(
+                (current) =>
+                  withRound(current, round.id, {
+                    ...changed,
+                    ...(changed.title !== undefined && { title }),
+                  }),
+                expected,
+              );
+            const id = randomUUID();
+            return change(
+              (current) => ({
+                ...current,
+                stage: ["Saved", "Applied", "Screening", "OA"].includes(
+                  current.stage,
+                )
+                  ? "Interview"
+                  : current.stage,
+                rounds: [
+                  ...current.rounds,
+                  {
+                    ...values,
+                    id,
+                    title,
+                    date: values.date,
+                    status: values.status as Round["status"],
+                    prep: "",
+                    notes: "",
+                  },
+                ],
+              }),
+              expected,
+            );
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function withRound(
+  application: Application,
+  id: string,
+  change: Partial<Round>,
+) {
+  if (!application.rounds.some((round) => round.id === id))
+    throw new WorkspaceError("This round is no longer available.", 404);
+  return {
+    ...application,
+    rounds: application.rounds.map((round) =>
+      round.id === id ? { ...round, ...change } : round,
+    ),
+  };
+}
+
+export const applicationFilters = [
+  "Active",
+  "All applications",
+  "Saved",
+  "Follow-ups",
+  "Offers",
+  "Archived",
+] as const;
+export type ApplicationFilter = (typeof applicationFilters)[number];
+export function matchesApplicationFilter(
+  application: Application,
+  filter: ApplicationFilter,
+  followUpDays: number,
+  next: (application: Application, days: number) => string,
+) {
+  if (application.deletedAt) return false;
+  const archived = archivedStages.includes(application.stage);
+  if (filter === "Archived") return archived;
+  if (archived) return false;
+  if (filter === "Active")
+    return application.stage !== "Offer" && application.stage !== "Saved";
+  if (filter === "Saved") return application.stage === "Saved";
+  if (filter === "Offers") return application.stage === "Offer";
+  if (filter === "Follow-ups")
+    return next(application, followUpDays) === "Follow up";
+  return true;
+}
