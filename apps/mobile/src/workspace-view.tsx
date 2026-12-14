@@ -225,6 +225,7 @@ export function WorkspaceView({
                   revision={revision}
                   refresh={refresh}
                   saveChange={saveChange}
+                  getToken={getToken}
                 />
               )}
               {tab === "Companies" && (

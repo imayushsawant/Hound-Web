@@ -15,7 +15,6 @@ import {
 } from "@hound/core/email-reminders";
 import {
   boardCalendarMonth,
-  boardCheckDue,
   boardCheckedOn,
   boardNextCheck,
   changeBoardFrequency,
@@ -23,7 +22,15 @@ import {
   markBoardChecked,
 } from "@hound/core/job-board-schedule";
 import { randomUUID } from "expo-crypto";
-import { ChevronLeft, ExternalLink, Pencil, Search } from "lucide-react-native";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronUp,
+  ExternalLink,
+  Pencil,
+  Search,
+  Trash2,
+} from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
   BackHandler,
@@ -444,10 +451,11 @@ export function JobBoards({
   revision,
   refresh,
   saveChange,
-}: Props & { today: string }) {
+  getToken,
+}: Props & { today: string; getToken?: GetToken }) {
+  const theme = useTheme();
   const [editing, setEditing] = useState<string>();
   const [selected, setSelected] = useState<string>();
-  const board = store.boards.find(({ id }) => id === selected);
   const editedBoard = store.boards.find(({ id }) => id === editing);
   const update = (
     id: string,
@@ -468,88 +476,128 @@ export function JobBoards({
   return (
     <>
       <Type variant="title" accessibilityRole="header">
-        {board?.name ?? "Job boards"}
+        Job boards
       </Type>
-      {board ? (
-        <>
-          <Button
-            secondary
-            label="All job boards"
-            onPress={() => setSelected(undefined)}
-          />
-          <Panel>
-            <Type variant="heading">Check-in schedule</Type>
-            <Type tone="muted">
-              Last checked {board.checked ? formatDate(board.checked) : "—"} ·
-              Next check {formatDate(boardNextCheck(board, today))}
-            </Type>
-            <BoardCalendar key={board.id} board={board} today={today} />
-            {boardCheckedOn(board, today) ? (
-              <Type tone="positive">Checked today</Type>
-            ) : (
-              <AsyncAction
-                label="Mark checked today"
-                run={() =>
-                  update(board.id, (item) => markBoardChecked(item, today))
-                }
+      <Button label="Add job board" onPress={() => setEditing("new")} />
+      {store.boards.map((board) => {
+        const expanded = selected === board.id;
+        const Chevron = expanded ? ChevronUp : ChevronDown;
+        const lastChecked = board.checked
+          ? formatDate(board.checked)
+          : "Not yet";
+        const nextCheck = boardNextCheck(board, today);
+        const website = companyWebsite(board.url);
+
+        return (
+          <Panel key={board.id} compact>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              onPress={() =>
+                setSelected((current) =>
+                  current === board.id ? undefined : board.id,
+                )
+              }
+              style={({ pressed }) => [
+                styles.boardSummary,
+                { opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              <CompanyLogo
+                name={board.name}
+                domain={board.url}
+                getToken={getToken}
               />
+              <View style={styles.boardIdentity}>
+                <Type variant="heading">{board.name}</Type>
+                <View style={styles.boardDates}>
+                  <View>
+                    <Type variant="meta" tone="muted">
+                      Last checked
+                    </Type>
+                    <Type variant="meta">{lastChecked}</Type>
+                  </View>
+                  <View>
+                    <Type variant="meta" tone="muted">
+                      Next check-in
+                    </Type>
+                    <Type
+                      variant="meta"
+                      tone={nextCheck === today ? "accentInk" : "text"}
+                    >
+                      {formatDate(nextCheck)}
+                    </Type>
+                  </View>
+                </View>
+              </View>
+              <Chevron size={16} color={theme.muted} />
+            </Pressable>
+            {expanded && (
+              <View
+                style={[styles.boardSchedule, { borderColor: theme.divider }]}
+              >
+                <View style={styles.boardTools}>
+                  <Type variant="label" style={styles.boardIdentity}>
+                    Check-in schedule
+                  </Type>
+                  <IconButton
+                    icon={Pencil}
+                    label="Edit job board"
+                    onPress={() => setEditing(board.id)}
+                  />
+                </View>
+                <BoardCalendar board={board} today={today} />
+                {board.description ? (
+                  <Type tone="muted">{board.description}</Type>
+                ) : null}
+                <View style={styles.boardTools}>
+                  <View style={styles.boardIdentity}>
+                    {boardCheckedOn(board, today) ? (
+                      <Type tone="positive">Checked today</Type>
+                    ) : (
+                      <AsyncAction
+                        label="Mark checked today"
+                        run={() =>
+                          update(board.id, (item) =>
+                            markBoardChecked(item, today),
+                          )
+                        }
+                      />
+                    )}
+                  </View>
+                  {website ? (
+                    <AsyncAction
+                      icon={ExternalLink}
+                      label="Open job board"
+                      run={() => Linking.openURL(website)}
+                    />
+                  ) : null}
+                  <AsyncAction
+                    icon={Trash2}
+                    label="Remove job board"
+                    confirm="This removes the board and its check-in history."
+                    run={() =>
+                      saveChange(
+                        (latest) => ({
+                          ...latest,
+                          boards: latest.boards.filter(
+                            ({ id }) => id !== board.id,
+                          ),
+                        }),
+                        revision,
+                      )
+                    }
+                  />
+                </View>
+              </View>
             )}
           </Panel>
-          <Panel>
-            {board.description ? <Type>{board.description}</Type> : null}
-            {board.url && safeUrl(board.url) ? (
-              <AsyncAction
-                label="Open job board"
-                run={() => Linking.openURL(safeUrl(board.url))}
-              />
-            ) : null}
-            <Button
-              secondary
-              label="Edit job board"
-              onPress={() => setEditing(board.id)}
-            />
-            <AsyncAction
-              label="Remove job board"
-              confirm="This removes the board and its check-in history."
-              run={async () => {
-                await saveChange(
-                  (latest) => ({
-                    ...latest,
-                    boards: latest.boards.filter(({ id }) => id !== board.id),
-                  }),
-                  revision,
-                );
-                setSelected(undefined);
-              }}
-            />
-          </Panel>
-        </>
-      ) : (
-        <>
-          <Button label="Add job board" onPress={() => setEditing("new")} />
-          {store.boards.length ? (
-            store.boards.map((item) => (
-              <Panel key={item.id}>
-                <Button
-                  secondary
-                  label={item.name}
-                  onPress={() => setSelected(item.id)}
-                />
-                <Type tone={boardCheckDue(item, today) ? "accentInk" : "muted"}>
-                  {boardCheckDue(item, today)
-                    ? "Check-in due"
-                    : "Next check " + formatDate(boardNextCheck(item, today))}
-                </Type>
-              </Panel>
-            ))
-          ) : (
-            <Message title="No job boards yet">
-              <Type tone="muted">
-                Add a job board to schedule its check-ins.
-              </Type>
-            </Message>
-          )}
-        </>
+        );
+      })}
+      {!store.boards.length && (
+        <Message title="No job boards yet">
+          <Type tone="muted">Add a job board to schedule its check-ins.</Type>
+        </Message>
       )}
       {editing && (editedBoard || editing === "new") && (
         <RecordForm
@@ -644,12 +692,18 @@ export function JobBoards({
 function BoardCalendar({ board, today }: { board: Board; today: string }) {
   const theme = useTheme();
   const [offset, setOffset] = useState(0);
-  const month = new Date(today.slice(0, 7) + "-01");
-  month.setUTCMonth(month.getUTCMonth() + offset);
-  const { leadingDays, days } = boardCalendarMonth(
-    initializeBoardTracking(board, today),
-    month.toISOString().slice(0, 10),
+  const target = new Date(today.slice(0, 7) + "-01");
+  target.setUTCMonth(target.getUTCMonth() + offset);
+  const { month, leadingDays, days } = boardCalendarMonth(
+    board,
+    today,
+    target.toISOString().slice(0, 10),
   );
+  const states = {
+    checked: { label: "Checked", fill: theme.positiveSoft, tone: "positive" },
+    missed: { label: "Missed", fill: theme.negativeSoft, tone: "negative" },
+    upcoming: { label: "Scheduled", fill: theme.accentSoft, tone: "accentInk" },
+  } as const;
   return (
     <>
       <View style={styles.calendarHeading}>
@@ -657,7 +711,7 @@ function BoardCalendar({ board, today }: { board: Board; today: string }) {
           accessibilityRole="button"
           accessibilityLabel="Previous month"
           hitSlop={10}
-          onPress={() => setOffset(offset - 1)}
+          onPress={() => setOffset((current) => current - 1)}
         >
           <Type tone="accentInk">‹</Type>
         </Pressable>
@@ -672,7 +726,7 @@ function BoardCalendar({ board, today }: { board: Board; today: string }) {
           accessibilityRole="button"
           accessibilityLabel="Next month"
           hitSlop={10}
-          onPress={() => setOffset(offset + 1)}
+          onPress={() => setOffset((current) => current + 1)}
         >
           <Type tone="accentInk">›</Type>
         </Pressable>
@@ -689,53 +743,25 @@ function BoardCalendar({ board, today }: { board: Board; today: string }) {
           <View key={index} style={styles.date} />
         ))}
         {days.map(({ date, status }) => {
-          const past = Boolean(status) && status !== "checked" && date < today;
+          const state = status ? states[status] : undefined;
           return (
             <View
               key={date}
               accessible
-              accessibilityLabel={[
-                date,
-                status === "checked"
-                  ? "Checked"
-                  : past
-                    ? "Missed"
-                    : status
-                      ? "Scheduled"
-                      : "",
-              ]
-                .filter(Boolean)
-                .join(", ")}
+              accessibilityLabel={state ? `${date}, ${state.label}` : date}
               style={styles.date}
             >
               <Type
                 variant="label"
                 style={[
                   styles.day,
-                  {
-                    backgroundColor:
-                      status === "checked"
-                        ? theme.positiveSoft
-                        : past
-                          ? theme.negativeSoft
-                          : status
-                            ? theme.accentSoft
-                            : theme.surface,
-                  },
+                  { backgroundColor: state?.fill ?? theme.surface },
                   date === today && {
                     borderWidth: 1,
                     borderColor: theme.accentInk,
                   },
                 ]}
-                tone={
-                  status === "checked"
-                    ? "positive"
-                    : past
-                      ? "negative"
-                      : status
-                        ? "accentInk"
-                        : "muted"
-                }
+                tone={state?.tone ?? "muted"}
               >
                 {Number(date.slice(-2))}
               </Type>
@@ -743,14 +769,40 @@ function BoardCalendar({ board, today }: { board: Board; today: string }) {
           );
         })}
       </View>
-      <Type variant="meta" tone="muted">
-        Blue scheduled · Green checked · Red missed
-      </Type>
+      <View style={styles.calendarLegend}>
+        {[states.upcoming, states.checked, states.missed].map(
+          ({ label, tone }) => (
+            <View key={label} style={styles.legendItem}>
+              <View
+                style={[styles.legendDot, { backgroundColor: theme[tone] }]}
+              />
+              <Type variant="meta" tone="muted">
+                {label}
+              </Type>
+            </View>
+          ),
+        )}
+      </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  boardSummary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 3,
+  },
+  boardIdentity: { flex: 1, minWidth: 0, gap: 4 },
+  boardDates: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 18,
+    rowGap: 3,
+  },
+  boardSchedule: { borderTopWidth: 1, marginTop: 4, gap: 7 },
+  boardTools: { flexDirection: "row", alignItems: "center", gap: 2 },
   calendarHeading: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -758,6 +810,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
   },
   calendar: { flexDirection: "row", flexWrap: "wrap" },
+  calendarLegend: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  legendDot: { width: 7, height: 7, borderRadius: 4 },
   date: { width: "14.285%", padding: 2, alignItems: "center" },
   day: {
     borderRadius: 5,
