@@ -115,6 +115,8 @@ export function WorkspaceView({
   const timeZone = reminders.data?.preferences.timeZone;
   const boardToday = timeZone ? localCalendarDate(timeZone) : day();
   const [tab, setTab] = useState<Tab>("Overview");
+  const [applicationFilter, setApplicationFilter] =
+    useState<ApplicationFilter>("Active");
   const [selection, setSelection] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [showConnection, setShowConnection] = useState(false);
@@ -186,17 +188,28 @@ export function WorkspaceView({
               refreshing={refreshing}
               syncError={syncError}
               create={() => setCreating(true)}
+              filter={applicationFilter}
+              onFilter={setApplicationFilter}
             />
           ) : (
             <ScrollView
               key={tab}
               style={styles.fill}
+              overScrollMode="never"
               contentContainerStyle={styles.screen}
               {...scrollProps}
             >
               {syncStatus}
               {tab === "Overview" && (
-                <Overview store={store} open={setSelection} openTab={setTab} />
+                <Overview
+                  store={store}
+                  open={setSelection}
+                  openInterviews={() => setTab("Interviews")}
+                  openApplications={(filter) => {
+                    setApplicationFilter(filter);
+                    setTab("Applications");
+                  }}
+                />
               )}
               {tab === "Job boards" && (
                 <JobBoards
@@ -367,11 +380,13 @@ export function WorkspaceView({
 function Overview({
   store,
   open,
-  openTab,
+  openInterviews,
+  openApplications,
 }: {
   store: Store;
   open: (id: string) => void;
-  openTab: (tab: Tab) => void;
+  openInterviews: () => void;
+  openApplications: (filter: ApplicationFilter) => void;
 }) {
   const theme = useTheme();
   const applications = store.applications.filter((item) => !item.deletedAt);
@@ -402,16 +417,13 @@ function Overview({
   ];
   const recent = applications
     .filter((item) => !archivedStages.includes(item.stage))
-    .slice(0, 4);
+    .slice(0, 2);
 
   return (
     <>
-      <View>
-        <Type variant="title" accessibilityRole="header">
-          Overview
-        </Type>
-        <Type tone="muted">Your applications, interviews, and next steps.</Type>
-      </View>
+      <Type variant="title" accessibilityRole="header">
+        Overview
+      </Type>
       <View
         style={[
           styles.metrics,
@@ -426,21 +438,24 @@ function Overview({
               index > 0 && { borderLeftWidth: 1, borderColor: theme.border },
             ]}
           >
-            <Icon size={16} strokeWidth={1.8} color={theme.accentInk} />
-            <Type variant="metric">{value}</Type>
+            <View style={styles.metricValue}>
+              <Icon size={16} strokeWidth={1.8} color={theme.accentInk} />
+              <Type variant="metric">{value}</Type>
+            </View>
             <Type variant="meta" tone="muted">
               {label}
             </Type>
           </View>
         ))}
       </View>
-      <Panel>
-        <Type variant="heading" accessibilityRole="header">
-          Upcoming interviews
-        </Type>
+      <Panel compact>
+        <OverviewHeading
+          title="Upcoming interviews"
+          open={interviews.length > 2 ? openInterviews : undefined}
+        />
         {interviews.length ? (
           interviews
-            .slice(0, 5)
+            .slice(0, 2)
             .map(({ application, round }) => (
               <SummaryRow
                 key={round.id}
@@ -457,11 +472,16 @@ function Overview({
         )}
       </Panel>
       {followups.length > 0 && (
-        <Panel>
-          <Type variant="heading" accessibilityRole="header">
-            Follow-ups due
-          </Type>
-          {followups.slice(0, 5).map((application) => (
+        <Panel compact>
+          <OverviewHeading
+            title="Follow-ups due"
+            open={
+              followups.length > 2
+                ? () => openApplications("Follow-ups")
+                : undefined
+            }
+          />
+          {followups.slice(0, 2).map((application) => (
             <SummaryRow
               key={application.id}
               title={application.company}
@@ -471,23 +491,15 @@ function Overview({
           ))}
         </Panel>
       )}
-      <Panel>
-        <View style={styles.sectionHeading}>
-          <Type variant="heading" accessibilityRole="header">
-            Recent applications
-          </Type>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => openTab("Applications")}
-            style={styles.textAction}
-          >
-            <Type variant="meta" tone="accentInk">
-              View all
-            </Type>
-            <ArrowUpRight size={13} color={theme.accentInk} />
-          </Pressable>
-        </View>
+      <Panel compact>
+        <OverviewHeading
+          title="Recent applications"
+          open={
+            recent.length
+              ? () => openApplications("All applications")
+              : undefined
+          }
+        />
         {recent.length ? (
           recent.map((application) => (
             <ApplicationRow
@@ -504,6 +516,37 @@ function Overview({
   );
 }
 
+function OverviewHeading({
+  title,
+  open,
+}: {
+  title: string;
+  open?: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.sectionHeading}>
+      <Type variant="heading" accessibilityRole="header">
+        {title}
+      </Type>
+      {open && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View all ${title.toLowerCase()}`}
+          hitSlop={8}
+          onPress={open}
+          style={styles.textAction}
+        >
+          <Type variant="meta" tone="accentInk">
+            View all
+          </Type>
+          <ArrowUpRight size={13} color={theme.accentInk} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 function Applications({
   store,
   open,
@@ -511,6 +554,8 @@ function Applications({
   refreshing,
   syncError,
   create,
+  filter,
+  onFilter,
 }: {
   store: Store;
   open: (id: string) => void;
@@ -518,10 +563,11 @@ function Applications({
   refreshing: boolean;
   syncError?: string;
   create: () => void;
+  filter: ApplicationFilter;
+  onFilter: (filter: ApplicationFilter) => void;
 }) {
   const theme = useTheme();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<ApplicationFilter>("Active");
   const search = query.trim().toLowerCase();
   const applications = store.applications.filter(
     (item) =>
@@ -541,6 +587,7 @@ function Applications({
       data={applications}
       keyExtractor={(item) => item.id}
       keyboardShouldPersistTaps="handled"
+      overScrollMode="never"
       style={styles.fill}
       contentContainerStyle={styles.screen}
       refreshControl={
@@ -554,10 +601,12 @@ function Applications({
       }
       ListHeaderComponent={
         <View style={styles.listHeader}>
-          <Type variant="title" accessibilityRole="header">
-            Applications
-          </Type>
-          <Button label="Add application" onPress={create} />
+          <View style={styles.sectionHeading}>
+            <Type variant="title" accessibilityRole="header">
+              Applications
+            </Type>
+            <Button label="Add application" onPress={create} />
+          </View>
           {syncError && (
             <Type tone="negative" accessibilityLiveRegion="polite">
               {syncError}
@@ -583,7 +632,7 @@ function Applications({
           <ChoiceList
             values={applicationFilters}
             selected={filter}
-            onChange={(value) => setFilter(value as ApplicationFilter)}
+            onChange={(value) => onFilter(value as ApplicationFilter)}
           />
         </View>
       }
@@ -1115,8 +1164,8 @@ const styles = StyleSheet.create({
     maxWidth: 680,
     alignSelf: "center",
     padding: 16,
-    paddingBottom: 22,
-    gap: 14,
+    paddingVertical: 10,
+    gap: 10,
   },
   metrics: {
     flexDirection: "row",
@@ -1124,7 +1173,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
   },
-  metric: { flex: 1, paddingHorizontal: 11, paddingVertical: 12, gap: 3 },
+  metric: { flex: 1, paddingHorizontal: 10, paddingVertical: 8, gap: 2 },
+  metricValue: { flexDirection: "row", alignItems: "center", gap: 6 },
   sectionHeading: {
     flexDirection: "row",
     gap: 9,
@@ -1142,9 +1192,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    minHeight: 53,
+    minHeight: 44,
     borderTopWidth: 1,
-    paddingTop: 7,
+    paddingVertical: 3,
   },
   appRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 49 },
   companyTile: {

@@ -65,12 +65,19 @@ export function HoundHeader({
   );
 }
 
-export function Panel({ children }: { children: ReactNode }) {
+export function Panel({
+  children,
+  compact = false,
+}: {
+  children: ReactNode;
+  compact?: boolean;
+}) {
   const theme = useTheme();
   return (
     <View
       style={[
         styles.panel,
+        compact && styles.compactPanel,
         { backgroundColor: theme.surface, borderColor: theme.border },
       ]}
     >
@@ -202,6 +209,7 @@ const styles = StyleSheet.create({
   },
   wordmark: { fontFamily: font.display, fontSize: 21, lineHeight: 28 },
   panel: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
+  compactPanel: { padding: 12, gap: 6 },
   button: {
     minHeight: 46,
     flexDirection: "row",
