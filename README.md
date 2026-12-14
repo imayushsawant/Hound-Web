@@ -1,6 +1,6 @@
 <div align="center">
   <img src="public/hound.svg" width="72" height="72" alt="Hound logo" />
-  <h1>Hound Web</h1>
+  <h1>Hound</h1>
   <p>A personal workspace for tracking job applications, preparing for interviews, and keeping up with follow-ups.</p>
   <p><a href="https://hound.ayushsawant.dev/">Public walkthrough</a> · <a href="https://hound.ayushsawant.dev/workspace">Open workspace</a> · <a href="#quick-start">Run locally</a></p>
 </div>
@@ -122,7 +122,7 @@ The sender reserves quota in UTC. The defaults allow 90 daily and 2,400 monthly 
 
 ## Development
 
-Hound Web uses Next.js 16 (App Router), React 19, TypeScript, and CSS. Workspace data is accessed through `pg`, resume files through the AWS SDK for S3, and Markdown through React Markdown and `remark-gfm`.
+The browser app uses Next.js 16 (App Router), React 19, TypeScript, and CSS. Workspace data is accessed through `pg`, resume files through the AWS SDK for S3, and Markdown through React Markdown and `remark-gfm`.
 
 | Location                                       | Contents                                                          |
 | ---------------------------------------------- | ----------------------------------------------------------------- |
@@ -143,7 +143,7 @@ To verify the schema against a configured database in a transaction that rolls b
 
 ### Android app
 
-Hound Mobile is the Expo app in [`apps/mobile/`](apps/mobile/). It uses the same Clerk accounts and Next.js workspace API as the web app. The [shared workspace package](packages/core/) contains application models and rules used by both clients.
+The Android app lives in [`apps/mobile/`](apps/mobile/). One Hound account works in the app and in a browser. Both use the same Clerk instance, workspace API, and [workspace models and rules](packages/core/).
 
 1. Run `npm ci` from the repo root. Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and set `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` to the publishable key from the Clerk instance used by the backend. Enable that instance’s Native API and email code sign-in. Use an account that has completed workspace onboarding on the same backend.
 2. Set `EXPO_PUBLIC_HOUND_API_URL` to an HTTPS development deployment that includes `GET /api/workspace`. To test on your Wi-Fi with the local backend instead, bind Next.js to the computer’s Wi-Fi IPv4 address and use that address in the URL, for example `http://192.168.1.10:3001`.
@@ -154,7 +154,7 @@ Hound Mobile is the Expo app in [`apps/mobile/`](apps/mobile/). It uses the same
 
 3. Run `npm run mobile:go` and scan the QR code with Expo Go on Android. Use the same Wi-Fi network for the computer and phone. A tunnel for Metro can serve the JavaScript remotely. Account sync still needs a backend reachable by the phone.
 
-Email codes work with the Expo Go preview. **Other sign-in options** opens the same Clerk instance’s hosted sign-in for its enabled providers. Configure the Android package `dev.ayushsawant.hound` in Clerk before testing hosted sign-in in a standalone build. Signup, country onboarding, and account administration open on Hound Web. Return to the app after completing onboarding to refresh the workspace.
+Sign in with an email code or password in Expo Go. You can also create a Hound account and verify its email in the app. First-time workspace setup saves to the same account through `POST /api/workspace/onboarding`. The configured backend needs this endpoint before new accounts can finish setup.
 
 For an installable development client, open the [Hound Expo project](https://expo.dev/accounts/imayushsawants-team/projects/hound-mobile) or run the build from the app workspace. Keep the development Clerk key paired with its development backend. Expo Go reads these two public values from the app’s local environment when Metro starts. Restart Metro after changing them.
 

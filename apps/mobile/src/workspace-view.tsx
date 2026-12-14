@@ -40,7 +40,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { webUrl, WorkspaceError, type GetToken } from "./api";
+import { WorkspaceError, type GetToken } from "./api";
 import {
   ApplicationActivities,
   ApplicationEditor,
@@ -212,14 +212,6 @@ export function WorkspaceView({
                         ? "Changes to sample data stay in this preview."
                         : accountEmail || store.settings.country}
                     </Type>
-                    {getToken && (
-                      <AsyncAction
-                        label="Manage account on Hound Web"
-                        run={() =>
-                          Linking.openURL(webUrl("/workspace?view=settings"))
-                        }
-                      />
-                    )}
                     <Button
                       secondary
                       label={store.demo ? "Leave sample workspace" : "Sign out"}

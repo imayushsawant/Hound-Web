@@ -4,20 +4,15 @@ import {
   type WorkspaceSnapshot,
 } from "@hound/core/workspace-api";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
-  AppState,
-  Linking,
-  StyleSheet,
-  View,
-} from "react-native";
-import {
+  completeWorkspaceOnboarding,
   fetchWorkspace,
   saveWorkspace,
-  webUrl,
   WorkspaceError,
   type GetToken,
 } from "./api";
+import { Onboarding } from "./onboarding";
 import { useTheme } from "./theme";
 import { Button, Message, Type } from "./ui";
 import { WorkspaceView } from "./workspace-view";
@@ -101,10 +96,10 @@ export function AccountWorkspace({
     if (busy.current) return;
     busy.current = true;
     setRefreshing(true);
-    setError(undefined);
     try {
       const next = await fetchWorkspace(getToken);
       receive(next);
+      setError(undefined);
       return next;
     } catch (caught) {
       if (caught instanceof WorkspaceError && caught.status === 401)
@@ -169,36 +164,31 @@ export function AccountWorkspace({
     void signOut().catch(() => setExitError(true));
   }
 
+  if (!snapshot && error?.code === workspaceOnboardingRequired) {
+    return (
+      <Onboarding
+        exit={exit}
+        exitError={exitError}
+        submit={async (preferences) => {
+          await completeWorkspaceOnboarding(getToken, preferences);
+          const workspace = await refresh();
+          if (!workspace)
+            throw new Error("Couldn’t open your workspace. Try again.");
+        }}
+      />
+    );
+  }
+
   if (!snapshot) {
     return (
       <View style={styles.loading}>
         {error ? (
           <Message
             title={
-              error.code === workspaceOnboardingRequired
-                ? "Set up your workspace"
-                : error.status === 401
-                  ? "Sign in again"
-                  : "Workspace unavailable"
+              error.status === 401 ? "Sign in again" : "Workspace unavailable"
             }
           >
             <Type tone="muted">{error.message}</Type>
-            {error.code === workspaceOnboardingRequired && (
-              <Button
-                label="Open Hound Web"
-                onPress={() => {
-                  void Linking.openURL(webUrl("/onboarding")).catch(() => {
-                    setError(
-                      new WorkspaceError(
-                        "Open Hound Web in your browser and finish setting up your workspace.",
-                        403,
-                        workspaceOnboardingRequired,
-                      ),
-                    );
-                  });
-                }}
-              />
-            )}
             <Button
               label="Try again"
               secondary

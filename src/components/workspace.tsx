@@ -3474,7 +3474,7 @@ function Settings({
         <div className="settings-row">
           <div>
             <h3>Restore workspace</h3>
-            <p>Replace your workspace with a Hound web backup.</p>
+            <p>Replace your workspace with a Hound backup.</p>
           </div>
           <button className="button" onClick={() => input.current?.click()}>
             <Upload size={15} />
@@ -3535,7 +3535,7 @@ function Settings({
                   );
                 }
               } catch {
-                notify("That file is not a valid Hound web backup.");
+                notify("That file is not a valid Hound backup.");
               }
               e.target.value = "";
             }}

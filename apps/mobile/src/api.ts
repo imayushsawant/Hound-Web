@@ -1,4 +1,5 @@
 import { validStore } from "@hound/core/domain";
+import type { OnboardingPreferences } from "@hound/core/onboarding";
 import type { WorkspaceSnapshot } from "@hound/core/workspace-api";
 
 export const publishableKey =
@@ -36,7 +37,11 @@ export type GetToken = (options?: {
 
 export async function houndRequest(
   getToken: GetToken,
-  path: "/api/workspace" | "/api/email-reminders" | "/api/resumes",
+  path:
+    | "/api/workspace"
+    | "/api/workspace/onboarding"
+    | "/api/email-reminders"
+    | "/api/resumes",
   method: "GET" | "PUT" | "POST" = "GET",
   body?: unknown,
 ) {
@@ -127,6 +132,14 @@ export async function saveWorkspace(
   return (await request(getToken, snapshot)).revision;
 }
 
-export function webUrl(path: string) {
-  return new URL(path, origin ?? "https://hound.ayushsawant.dev").href;
+export async function completeWorkspaceOnboarding(
+  getToken: GetToken,
+  preferences: OnboardingPreferences,
+) {
+  await houndRequest(
+    getToken,
+    "/api/workspace/onboarding",
+    "POST",
+    preferences,
+  );
 }

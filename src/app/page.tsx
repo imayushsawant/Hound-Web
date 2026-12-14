@@ -29,7 +29,6 @@ const structuredData = {
       "@id": `${siteUrl}#website`,
       url: siteUrl,
       name: siteName,
-      alternateName: "Hound Web",
       inLanguage: "en",
     },
     {
