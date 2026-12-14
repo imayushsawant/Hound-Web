@@ -1,5 +1,5 @@
 import type { WorkspaceSnapshot } from "@hound/core/workspace-api";
-import { ChevronDown } from "lucide-react-native";
+import { ChevronDown, ChevronUp, X } from "lucide-react-native";
 import { useState } from "react";
 import {
   Alert,
@@ -308,6 +308,7 @@ function FieldPicker({
   const theme = useTheme();
   const [query, setQuery] = useState("");
   const [listHeight, setListHeight] = useState(208);
+  const searchPlaceholder = field.dropdown?.searchPlaceholder;
   const typed = field.suggestions ? value.trim() : query.trim();
   const search = typed.toLowerCase();
   const groups: OptionGroup[] = field.dropdown
@@ -330,14 +331,6 @@ function FieldPicker({
       values: values.filter((option) => option.toLowerCase().includes(search)),
     }))
     .filter((group) => group.values.length);
-  const inputStyle = [
-    styles.input,
-    {
-      backgroundColor: theme.canvas,
-      color: theme.text,
-      borderColor: theme.border,
-    },
-  ];
   const triggerStyle = [styles.input, styles.pickerTrigger];
 
   function select(option: string) {
@@ -369,6 +362,42 @@ function FieldPicker({
             setOpen(true);
           }}
         />
+      ) : open && searchPlaceholder ? (
+        <View style={styles.searchTrigger}>
+          <TextInput
+            accessibilityLabel={searchPlaceholder}
+            value={query}
+            onChangeText={setQuery}
+            editable={!disabled}
+            autoFocus
+            autoCorrect={false}
+            placeholder={searchPlaceholder}
+            placeholderTextColor={theme.muted}
+            style={[triggerStyle, styles.pickerLabel, { color: theme.text }]}
+          />
+          {value && !query && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Clear ${field.label.toLowerCase()}`}
+              disabled={disabled}
+              onPress={() => select("")}
+              style={styles.pickerIcon}
+            >
+              <X size={16} color={theme.muted} />
+            </Pressable>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Close ${field.label.toLowerCase()} options`}
+            onPress={() => {
+              setOpen(false);
+              Keyboard.dismiss();
+            }}
+            style={styles.pickerIcon}
+          >
+            <ChevronUp size={16} color={theme.muted} />
+          </Pressable>
+        </View>
       ) : (
         <Pressable
           accessibilityRole="button"
@@ -377,7 +406,7 @@ function FieldPicker({
           disabled={disabled}
           style={[triggerStyle, styles.picker]}
           onPress={() => {
-            Keyboard.dismiss();
+            if (!searchPlaceholder) Keyboard.dismiss();
             setQuery("");
             setOpen(!open);
           }}
@@ -389,20 +418,6 @@ function FieldPicker({
         </Pressable>
       )}
       <OptionReveal open={open}>
-        {field.dropdown?.searchPlaceholder && (
-          <View style={styles.pickerSearch}>
-            <TextInput
-              accessibilityLabel={field.dropdown.searchPlaceholder}
-              value={query}
-              onChangeText={setQuery}
-              editable={!disabled}
-              autoCorrect={false}
-              placeholder={field.dropdown.searchPlaceholder}
-              placeholderTextColor={theme.muted}
-              style={inputStyle}
-            />
-          </View>
-        )}
         <ScrollView
           nestedScrollEnabled
           keyboardShouldPersistTaps="handled"
@@ -595,7 +610,13 @@ const styles = StyleSheet.create({
   pickerLabel: { flex: 1 },
   pickerFrame: { borderWidth: 1, borderRadius: 10, overflow: "hidden" },
   pickerTrigger: { borderWidth: 0, minHeight: 44 },
-  pickerSearch: { paddingHorizontal: 8, paddingBottom: 6 },
+  searchTrigger: { flexDirection: "row", alignItems: "center" },
+  pickerIcon: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   optionGroup: { paddingHorizontal: 10, paddingVertical: 8 },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   choice: {

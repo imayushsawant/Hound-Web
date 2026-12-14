@@ -61,11 +61,10 @@ const workModeField = {
 const sourceField = {
   name: "source",
   label: "Source",
-  placeholder: "Select source",
+  placeholder: "Search sources",
   dropdown: {
     searchPlaceholder: "Search sources",
     groups: [
-      { values: [""] },
       ...Object.entries(SOURCE_GROUPS).map(([label, values]) => ({
         label,
         values,
@@ -165,11 +164,11 @@ export function ApplicationEditor({
   const locationField = {
     name: "location",
     label: "Location",
-    placeholder: "Select location",
+    placeholder: "Search locations",
     dropdown: {
       searchPlaceholder: "Search locations",
       groups: [
-        { values: ["", "Remote"] },
+        { values: ["Remote"] },
         ...(local.length
           ? [{ label: `Cities in ${country}`, values: local }]
           : []),
