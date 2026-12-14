@@ -133,6 +133,8 @@ The browser app uses Next.js 16 (App Router), React 19, TypeScript, and CSS. Wor
 | [`src/lib/`](src/lib/)                         | Workspace models, browser storage, and server integrations.       |
 | [`database/migrations/`](database/migrations/) | SQL migrations for the workspace schema.                          |
 
+Confirm whether each product change should appear on both web and mobile or on a specific platform before implementing it. Check both versions for the effects of shared backend or workspace changes. See the [platform scope instructions](AGENTS.md#confirm-web-and-mobile-scope).
+
 Before opening a pull request, run the checks below and describe how you verified the change. Include screenshots for visible UI changes and document any new environment variables or migration steps.
 
 ```sh
