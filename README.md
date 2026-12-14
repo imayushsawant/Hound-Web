@@ -1,9 +1,11 @@
 <div align="center">
   <img src="public/hound.svg" width="72" height="72" alt="Hound logo" />
-  <h1>Hound Web</h1>
+  <h1>Hound</h1>
   <p>A personal workspace for tracking job applications, preparing for interviews, and keeping up with follow-ups.</p>
   <p><a href="https://hound.ayushsawant.dev/">Public walkthrough</a> · <a href="https://hound.ayushsawant.dev/workspace">Open workspace</a> · <a href="#quick-start">Run locally</a></p>
 </div>
+
+[Android testing shortcuts and Play release checklist](docs/HOUND-ANDROID-DEVELOPMENT.md)
 
 ## Features
 
@@ -122,7 +124,7 @@ The sender reserves quota in UTC. The defaults allow 90 daily and 2,400 monthly 
 
 ## Development
 
-Hound Web uses Next.js 16 (App Router), React 19, TypeScript, and CSS. Workspace data is accessed through `pg`, resume files through the AWS SDK for S3, and Markdown through React Markdown and `remark-gfm`.
+The browser app uses Next.js 16 (App Router), React 19, TypeScript, and CSS. Workspace data is accessed through `pg`, resume files through the AWS SDK for S3, and Markdown through React Markdown and `remark-gfm`.
 
 | Location                                       | Contents                                                          |
 | ---------------------------------------------- | ----------------------------------------------------------------- |
@@ -130,6 +132,8 @@ Hound Web uses Next.js 16 (App Router), React 19, TypeScript, and CSS. Workspace
 | [`src/components/`](src/components/)           | Workspace interface, landing tour, and bundled Stageshow kit.     |
 | [`src/lib/`](src/lib/)                         | Workspace models, browser storage, and server integrations.       |
 | [`database/migrations/`](database/migrations/) | SQL migrations for the workspace schema.                          |
+
+Confirm whether each product change should appear on both web and mobile or on a specific platform before implementing it. Check both versions for the effects of shared backend or workspace changes. See the [platform scope instructions](AGENTS.md#confirm-web-and-mobile-scope).
 
 Before opening a pull request, run the checks below and describe how you verified the change. Include screenshots for visible UI changes and document any new environment variables or migration steps.
 
@@ -143,9 +147,9 @@ To verify the schema against a configured database in a transaction that rolls b
 
 ### Android app
 
-Hound Mobile is the Expo app in [`apps/mobile/`](apps/mobile/). It uses the same Clerk accounts and Next.js workspace API as the web app. The [shared workspace package](packages/core/) contains application models and rules used by both clients.
+The Android app lives in [`apps/mobile/`](apps/mobile/). One Hound account works in the app and in a browser. Both use the same Clerk instance, workspace API, and [workspace models and rules](packages/core/).
 
-1. Run `npm ci` from the repo root. Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and set `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` to the publishable key from the Clerk instance used by the backend. Enable that instance’s Native API and email code sign-in. Use an account that has completed workspace onboarding on the same backend.
+1. Run `npm ci` from the repo root. Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and set `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` to the publishable key from the Clerk instance used by the backend. Enable that instance’s Native API and email code sign-in.
 2. Set `EXPO_PUBLIC_HOUND_API_URL` to an HTTPS development deployment that includes `GET /api/workspace`. To test on your Wi-Fi with the local backend instead, bind Next.js to the computer’s Wi-Fi IPv4 address and use that address in the URL, for example `http://192.168.1.10:3001`.
 
    ```sh
@@ -154,7 +158,17 @@ Hound Mobile is the Expo app in [`apps/mobile/`](apps/mobile/). It uses the same
 
 3. Run `npm run mobile:go` and scan the QR code with Expo Go on Android. Use the same Wi-Fi network for the computer and phone. A tunnel for Metro can serve the JavaScript remotely. Account sync still needs a backend reachable by the phone.
 
-For an installable development client, open the [Hound Expo project](https://expo.dev/accounts/im_ayushsawant/projects/hound) or run the build from the app workspace.
+In Expo Go, choose **Continue with email → Create an account** to verify a new email and test first-time workspace setup. The backend must include `POST /api/workspace/onboarding`. **Explore sample workspace** is available from sign-in, during onboarding, and in Account. Sample edits are discarded when you leave.
+
+Use **Account → Development → Replay onboarding** in a development preview to repeat setup with your existing account. The [Android testing shortcuts and Play release checklist](docs/HOUND-ANDROID-DEVELOPMENT.md) tracks each shortcut and how to verify it is disabled for release.
+
+The privacy policy is at `/privacy`. The public `/delete-account` page and the Android **Account → Privacy and account deletion** panel both submit deletion requests for the signed-in account. Before deploying, run `npm run db:migrate` and configure `CRON_SECRET` for the daily cleanup and `HOUND_PRIVACY_CONTACT_EMAIL` with a monitored inbox. Use Hound’s deletion flow for self-service deletion so account data and uploaded files are removed together. The job suspends the account before cleanup and allows outstanding requests and upload links to expire. Verify the full flow using a disposable account before opening it to users.
+
+Google uses Android’s native account picker in a development build. Use the Web OAuth client ID from the existing Google connection in Clerk, and register the Android package `dev.ayushsawant.hound` in the same Google Cloud project with the SHA-1 of the APK’s signing certificate. Register the package and SHA-256 fingerprint in Clerk, then set the two public Google client IDs from the app’s environment example. Use the Play signing certificate for builds distributed through Google Play. Expo Go previews support Email. [Clerk’s native Google setup](https://clerk.com/docs/expo/guides/configure/auth-strategies/sign-in-with-google)
+
+If the app says Google sign-in is still being configured, set `EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID` in `apps/mobile/.env.local` for the Clerk instance you use, restart Metro, and reopen that server in the installed development client. A client that already includes the Google native module can load the client ID from Metro without rebuilding. For builds that ship a bundled preview, set the Google IDs in the EAS environment selected by that build profile. Use a Hound-owned signing key when registering a build for production Google sign-in. The default `development` profile uses a shared Android debug certificate. [EAS environment variables](https://docs.expo.dev/eas/environment-variables/usage/)
+
+For an installable development client, open the [Hound Expo project](https://expo.dev/accounts/imayushsawants-team/projects/hound-mobile) or run the build from the app workspace. Keep the development Clerk key paired with its development backend. Expo Go reads these two public values from the app’s local environment when Metro starts. Restart Metro after changing them.
 
 ```sh
 cd apps/mobile
@@ -162,6 +176,8 @@ eas build --platform android --profile development
 ```
 
 Install the resulting APK on Android. From the repo root, run `npm run mobile` and open the development server in the installed Hound app. Metro serves JavaScript changes to both preview clients. Rebuild the APK after changing native dependencies or native configuration. Run `npm run mobile:typecheck` to check the mobile app.
+
+Use `eas build --platform android --profile preview` from `apps/mobile` for a signed APK that can test native Google sign-in without Metro. The `preview` EAS environment supplies the public Clerk publishable key, Hound API URL, and Google client IDs. Register the signing certificate for this APK with Google Cloud and Clerk. Because the signed preview and the debug APK use the same package name with different certificates, Android requires removing the debug APK before installing the signed preview. This clears the session stored on that device.
 
 ## License and credits
 

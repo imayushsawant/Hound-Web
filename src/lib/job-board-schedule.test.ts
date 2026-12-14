@@ -80,4 +80,23 @@ describe("job board calendars", () => {
     expect(boardNextCheck(monthEnd, "2028-02-29")).toBe("2028-03-01");
     expect(status(monthEnd, "2028-03-02", "2028-03-01")).toBe("missed");
   });
+
+  it("marks check-ins relative to today when browsing another month", () => {
+    const today = "2027-01-03";
+    const december = boardCalendarMonth(board, today, "2026-12-01");
+    expect(december.days).toContainEqual({
+      date: "2026-12-12",
+      status: "checked",
+    });
+    expect(december.days).toContainEqual({
+      date: "2026-12-14",
+      status: "missed",
+    });
+
+    const february = boardCalendarMonth(board, today, "2027-02-01");
+    expect(february.days.some(({ status }) => status === "upcoming")).toBe(
+      true,
+    );
+    expect(february.days.some(({ status }) => status === "missed")).toBe(false);
+  });
 });

@@ -1,4 +1,5 @@
 import { cleanQueuedResumes } from "@/lib/server/resumes";
+import { processAccountDeletions } from "@/lib/server/account-deletion";
 import { purgeExpiredApplications } from "@/lib/server/workspaces";
 
 export const maxDuration = 60;
@@ -12,7 +13,8 @@ export async function GET(request: Request) {
   try {
     const deletedApplications = await purgeExpiredApplications();
     await cleanQueuedResumes();
-    return Response.json({ deletedApplications });
+    const accountDeletions = await processAccountDeletions();
+    return Response.json({ deletedApplications, accountDeletions });
   } catch {
     console.error("Scheduled recycle bin cleanup could not run");
     return new Response("Recycle bin cleanup failed", { status: 503 });

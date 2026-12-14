@@ -1,0 +1,35 @@
+.hound-policy {
+  width: min(100% - 2rem, 42rem);
+  margin-inline: auto;
+  padding-block: clamp(2rem, 7vw, 5rem);
+}
+
+.hound-policy h1 {
+  margin: 1.25rem 0 0.75rem;
+}
+
+.hound-policy h2 {
+  margin: 1.5rem 0 0.5rem;
+}
+
+.hound-policy p {
+  line-height: 1.65;
+}
+
+.hound-policy p a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.hound-policy form {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-block: 1.5rem;
+}
+
+.hound-policy form input {
+  width: min(100%, 18rem);
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+}

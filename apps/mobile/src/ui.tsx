@@ -1,4 +1,5 @@
 import type { Stage } from "@hound/core/domain";
+import { ChevronDown, ChevronUp, type LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -40,12 +41,44 @@ export function Mark({ size = 30 }: { size?: number }) {
   );
 }
 
-export function Panel({ children }: { children: ReactNode }) {
+export function HoundHeader({
+  label,
+  children,
+}: {
+  label?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.header}>
+      <View style={styles.brand}>
+        <Mark />
+        <Type variant="heading" tone="accentInk" style={styles.wordmark}>
+          Hound
+        </Type>
+        {label && (
+          <Type variant="meta" tone="muted">
+            {label}
+          </Type>
+        )}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+export function Panel({
+  children,
+  compact = false,
+}: {
+  children: ReactNode;
+  compact?: boolean;
+}) {
   const theme = useTheme();
   return (
     <View
       style={[
         styles.panel,
+        compact && styles.compactPanel,
         { backgroundColor: theme.surface, borderColor: theme.border },
       ]}
     >
@@ -93,8 +126,56 @@ export function Button({
   );
 }
 
-export function StageBadge({ stage }: { stage: Stage }) {
+export function IconButton({
+  icon: Icon,
+  label,
+  onPress,
+  destructive,
+  busy,
+  disabled,
+}: {
+  icon: LucideIcon;
+  label: string;
+  onPress: () => void;
+  destructive?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+}) {
   const theme = useTheme();
+  const color = destructive ? theme.negative : theme.accentInk;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.iconButton,
+        {
+          backgroundColor: pressed ? theme.accentSoft : undefined,
+          opacity: disabled ? 0.45 : 1,
+        },
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator size="small" color={color} />
+      ) : (
+        <Icon size={19} strokeWidth={1.8} color={color} />
+      )}
+    </Pressable>
+  );
+}
+
+export function StageBadge({
+  stage,
+  expanded,
+}: {
+  stage: Stage;
+  expanded?: boolean;
+}) {
+  const theme = useTheme();
+  const Chevron = expanded ? ChevronUp : ChevronDown;
   const [backgroundColor, color] =
     stage === "Offer"
       ? [theme.positiveSoft, theme.positive]
@@ -110,6 +191,7 @@ export function StageBadge({ stage }: { stage: Stage }) {
       <Type variant="meta" style={{ color, fontFamily: font.semibold }}>
         {stage}
       </Type>
+      {expanded !== undefined && <Chevron size={13} color={color} />}
     </View>
   );
 }
@@ -158,7 +240,33 @@ const typeStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  iconButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+  },
+  header: {
+    minHeight: 54,
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  brand: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+  },
+  wordmark: { fontFamily: font.display, fontSize: 21, lineHeight: 28 },
   panel: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
+  compactPanel: { padding: 12, gap: 6 },
   button: {
     minHeight: 46,
     flexDirection: "row",
@@ -170,6 +278,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     borderRadius: 5,
     paddingHorizontal: 7,
     paddingVertical: 3,

@@ -3,9 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "exports": {
+    "./application-options": "./src/application-options.ts",
     "./domain": "./src/domain.ts",
+    "./countries": "./src/countries.ts",
+    "./company-logo": "./src/company-logo.ts",
     "./email-reminders": "./src/email-reminders.ts",
+    "./fixtures": "./src/fixtures.ts",
     "./job-board-schedule": "./src/job-board-schedule.ts",
+    "./notes": "./src/notes.ts",
+    "./onboarding": "./src/onboarding.ts",
+    "./resume-types": "./src/resume-types.ts",
     "./workspace-api": "./src/workspace-api.ts"
   }
 }

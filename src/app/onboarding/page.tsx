@@ -1,10 +1,11 @@
 import { HoundMark } from "@/components/hound-mark";
-import { clerkClient, currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@clerk/nextjs/server";
 import { redirect, RedirectType } from "next/navigation";
 import { clerkConfigured } from "@/lib/auth-config";
 import { parseOnboarding, type OnboardingState } from "@/lib/onboarding";
 import { COUNTRIES } from "@/lib/options";
 import { workspacePath } from "@/lib/routes";
+import { saveOnboarding } from "@/lib/server/onboarding";
 import { OnboardingForm } from "./onboarding-form";
 import { OnboardingPreview } from "./onboarding-preview";
 
@@ -31,13 +32,7 @@ async function completeOnboarding(
   if (result.error) return { attempt, error: result.error };
 
   try {
-    const client = await clerkClient();
-    await client.users.updateUserMetadata(user.id, {
-      publicMetadata: { country: result.country, onboardingComplete: true },
-      privateMetadata: result.roles.length
-        ? { roleFamilies: result.roles }
-        : undefined,
-    });
+    await saveOnboarding(user.id, result);
   } catch {
     console.error("Onboarding preferences could not be saved");
     return {

@@ -87,8 +87,12 @@ export function boardCheckDue(board: Board, today: string) {
   return Boolean(nextUnchecked && nextUnchecked <= today);
 }
 
-export function boardCalendarMonth(board: Board, today: string) {
-  const first = `${today.slice(0, 7)}-01`;
+export function boardCalendarMonth(
+  board: Board,
+  today: string,
+  monthDate = today,
+) {
+  const first = `${monthDate.slice(0, 7)}-01`;
   const month = new Date(first);
   const leadingDays = (month.getUTCDay() + 6) % 7;
   const last = new Date(month);

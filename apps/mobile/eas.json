@@ -5,11 +5,25 @@
   },
   "build": {
     "development": {
+      "environment": "development",
+      "env": {
+        "EXPO_PUBLIC_HOUND_DEVELOPMENT_TOOLS": "1"
+      },
       "developmentClient": true,
       "distribution": "internal",
       "android": {
         "buildType": "apk",
         "withoutCredentials": true
+      }
+    },
+    "preview": {
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_HOUND_DEVELOPMENT_TOOLS": "1"
+      },
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
       }
     }
   }

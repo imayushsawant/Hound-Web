@@ -6,6 +6,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -305,6 +306,19 @@ export async function cleanResumes(owner: string) {
       );
     }),
   );
+}
+
+export async function deleteResumeObjects(keys: string[]) {
+  if (keys.length === 0) return;
+  const { client, bucket } = storage();
+  const result = await client.send(
+    new DeleteObjectsCommand({
+      Bucket: bucket,
+      Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
+    }),
+    { abortSignal: AbortSignal.timeout(8000) },
+  );
+  if (result.Errors?.length) throw new Error("Resume deletion was incomplete");
 }
 
 export async function cleanQueuedResumes() {

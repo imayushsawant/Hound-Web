@@ -10,18 +10,19 @@ import {
   type Stage,
   type Store,
 } from "@hound/core/domain";
-import { boardCheckDue, boardNextCheck } from "@hound/core/job-board-schedule";
+import { localCalendarDate } from "@hound/core/email-reminders";
 import type { WorkspaceSnapshot } from "@hound/core/workspace-api";
 import {
   ArrowLeft,
   ArrowUpRight,
   Briefcase,
+  Building2,
   CalendarDays,
-  Check,
   ChevronRight,
   Clock3,
   LayoutGrid,
   ListChecks,
+  Plus,
   Search,
   UserRound,
 } from "lucide-react-native";
@@ -30,8 +31,8 @@ import {
   Alert,
   BackHandler,
   FlatList,
+  Image,
   Linking,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -39,18 +40,42 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { WorkspaceError } from "./api";
+import {
+  publishableKey,
+  workspaceApiHost,
+  WorkspaceError,
+  type GetToken,
+} from "./api";
+import {
+  ApplicationActions,
+  ApplicationActivities,
+  ApplicationEditor,
+  ApplicationExports,
+  applicationFilters,
+  changeApplication,
+  matchesApplicationFilter,
+  type ApplicationFilter,
+} from "./application-editor";
+import { developmentToolsEnabled } from "./development";
+import { CompanyLogo } from "./company-logo";
+import { AsyncAction, ChoiceList } from "./forms";
+import { OptionReveal, OptionRow } from "./option-reveal";
+import { Companies, JobBoards, type CompanyFilter } from "./organization";
+import { ReminderSettings, useReminderSettings } from "./reminders";
+import { ResumePanel } from "./resumes";
 import { font, useTheme } from "./theme";
-import { Button, Mark, Message, Panel, StageBadge, Type } from "./ui";
-import type { StageEdit } from "./workspace";
+import { Button, HoundHeader, Message, Panel, StageBadge, Type } from "./ui";
+import type { SaveChange, StageEdit } from "./workspace";
+import { WorkspaceData } from "./workspace-data";
 
 const tabs = [
   { label: "Overview", icon: LayoutGrid },
   { label: "Applications", icon: Briefcase },
+  { label: "Interviews", icon: CalendarDays },
+  { label: "Companies", icon: Building2 },
   { label: "Job boards", icon: ListChecks },
-  { label: "Account", icon: UserRound },
 ] as const;
-type Tab = (typeof tabs)[number]["label"];
+type Tab = (typeof tabs)[number]["label"] | "Account";
 type Refresh = () => Promise<WorkspaceSnapshot | undefined>;
 type SaveStage = (edit: StageEdit) => Promise<void>;
 
@@ -62,6 +87,14 @@ export function WorkspaceView({
   exitError,
   onExit,
   onSaveStage,
+  saveChange,
+  getToken,
+  accountId,
+  accountEmail,
+  accountPhoto,
+  onDemo,
+  onReplayOnboarding,
+  privacy,
 }: {
   snapshot: WorkspaceSnapshot;
   refresh?: Refresh;
@@ -70,11 +103,28 @@ export function WorkspaceView({
   exitError?: boolean;
   onExit: () => void;
   onSaveStage: SaveStage;
+  saveChange: SaveChange;
+  getToken?: GetToken;
+  accountId?: string;
+  accountEmail?: string;
+  accountPhoto?: string;
+  onDemo?: () => void;
+  onReplayOnboarding?: () => void;
+  privacy?: React.ReactNode;
 }) {
   const { store, revision } = snapshot;
   const theme = useTheme();
+  const reminders = useReminderSettings(getToken);
+  const timeZone = reminders.data?.preferences.timeZone;
+  const boardToday = timeZone ? localCalendarDate(timeZone) : day();
   const [tab, setTab] = useState<Tab>("Overview");
+  const [applicationFilter, setApplicationFilter] =
+    useState<ApplicationFilter>("Active");
   const [selection, setSelection] = useState<string>();
+  const [selectedCompany, setSelectedCompany] = useState<string>();
+  const [companyFilter, setCompanyFilter] = useState<CompanyFilter>("Active");
+  const [creating, setCreating] = useState(false);
+  const [showConnection, setShowConnection] = useState(false);
   const selected = store.applications.find(
     (application) => application.id === selection && !application.deletedAt,
   );
@@ -97,22 +147,28 @@ export function WorkspaceView({
 
   return (
     <View style={styles.fill}>
-      <View
-        style={[
-          styles.topbar,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
-        <View style={styles.brand}>
-          <Mark />
-          <Type variant="heading">Hound</Type>
-        </View>
-        {store.demo && (
-          <Type tone="muted" variant="meta">
-            Sample workspace
-          </Type>
-        )}
-      </View>
+      <HoundHeader label={store.demo ? "Sample workspace" : undefined}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open account"
+          accessibilityState={{ selected: tab === "Account" && !selection }}
+          onPress={() => {
+            setSelection(undefined);
+            setTab("Account");
+          }}
+          style={styles.accountButton}
+        >
+          <View style={[styles.avatar, { backgroundColor: theme.accentSoft }]}>
+            <UserRound size={20} color={theme.accentInk} />
+            {accountPhoto && (
+              <Image
+                source={{ uri: accountPhoto }}
+                style={styles.avatarPhoto}
+              />
+            )}
+          </View>
+        </Pressable>
+      </HoundHeader>
       {selection ? (
         <ApplicationDetail
           key={selection}
@@ -123,6 +179,9 @@ export function WorkspaceView({
           refresh={refresh}
           refreshing={refreshing}
           onSaveStage={onSaveStage}
+          saveChange={saveChange}
+          store={store}
+          getToken={getToken}
         />
       ) : (
         <>
@@ -133,19 +192,59 @@ export function WorkspaceView({
               refresh={refresh}
               refreshing={refreshing}
               syncError={syncError}
+              create={() => setCreating(true)}
+              filter={applicationFilter}
+              onFilter={setApplicationFilter}
+              getToken={getToken}
             />
           ) : (
             <ScrollView
               key={tab}
               style={styles.fill}
+              overScrollMode="never"
               contentContainerStyle={styles.screen}
               {...scrollProps}
             >
               {syncStatus}
               {tab === "Overview" && (
-                <Overview store={store} open={setSelection} openTab={setTab} />
+                <Overview
+                  store={store}
+                  open={setSelection}
+                  getToken={getToken}
+                  openInterviews={() => setTab("Interviews")}
+                  openApplications={(filter) => {
+                    setApplicationFilter(filter);
+                    setTab("Applications");
+                  }}
+                />
               )}
-              {tab === "Job boards" && <JobBoards store={store} />}
+              {tab === "Job boards" && (
+                <JobBoards
+                  store={store}
+                  today={boardToday}
+                  revision={revision}
+                  refresh={refresh}
+                  saveChange={saveChange}
+                  getToken={getToken}
+                />
+              )}
+              {tab === "Companies" && (
+                <Companies
+                  store={store}
+                  revision={revision}
+                  refresh={refresh}
+                  saveChange={saveChange}
+                  open={setSelection}
+                  selected={selectedCompany}
+                  onSelect={setSelectedCompany}
+                  filter={companyFilter}
+                  onFilter={setCompanyFilter}
+                  getToken={getToken}
+                />
+              )}
+              {tab === "Interviews" && (
+                <Interviews store={store} open={setSelection} />
+              )}
               {tab === "Account" && (
                 <>
                   <Type variant="title" accessibilityRole="header">
@@ -159,9 +258,17 @@ export function WorkspaceView({
                     </Type>
                     <Type tone="muted">
                       {store.demo
-                        ? "Changes to sample data stay in this preview."
-                        : store.settings.country}
+                        ? "Sample changes are discarded when you leave."
+                        : accountEmail || store.settings.country}
                     </Type>
+                    {accountId && (
+                      <Button
+                        label="Refresh workspace"
+                        secondary
+                        busy={refreshing}
+                        onPress={() => void refresh?.()}
+                      />
+                    )}
                     <Button
                       secondary
                       label={store.demo ? "Leave sample workspace" : "Sign out"}
@@ -171,17 +278,84 @@ export function WorkspaceView({
                       <Type tone="negative">Couldn’t sign out. Try again.</Type>
                     )}
                   </Panel>
+                  {developmentToolsEnabled && accountId && (
+                    <Panel>
+                      <Type variant="heading">Development</Type>
+                      {onReplayOnboarding && (
+                        <Button
+                          secondary
+                          label="Replay onboarding"
+                          onPress={onReplayOnboarding}
+                        />
+                      )}
+                      {onDemo && (
+                        <Button
+                          secondary
+                          label="Explore sample workspace"
+                          onPress={onDemo}
+                        />
+                      )}
+                      <Button
+                        label={
+                          showConnection
+                            ? "Hide connection details"
+                            : "Show connection details"
+                        }
+                        secondary
+                        onPress={() => setShowConnection(!showConnection)}
+                      />
+                      {showConnection && (
+                        <>
+                          <Type variant="meta" tone="muted">
+                            {publishableKey?.startsWith("pk_live_")
+                              ? "Production account"
+                              : "Development account"}
+                          </Type>
+                          <Type variant="meta" tone="muted" selectable>
+                            Account ID {accountId}
+                          </Type>
+                          <Type variant="meta" tone="muted" selectable>
+                            Backend {workspaceApiHost}
+                          </Type>
+                          <Type variant="meta" tone="muted">
+                            Workspace revision {revision}
+                          </Type>
+                        </>
+                      )}
+                    </Panel>
+                  )}
+                  <Type variant="heading" accessibilityRole="header">
+                    Settings
+                  </Type>
+                  {getToken && <ReminderSettings settings={reminders} />}
+                  <WorkspaceData
+                    store={store}
+                    revision={revision}
+                    refresh={refresh}
+                    saveChange={saveChange}
+                    today={boardToday}
+                  />
+                  {privacy}
                 </>
               )}
             </ScrollView>
           )}
-          <View
-            accessibilityRole="tablist"
-            style={[
-              styles.nav,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
+          {tab === "Overview" && (
+            <View style={styles.floatingRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add application"
+                onPress={() => setCreating(true)}
+                style={({ pressed }) => [
+                  styles.floatingAdd,
+                  { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 },
+                ]}
+              >
+                <Plus size={24} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          )}
+          <View accessibilityRole="tablist" style={styles.nav}>
             {tabs.map(({ label, icon: Icon }) => {
               const selectedTab = tab === label;
               return (
@@ -217,6 +391,16 @@ export function WorkspaceView({
           </View>
         </>
       )}
+      {creating && (
+        <ApplicationEditor
+          store={store}
+          revision={revision}
+          refresh={refresh}
+          saveChange={saveChange}
+          onClose={() => setCreating(false)}
+          onCreated={setSelection}
+        />
+      )}
     </View>
   );
 }
@@ -224,11 +408,15 @@ export function WorkspaceView({
 function Overview({
   store,
   open,
-  openTab,
+  openInterviews,
+  openApplications,
+  getToken,
 }: {
   store: Store;
   open: (id: string) => void;
-  openTab: (tab: Tab) => void;
+  openInterviews: () => void;
+  openApplications: (filter: ApplicationFilter) => void;
+  getToken?: GetToken;
 }) {
   const theme = useTheme();
   const applications = store.applications.filter((item) => !item.deletedAt);
@@ -259,16 +447,13 @@ function Overview({
   ];
   const recent = applications
     .filter((item) => !archivedStages.includes(item.stage))
-    .slice(0, 4);
+    .slice(0, 2);
 
   return (
     <>
-      <View>
-        <Type variant="title" accessibilityRole="header">
-          Overview
-        </Type>
-        <Type tone="muted">Your applications, interviews, and next steps.</Type>
-      </View>
+      <Type variant="title" accessibilityRole="header">
+        Overview
+      </Type>
       <View
         style={[
           styles.metrics,
@@ -283,21 +468,24 @@ function Overview({
               index > 0 && { borderLeftWidth: 1, borderColor: theme.border },
             ]}
           >
-            <Icon size={16} strokeWidth={1.8} color={theme.accentInk} />
-            <Type variant="metric">{value}</Type>
+            <View style={styles.metricValue}>
+              <Icon size={20} strokeWidth={1.8} color={theme.accentInk} />
+              <Type variant="metric">{value}</Type>
+            </View>
             <Type variant="meta" tone="muted">
               {label}
             </Type>
           </View>
         ))}
       </View>
-      <Panel>
-        <Type variant="heading" accessibilityRole="header">
-          Upcoming interviews
-        </Type>
+      <Panel compact>
+        <OverviewHeading
+          title="Upcoming interviews"
+          open={interviews.length > 2 ? openInterviews : undefined}
+        />
         {interviews.length ? (
           interviews
-            .slice(0, 5)
+            .slice(0, 2)
             .map(({ application, round }) => (
               <SummaryRow
                 key={round.id}
@@ -313,43 +501,50 @@ function Overview({
           <Type tone="muted">No interviews scheduled.</Type>
         )}
       </Panel>
-      {followups.length > 0 && (
-        <Panel>
-          <Type variant="heading" accessibilityRole="header">
-            Follow-ups due
-          </Type>
-          {followups.slice(0, 5).map((application) => (
-            <SummaryRow
-              key={application.id}
-              title={application.company}
-              meta={application.role}
-              onPress={() => open(application.id)}
-            />
-          ))}
-        </Panel>
-      )}
-      <Panel>
-        <View style={styles.sectionHeading}>
-          <Type variant="heading" accessibilityRole="header">
-            Recent applications
-          </Type>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => openTab("Applications")}
-            style={styles.textAction}
-          >
-            <Type variant="meta" tone="accentInk">
-              View all
-            </Type>
-            <ArrowUpRight size={13} color={theme.accentInk} />
-          </Pressable>
-        </View>
+      <Panel compact>
+        <OverviewHeading
+          title="Follow-ups due"
+          open={
+            followups.length > 2
+              ? () => openApplications("Follow-ups")
+              : undefined
+          }
+        />
+        {followups.length ? (
+          followups
+            .slice(0, 2)
+            .map((application) => (
+              <SummaryRow
+                key={application.id}
+                title={application.company}
+                meta={application.role}
+                onPress={() => open(application.id)}
+              />
+            ))
+        ) : (
+          <Type tone="muted">No follow-ups due.</Type>
+        )}
+      </Panel>
+      <Panel compact>
+        <OverviewHeading
+          title="Recent applications"
+          open={
+            recent.length
+              ? () => openApplications("All applications")
+              : undefined
+          }
+        />
         {recent.length ? (
           recent.map((application) => (
             <ApplicationRow
               key={application.id}
               application={application}
+              domain={
+                store.companies.find(
+                  (company) => company.name === application.company,
+                )?.domain
+              }
+              getToken={getToken}
               onPress={() => open(application.id)}
             />
           ))
@@ -361,27 +556,69 @@ function Overview({
   );
 }
 
+function OverviewHeading({
+  title,
+  open,
+}: {
+  title: string;
+  open?: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.sectionHeading}>
+      <Type variant="heading" accessibilityRole="header">
+        {title}
+      </Type>
+      {open && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View all ${title.toLowerCase()}`}
+          hitSlop={8}
+          onPress={open}
+          style={styles.textAction}
+        >
+          <Type variant="meta" tone="accentInk">
+            View all
+          </Type>
+          <ArrowUpRight size={13} color={theme.accentInk} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 function Applications({
   store,
   open,
   refresh,
   refreshing,
   syncError,
+  create,
+  filter,
+  onFilter,
+  getToken,
 }: {
   store: Store;
   open: (id: string) => void;
   refresh?: Refresh;
   refreshing: boolean;
   syncError?: string;
+  create: () => void;
+  filter: ApplicationFilter;
+  onFilter: (filter: ApplicationFilter) => void;
+  getToken?: GetToken;
 }) {
   const theme = useTheme();
   const [query, setQuery] = useState("");
-  const [archive, setArchive] = useState(false);
   const search = query.trim().toLowerCase();
   const applications = store.applications.filter(
     (item) =>
-      !item.deletedAt &&
-      archive === archivedStages.includes(item.stage) &&
+      matchesApplicationFilter(
+        item,
+        filter,
+        store.settings.followUpDays,
+        nextAction,
+      ) &&
       [item.company, item.role, item.location, item.stage].some((value) =>
         value.toLowerCase().includes(search),
       ),
@@ -392,6 +629,7 @@ function Applications({
       data={applications}
       keyExtractor={(item) => item.id}
       keyboardShouldPersistTaps="handled"
+      overScrollMode="never"
       style={styles.fill}
       contentContainerStyle={styles.screen}
       refreshControl={
@@ -405,9 +643,25 @@ function Applications({
       }
       ListHeaderComponent={
         <View style={styles.listHeader}>
-          <Type variant="title" accessibilityRole="header">
-            Applications
-          </Type>
+          <View style={styles.sectionHeading}>
+            <Type variant="title" accessibilityRole="header">
+              Applications
+            </Type>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add application"
+              onPress={create}
+              style={({ pressed }) => [
+                styles.listAdd,
+                pressed && { backgroundColor: theme.accentSoft },
+              ]}
+            >
+              <Plus size={16} color={theme.accentInk} />
+              <Type variant="meta" tone="accentInk" style={styles.actionLabel}>
+                Add application
+              </Type>
+            </Pressable>
+          </View>
           {syncError && (
             <Type tone="negative" accessibilityLiveRegion="polite">
               {syncError}
@@ -430,31 +684,11 @@ function Applications({
               returnKeyType="search"
             />
           </View>
-          <View style={styles.filters}>
-            {[false, true].map((isArchived) => (
-              <Pressable
-                key={String(isArchived)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: archive === isArchived }}
-                onPress={() => setArchive(isArchived)}
-                style={[
-                  styles.filter,
-                  {
-                    borderColor: theme.border,
-                    backgroundColor:
-                      archive === isArchived ? theme.accentSoft : theme.surface,
-                  },
-                ]}
-              >
-                <Type
-                  variant="label"
-                  tone={archive === isArchived ? "accentInk" : "muted"}
-                >
-                  {isArchived ? "Archive" : "Active"}
-                </Type>
-              </Pressable>
-            ))}
-          </View>
+          <ChoiceList
+            values={applicationFilters}
+            selected={filter}
+            onChange={(value) => onFilter(value as ApplicationFilter)}
+          />
         </View>
       }
       ListEmptyComponent={
@@ -462,7 +696,7 @@ function Applications({
           title={
             search
               ? "No matches"
-              : archive
+              : filter === "Archived"
                 ? "No archived applications"
                 : "No applications yet"
           }
@@ -470,62 +704,71 @@ function Applications({
           <Type tone="muted">
             {search
               ? "Try another search."
-              : archive
+              : filter === "Archived"
                 ? "Closed applications will appear here."
-                : "Applications added on Hound Web will appear here."}
+                : "Add an application or choose another view."}
           </Type>
         </Message>
       }
       renderItem={({ item }) => (
         <Panel>
-          <ApplicationRow application={item} onPress={() => open(item.id)} />
+          <ApplicationRow
+            application={item}
+            domain={
+              store.companies.find((company) => company.name === item.company)
+                ?.domain
+            }
+            getToken={getToken}
+            onPress={() => open(item.id)}
+          />
         </Panel>
       )}
     />
   );
 }
 
-function JobBoards({ store }: { store: Store }) {
-  const today = day();
+function Interviews({
+  store,
+  open,
+}: {
+  store: Store;
+  open: (id: string) => void;
+}) {
+  const rounds = store.applications
+    .filter((application) => !application.deletedAt)
+    .flatMap((application) =>
+      application.rounds.map((round) => ({ application, round })),
+    )
+    .sort((a, b) => a.round.date.localeCompare(b.round.date));
   return (
     <>
       <Type variant="title" accessibilityRole="header">
-        Job boards
+        Interviews
       </Type>
-      {!store.boards.length && (
-        <Message title="No job boards yet">
-          <Type tone="muted">
-            Job boards added on Hound Web will appear here.
-          </Type>
+      {!rounds.length && (
+        <Message title="No interview rounds">
+          <Type tone="muted">Schedule a round from an application.</Type>
         </Message>
       )}
-      {store.boards.map((board) => {
-        const due = boardCheckDue(board, today);
-        const next = boardNextCheck(board, today);
-        const url = safeUrl(board.url);
+      {(["Upcoming", "Completed", "Skipped"] as const).map((status) => {
+        const results = rounds.filter(({ round }) => round.status === status);
         return (
-          <Panel key={board.id}>
-            <View style={styles.sectionHeading}>
-              <Type variant="heading">{board.name}</Type>
-              <Type variant="meta" tone={due ? "accentInk" : "muted"}>
-                {due ? "Check-in due" : `Next check ${formatDate(next)}`}
-              </Type>
-            </View>
-            {board.description ? (
-              <Type tone="muted">{board.description}</Type>
-            ) : null}
-            {board.url && url ? (
-              <Button
-                secondary
-                label="Open job board"
-                onPress={() =>
-                  void Linking.openURL(url).catch(() =>
-                    Alert.alert("Couldn’t open this job board"),
-                  )
-                }
-              />
-            ) : null}
-          </Panel>
+          results.length > 0 && (
+            <Panel key={status}>
+              <Type variant="heading">{status}</Type>
+              {results.map(({ application, round }) => (
+                <SummaryRow
+                  key={round.id}
+                  title={round.title}
+                  meta={application.company}
+                  trailing={[formatDate(round.date), round.time]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  onPress={() => open(application.id)}
+                />
+              ))}
+            </Panel>
+          )
         );
       })}
     </>
@@ -534,9 +777,13 @@ function JobBoards({ store }: { store: Store }) {
 
 function ApplicationRow({
   application,
+  domain,
+  getToken,
   onPress,
 }: {
   application: Application;
+  domain?: string;
+  getToken?: GetToken;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -546,16 +793,11 @@ function ApplicationRow({
       onPress={onPress}
       style={({ pressed }) => [styles.appRow, pressed && { opacity: 0.65 }]}
     >
-      <View
-        style={[
-          styles.companyTile,
-          { borderColor: theme.border, backgroundColor: theme.raised },
-        ]}
-      >
-        <Type variant="heading" tone="accentInk">
-          {application.company.trim().charAt(0).toUpperCase()}
-        </Type>
-      </View>
+      <CompanyLogo
+        name={application.company}
+        domain={domain}
+        getToken={getToken}
+      />
       <View style={styles.rowLabels}>
         <Type variant="label">{application.company}</Type>
         <Type variant="meta" tone="muted">
@@ -610,6 +852,9 @@ function ApplicationDetail({
   refreshing,
   onBack,
   onSaveStage,
+  saveChange,
+  store,
+  getToken,
 }: {
   id: string;
   application?: Application;
@@ -618,7 +863,11 @@ function ApplicationDetail({
   refreshing: boolean;
   onBack: () => void;
   onSaveStage: SaveStage;
+  saveChange: SaveChange;
+  store: Store;
+  getToken?: GetToken;
 }) {
+  const followUpDays = store.settings.followUpDays;
   const theme = useTheme();
   const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState<Omit<StageEdit, "id">>();
@@ -629,6 +878,10 @@ function ApplicationDetail({
 
   function goBack() {
     if (working) return;
+    if (picking) {
+      setPicking(false);
+      return;
+    }
     if (!draft) {
       onBack();
       return;
@@ -651,14 +904,14 @@ function ApplicationDetail({
     return () => back.remove();
   }, []);
 
-  async function save() {
-    if (!draft || working || conflict) return;
-    const withdrawalReason = draft.withdrawalReason?.trim();
-    if (draft.stage === "Withdrawn" && !withdrawalReason) return;
+  async function save(selection = draft) {
+    if (!selection || working || conflict) return;
+    const withdrawalReason = selection.withdrawalReason?.trim();
+    if (selection.stage === "Withdrawn" && !withdrawalReason) return;
     setWorking(true);
     setError("");
     try {
-      await onSaveStage({ id, ...draft, withdrawalReason });
+      await onSaveStage({ id, ...selection, withdrawalReason });
       setDraft(undefined);
       setSaved(true);
     } catch (caught) {
@@ -677,6 +930,25 @@ function ApplicationDetail({
     } finally {
       setWorking(false);
     }
+  }
+
+  function selectStage(stage: Stage) {
+    setPicking(false);
+    setError("");
+    setSaved(false);
+    if (stage === application?.stage) {
+      setDraft(undefined);
+      return;
+    }
+    const selection = {
+      stage,
+      revision,
+      ...(stage === "Withdrawn" && {
+        withdrawalReason: application?.withdrawalReason ?? "",
+      }),
+    };
+    setDraft(selection);
+    if (stage !== "Withdrawn") void save(selection);
   }
 
   async function reload() {
@@ -712,95 +984,142 @@ function ApplicationDetail({
         </Pressable>
         {application ? (
           <>
-            <View>
-              <Type variant="title" accessibilityRole="header">
-                {application.company}
-              </Type>
-              <Type tone="muted">{application.role}</Type>
-            </View>
-            <Panel>
-              <View style={styles.sectionHeading}>
-                <Type variant="heading">Application stage</Type>
-                <StageBadge stage={application.stage} />
+            <View style={styles.detailHeading}>
+              <CompanyLogo
+                name={application.company}
+                domain={
+                  store.companies.find(
+                    (company) => company.name === application.company,
+                  )?.domain
+                }
+                getToken={getToken}
+              />
+              <View style={styles.rowLabels}>
+                <Type variant="title" accessibilityRole="header">
+                  {application.company}
+                </Type>
+                <Type tone="muted">{application.role}</Type>
               </View>
-              {draft ? (
-                <>
-                  <Type tone="muted">Selected stage: {draft.stage}</Type>
-                  {draft.stage === "Withdrawn" && (
-                    <>
-                      <Type variant="label">Reason for withdrawal</Type>
-                      <TextInput
-                        accessibilityLabel="Reason for withdrawal"
-                        multiline
-                        maxLength={200000}
-                        value={draft.withdrawalReason}
-                        editable={!working && !refreshing}
-                        onChangeText={(withdrawalReason) =>
-                          setDraft(
-                            (current) =>
-                              current && { ...current, withdrawalReason },
-                          )
-                        }
-                        style={[
-                          styles.reasonInput,
-                          {
-                            color: theme.text,
-                            borderColor: theme.border,
-                            backgroundColor: theme.canvas,
-                          },
-                        ]}
-                      />
-                    </>
-                  )}
-                  {error ? (
-                    <Type tone="negative" accessibilityLiveRegion="polite">
-                      {error}
-                    </Type>
-                  ) : null}
-                  {conflict ? (
-                    <Button
-                      label="Load latest workspace"
-                      busy={refreshing}
-                      onPress={() => void reload()}
+              <ApplicationActions
+                application={application}
+                store={store}
+                revision={revision}
+                refresh={refresh}
+                saveChange={saveChange}
+                onDeleted={onBack}
+                disabled={working || refreshing}
+              />
+            </View>
+            <View style={styles.stageDropdown}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Application stage, ${draft?.stage ?? application.stage}`}
+                accessibilityState={{
+                  expanded: picking,
+                  disabled: working || refreshing || conflict,
+                  busy: working,
+                }}
+                disabled={working || refreshing || conflict}
+                onPress={() => setPicking(!picking)}
+                style={styles.stageTrigger}
+              >
+                <StageBadge
+                  stage={draft?.stage ?? application.stage}
+                  expanded={picking}
+                />
+              </Pressable>
+              <OptionReveal open={picking}>
+                <ScrollView
+                  nestedScrollEnabled
+                  overScrollMode="never"
+                  keyboardShouldPersistTaps="handled"
+                  style={[
+                    styles.stageOptions,
+                    {
+                      backgroundColor: theme.surface,
+                      borderColor: theme.border,
+                    },
+                  ]}
+                >
+                  {stages.map((stage) => (
+                    <OptionRow
+                      key={stage}
+                      label={stage}
+                      selected={stage === (draft?.stage ?? application.stage)}
+                      onPress={() => selectStage(stage)}
                     />
-                  ) : (
-                    <Button
-                      label="Save stage"
-                      busy={working}
-                      disabled={
-                        refreshing ||
-                        (draft.stage === "Withdrawn" &&
-                          !draft.withdrawalReason?.trim())
+                  ))}
+                </ScrollView>
+              </OptionReveal>
+            </View>
+            {draft && !working && (
+              <Panel compact>
+                {draft.stage === "Withdrawn" && (
+                  <>
+                    <Type variant="label">Reason for withdrawal</Type>
+                    <TextInput
+                      accessibilityLabel="Reason for withdrawal"
+                      multiline
+                      maxLength={200000}
+                      value={draft.withdrawalReason}
+                      editable={!working && !refreshing}
+                      onChangeText={(withdrawalReason) =>
+                        setDraft(
+                          (current) =>
+                            current && { ...current, withdrawalReason },
+                        )
                       }
-                      onPress={() => void save()}
+                      style={[
+                        styles.reasonInput,
+                        {
+                          color: theme.text,
+                          borderColor: theme.border,
+                          backgroundColor: theme.canvas,
+                        },
+                      ]}
                     />
-                  )}
+                  </>
+                )}
+                {error ? (
+                  <Type tone="negative" accessibilityLiveRegion="polite">
+                    {error}
+                  </Type>
+                ) : null}
+                {conflict ? (
                   <Button
-                    secondary
-                    label="Cancel change"
-                    disabled={working || refreshing}
-                    onPress={() => {
-                      setDraft(undefined);
-                      setConflict(false);
-                      setError("");
-                    }}
+                    label="Load latest workspace"
+                    busy={refreshing}
+                    onPress={() => void reload()}
                   />
-                </>
-              ) : (
-                <>
-                  {saved && (
-                    <Type tone="positive" accessibilityLiveRegion="polite">
-                      Stage saved.
-                    </Type>
-                  )}
+                ) : (
                   <Button
-                    secondary
-                    label="Change stage"
-                    onPress={() => setPicking(true)}
+                    label="Save stage"
+                    busy={working}
+                    disabled={
+                      refreshing ||
+                      (draft.stage === "Withdrawn" &&
+                        !draft.withdrawalReason?.trim())
+                    }
+                    onPress={() => void save()}
                   />
-                </>
-              )}
-            </Panel>
+                )}
+                <Button
+                  secondary
+                  label="Cancel change"
+                  disabled={working || refreshing}
+                  onPress={() => {
+                    setDraft(undefined);
+                    setConflict(false);
+                    setError("");
+                  }}
+                />
+              </Panel>
+            )}
+            {saved && (
+              <Type tone="positive" accessibilityLiveRegion="polite">
+                Stage saved.
+              </Type>
+            )}
             <Panel>
               <Type variant="heading">Application overview</Type>
               {[
@@ -828,36 +1147,54 @@ function ApplicationDetail({
                   <Type tone="muted">{application.withdrawalReason}</Type>
                 </>
               ) : null}
+              {application.url && safeUrl(application.url) ? (
+                <AsyncAction
+                  label="Open job posting"
+                  run={() => Linking.openURL(safeUrl(application.url))}
+                />
+              ) : null}
             </Panel>
-            {application.notes ? (
+            {(application.followUpDone ||
+              nextAction(application, followUpDays) === "Follow up") && (
               <Panel>
-                <Type variant="heading">Notes</Type>
-                <Type>{application.notes}</Type>
-              </Panel>
-            ) : null}
-            {application.rounds.length > 0 && (
-              <Panel>
-                <Type variant="heading">Interview rounds</Type>
-                {application.rounds.map((round) => (
-                  <View
-                    key={round.id}
-                    style={[styles.summaryRow, { borderColor: theme.divider }]}
-                  >
-                    <View style={styles.rowLabels}>
-                      <Type variant="label">{round.title}</Type>
-                      <Type variant="meta" tone="muted">
-                        {round.status}
-                      </Type>
-                    </View>
-                    <Type variant="meta" tone="muted">
-                      {[formatDate(round.date), round.time]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Type>
-                  </View>
-                ))}
+                <Type variant="heading">Follow-up</Type>
+                <Type tone="muted">
+                  {application.followUpDone ? "Completed" : "Due"}
+                </Type>
+                <AsyncAction
+                  label={
+                    application.followUpDone
+                      ? "Reopen follow-up"
+                      : "Mark follow-up complete"
+                  }
+                  run={() =>
+                    saveChange(
+                      (latest) =>
+                        changeApplication(latest, id, (item) => ({
+                          ...item,
+                          followUpDone: !application.followUpDone,
+                        })),
+                      revision,
+                    )
+                  }
+                />
               </Panel>
             )}
+            <ApplicationActivities
+              application={application}
+              revision={revision}
+              refresh={refresh}
+              saveChange={saveChange}
+            />
+            {getToken && (
+              <ResumePanel
+                application={application}
+                revision={revision}
+                getToken={getToken}
+                saveChange={saveChange}
+              />
+            )}
+            <ApplicationExports application={application} />
           </>
         ) : (
           <Message title="Application unavailable">
@@ -870,90 +1207,34 @@ function ApplicationDetail({
           </Message>
         )}
       </ScrollView>
-      <Modal
-        transparent
-        visible={picking}
-        animationType="fade"
-        onRequestClose={() => setPicking(false)}
-      >
-        <View style={styles.overlay}>
-          <View
-            accessibilityViewIsModal
-            style={[
-              styles.dialog,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Type variant="heading" accessibilityRole="header">
-              Change stage
-            </Type>
-            <ScrollView
-              style={styles.stageList}
-              keyboardShouldPersistTaps="handled"
-            >
-              {stages.map((stage) => (
-                <Pressable
-                  key={stage}
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    selected: stage === application?.stage,
-                  }}
-                  onPress={() => {
-                    setDraft(
-                      stage === application?.stage
-                        ? undefined
-                        : {
-                            stage,
-                            revision,
-                            ...(stage === "Withdrawn" && {
-                              withdrawalReason:
-                                application?.withdrawalReason ?? "",
-                            }),
-                          },
-                    );
-                    setError("");
-                    setSaved(false);
-                    setPicking(false);
-                  }}
-                  style={[styles.stageOption, { borderColor: theme.divider }]}
-                >
-                  <StageBadge stage={stage} />
-                  {stage === application?.stage && (
-                    <Check size={16} color={theme.accentInk} />
-                  )}
-                </Pressable>
-              ))}
-            </ScrollView>
-            <Button
-              secondary
-              label="Cancel"
-              onPress={() => setPicking(false)}
-            />
-          </View>
-        </View>
-      </Modal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  topbar: {
-    minHeight: 54,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
+  accountButton: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: "center",
     alignItems: "center",
   },
-  brand: { flexDirection: "row", alignItems: "center", gap: 8 },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  avatarPhoto: { position: "absolute", top: 0, left: 0, width: 36, height: 36 },
   screen: {
     width: "100%",
     maxWidth: 680,
     alignSelf: "center",
     padding: 16,
-    paddingBottom: 22,
-    gap: 14,
+    paddingVertical: 10,
+    gap: 10,
   },
   metrics: {
     flexDirection: "row",
@@ -961,7 +1242,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
   },
-  metric: { flex: 1, paddingHorizontal: 11, paddingVertical: 12, gap: 3 },
+  metric: {
+    flex: 1,
+    minHeight: 106,
+    paddingHorizontal: 10,
+    paddingVertical: 16,
+    justifyContent: "center",
+    gap: 5,
+  },
+  metricValue: { flexDirection: "row", alignItems: "center", gap: 6 },
   sectionHeading: {
     flexDirection: "row",
     gap: 9,
@@ -975,30 +1264,41 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: 34,
   },
+  listAdd: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 44,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    gap: 4,
+  },
+  actionLabel: { fontFamily: font.semibold },
   summaryRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    minHeight: 53,
+    minHeight: 44,
     borderTopWidth: 1,
-    paddingTop: 7,
+    paddingVertical: 3,
   },
   appRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 49 },
-  companyTile: {
-    width: 36,
-    height: 36,
+  rowLabels: { flex: 1, minWidth: 0 },
+  floatingRow: { alignItems: "center", paddingVertical: 5 },
+  floatingAdd: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 8,
-    borderWidth: 1,
+    elevation: 3,
   },
-  rowLabels: { flex: 1, minWidth: 0 },
   nav: {
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
     flexDirection: "row",
-    borderTopWidth: 1,
-    paddingHorizontal: 5,
-    paddingTop: 6,
-    paddingBottom: 5,
+    paddingHorizontal: 8,
+    paddingBottom: 4,
   },
   tab: {
     flex: 1,
@@ -1042,6 +1342,15 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   detailValue: { flexShrink: 1, textAlign: "right" },
+  detailHeading: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  stageDropdown: { alignSelf: "flex-start", minWidth: 144 },
+  stageTrigger: {
+    minHeight: 44,
+    minWidth: 44,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+  },
+  stageOptions: { height: 196, borderWidth: 1, borderRadius: 8 },
   reasonInput: {
     minHeight: 80,
     padding: 10,
@@ -1050,29 +1359,5 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
     fontFamily: font.body,
     fontSize: 14,
-  },
-  overlay: {
-    padding: 20,
-    flex: 1,
-    justifyContent: "center",
-    backgroundColor: "#0008",
-  },
-  dialog: {
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
-    gap: 12,
-    maxHeight: "90%",
-    width: "100%",
-    maxWidth: 440,
-    alignSelf: "center",
-  },
-  stageList: { flexGrow: 0 },
-  stageOption: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    minHeight: 45,
-    borderBottomWidth: 1,
   },
 });

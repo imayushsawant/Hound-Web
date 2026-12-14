@@ -18,10 +18,13 @@
       }
     },
     "plugins": [
+      "@clerk/expo",
       "expo-secure-store",
       "expo-font",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-sharing",
+      "@clerk/expo-google-signin"
     ],
     "extra": {
       "eas": {
