@@ -9,6 +9,7 @@
     "./fixtures": "./src/fixtures.ts",
     "./job-board-schedule": "./src/job-board-schedule.ts",
     "./notes": "./src/notes.ts",
+    "./onboarding": "./src/onboarding.ts",
     "./resume-types": "./src/resume-types.ts",
     "./workspace-api": "./src/workspace-api.ts"
   }
