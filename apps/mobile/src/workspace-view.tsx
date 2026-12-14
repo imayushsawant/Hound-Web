@@ -31,6 +31,7 @@ import {
   Alert,
   BackHandler,
   FlatList,
+  Image,
   Linking,
   Modal,
   Pressable,
@@ -70,9 +71,8 @@ const tabs = [
   { label: "Interviews", icon: CalendarDays },
   { label: "Companies", icon: Building2 },
   { label: "Job boards", icon: ListChecks },
-  { label: "Account", icon: UserRound },
 ] as const;
-type Tab = (typeof tabs)[number]["label"];
+type Tab = (typeof tabs)[number]["label"] | "Account";
 type Refresh = () => Promise<WorkspaceSnapshot | undefined>;
 type SaveStage = (edit: StageEdit) => Promise<void>;
 
@@ -88,6 +88,7 @@ export function WorkspaceView({
   getToken,
   accountId,
   accountEmail,
+  accountPhoto,
   onDemo,
   onReplayOnboarding,
   privacy,
@@ -103,6 +104,7 @@ export function WorkspaceView({
   getToken?: GetToken;
   accountId?: string;
   accountEmail?: string;
+  accountPhoto?: string;
   onDemo?: () => void;
   onReplayOnboarding?: () => void;
   privacy?: React.ReactNode;
@@ -138,21 +140,38 @@ export function WorkspaceView({
 
   return (
     <View style={styles.fill}>
-      <View
-        style={[
-          styles.topbar,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
+      <View style={styles.header}>
         <View style={styles.brand}>
           <Mark />
-          <Type variant="heading">Hound</Type>
-        </View>
-        {store.demo && (
-          <Type tone="muted" variant="meta">
-            Sample workspace
+          <Type variant="heading" tone="accentInk" style={styles.wordmark}>
+            Hound
           </Type>
-        )}
+          {store.demo && (
+            <Type tone="muted" variant="meta">
+              Sample workspace
+            </Type>
+          )}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open account"
+          accessibilityState={{ selected: tab === "Account" && !selection }}
+          onPress={() => {
+            setSelection(undefined);
+            setTab("Account");
+          }}
+          style={styles.accountButton}
+        >
+          <View style={[styles.avatar, { backgroundColor: theme.accentSoft }]}>
+            <UserRound size={20} color={theme.accentInk} />
+            {accountPhoto && (
+              <Image
+                source={{ uri: accountPhoto }}
+                style={styles.avatarPhoto}
+              />
+            )}
+          </View>
+        </Pressable>
       </View>
       {selection ? (
         <ApplicationDetail
@@ -306,13 +325,7 @@ export function WorkspaceView({
               )}
             </ScrollView>
           )}
-          <View
-            accessibilityRole="tablist"
-            style={[
-              styles.nav,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
+          <View accessibilityRole="tablist" style={styles.nav}>
             {tabs.map(({ label, icon: Icon }) => {
               const selectedTab = tab === label;
               return (
@@ -1090,15 +1103,39 @@ function ApplicationDetail({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  topbar: {
+  header: {
     minHeight: 54,
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
     paddingHorizontal: 16,
-    borderBottomWidth: 1,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  brand: { flexDirection: "row", alignItems: "center", gap: 8 },
+  brand: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+  },
+  wordmark: { fontFamily: font.display, fontSize: 21, lineHeight: 28 },
+  accountButton: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  avatarPhoto: { position: "absolute", top: 0, left: 0, width: 36, height: 36 },
   screen: {
     width: "100%",
     maxWidth: 680,
@@ -1146,11 +1183,12 @@ const styles = StyleSheet.create({
   },
   rowLabels: { flex: 1, minWidth: 0 },
   nav: {
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
     flexDirection: "row",
-    borderTopWidth: 1,
-    paddingHorizontal: 5,
-    paddingTop: 6,
-    paddingBottom: 5,
+    paddingHorizontal: 8,
+    paddingBottom: 4,
   },
   tab: {
     flex: 1,

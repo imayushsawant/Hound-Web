@@ -76,6 +76,7 @@ function AccountGate() {
           signOut={signOut}
           accountId={userId}
           accountEmail={user?.primaryEmailAddress?.emailAddress}
+          accountPhoto={user?.hasImage ? user.imageUrl : undefined}
           onDemo={openDemo}
         />
         {developmentToolsEnabled && demo && (

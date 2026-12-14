@@ -85,12 +85,14 @@ export function AccountWorkspace({
   signOut,
   accountId,
   accountEmail,
+  accountPhoto,
   onDemo,
 }: {
   getToken: GetToken;
   signOut: () => Promise<unknown>;
   accountId: string;
   accountEmail?: string;
+  accountPhoto?: string;
   onDemo?: () => void;
 }) {
   const theme = useTheme();
@@ -285,6 +287,7 @@ export function AccountWorkspace({
         getToken={getToken}
         accountId={accountId}
         accountEmail={accountEmail}
+        accountPhoto={accountPhoto}
         onDemo={onDemo}
         onReplayOnboarding={
           developmentToolsEnabled
