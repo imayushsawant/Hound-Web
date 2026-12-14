@@ -1,4 +1,7 @@
 import { useSignIn, useSignUp } from "@clerk/expo";
+import { useSignInWithGoogle } from "@clerk/expo/google";
+import { requireOptionalNativeModule } from "expo";
+import Constants from "expo-constants";
 import { useRef, useState } from "react";
 import {
   ScrollView,
@@ -7,18 +10,24 @@ import {
   View,
   type TextInputProps,
 } from "react-native";
+import { publishableKey } from "./api";
 import { font, useTheme } from "./theme";
 import { Button, Mark, Panel, Type } from "./ui";
 
 type EntryStep = "sign-in" | "sign-up";
 type CodeStep = "sign-in-code" | "sign-up-code" | "device-code";
-type Step = EntryStep | CodeStep;
+type Step = "choose" | EntryStep | CodeStep;
+
+const googleModule = requireOptionalNativeModule("ClerkGoogleSignIn");
+const googleClientId =
+  Constants.expoConfig?.extra?.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID;
 
 export function SignIn({ onDemo }: { onDemo: () => void }) {
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
-  const [step, setStep] = useState<Step>("sign-in");
-  const [usePassword, setUsePassword] = useState(false);
+  const { startGoogleAuthenticationFlow } = useSignInWithGoogle();
+  const [step, setStep] = useState<Step>("choose");
+  const [usePassword, setUsePassword] = useState(true);
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -28,9 +37,13 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const inFlight = useRef(false);
+  const choosing = step === "choose";
   const creating = step === "sign-up";
-  const enteringCode = step !== "sign-in" && !creating;
-  const enteringPassword = !enteringCode && (creating || usePassword);
+  const enteringCode =
+    step === "sign-in-code" ||
+    step === "sign-up-code" ||
+    step === "device-code";
+  const enteringPassword = creating || (step === "sign-in" && usePassword);
 
   async function run(action: () => Promise<void>, fallback: string) {
     if (inFlight.current) return;
@@ -63,9 +76,10 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
 
   function submit() {
     if (
-      enteringCode
+      choosing ||
+      (enteringCode
         ? !code.trim()
-        : !email.trim() || (enteringPassword && !password)
+        : !email.trim() || (enteringPassword && !password))
     )
       return;
     void run(
@@ -152,7 +166,7 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
     if (result.error) throw result.error;
   }
 
-  function changeStep(next: EntryStep) {
+  function changeStep(next: "choose" | EntryStep) {
     void run(async () => {
       const attempt =
         step === "sign-up" || step === "sign-up-code" ? signUp : signIn;
@@ -160,8 +174,40 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
       if (result.error) throw result.error;
       setCode("");
       setPassword("");
+      setUsePassword(true);
       setStep(next);
     }, "Couldn’t reset this attempt. Try again.");
+  }
+
+  function signInWithGoogle() {
+    void run(async () => {
+      if (!googleModule) {
+        throw new Error(
+          "Google sign-in is available in the installed Android development build. You can use Email in this preview.",
+        );
+      }
+      if (typeof googleClientId !== "string" || !googleClientId.trim()) {
+        throw new Error(
+          "Google sign-in is still being configured for this build.",
+        );
+      }
+      const {
+        createdSessionId,
+        setActive,
+        signIn: attempt,
+        signUp: registration,
+      } = await startGoogleAuthenticationFlow();
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+      } else if (
+        attempt?.firstFactorVerification?.status === "verified" ||
+        registration?.status === "missing_requirements"
+      ) {
+        throw new Error(
+          "Your Google account requires another verification step. Try signing in with its email address.",
+        );
+      }
+    }, "Couldn’t sign in with Google. Try again.");
   }
 
   return (
@@ -189,131 +235,165 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
               ? "Enter the verification code for " + email.trim() + "."
               : creating
                 ? "Use one Hound account on any device."
-                : "Enter the email address for your Hound account."}
+                : choosing
+                  ? "Use your existing Hound account."
+                  : "Enter the email address for your Hound account."}
           </Type>
+          {publishableKey?.startsWith("pk_test_") && (
+            <Type variant="meta" tone="muted">
+              Development workspace
+            </Type>
+          )}
         </View>
-        <Panel>
-          {enteringCode ? (
-            <AuthField
-              key={step}
-              label="Verification code"
-              value={code}
-              onChangeText={setCode}
-              onSubmitEditing={submit}
-              autoComplete="one-time-code"
-              keyboardType="number-pad"
-              autoFocus
-              editable={!busy}
+        {choosing ? (
+          <Panel>
+            <Button
+              label="Continue with email"
+              disabled={busy}
+              onPress={() => changeStep("sign-in")}
             />
-          ) : (
-            <>
-              {creating && (
-                <>
-                  <AuthField
-                    label="First name (optional)"
-                    value={firstName}
-                    onChangeText={setFirstName}
-                    autoComplete="given-name"
-                    autoCapitalize="words"
-                    editable={!busy}
-                  />
-                  <AuthField
-                    label="Last name (optional)"
-                    value={lastName}
-                    onChangeText={setLastName}
-                    autoComplete="family-name"
-                    autoCapitalize="words"
-                    editable={!busy}
-                  />
-                </>
-              )}
+            <Button
+              label="Continue with Google"
+              secondary
+              busy={busy}
+              onPress={signInWithGoogle}
+            />
+            {error ? (
+              <Type tone="negative" accessibilityLiveRegion="polite">
+                {error}
+              </Type>
+            ) : null}
+          </Panel>
+        ) : (
+          <Panel>
+            {enteringCode ? (
               <AuthField
-                label="Email address"
-                value={email}
-                onChangeText={setEmail}
-                onSubmitEditing={enteringPassword ? undefined : submit}
-                autoComplete="email"
-                keyboardType="email-address"
+                key={step}
+                label="Verification code"
+                value={code}
+                onChangeText={setCode}
+                onSubmitEditing={submit}
+                autoComplete="one-time-code"
+                keyboardType="number-pad"
+                autoFocus
                 editable={!busy}
               />
-              {enteringPassword && (
+            ) : (
+              <>
+                {creating && (
+                  <>
+                    <AuthField
+                      label="First name (optional)"
+                      value={firstName}
+                      onChangeText={setFirstName}
+                      autoComplete="given-name"
+                      autoCapitalize="words"
+                      editable={!busy}
+                    />
+                    <AuthField
+                      label="Last name (optional)"
+                      value={lastName}
+                      onChangeText={setLastName}
+                      autoComplete="family-name"
+                      autoCapitalize="words"
+                      editable={!busy}
+                    />
+                  </>
+                )}
                 <AuthField
-                  label="Password"
-                  value={password}
-                  onChangeText={setPassword}
-                  onSubmitEditing={submit}
-                  autoComplete={creating ? "new-password" : "current-password"}
-                  secureTextEntry
+                  label="Email address"
+                  value={email}
+                  onChangeText={setEmail}
+                  onSubmitEditing={enteringPassword ? undefined : submit}
+                  autoComplete="email"
+                  keyboardType="email-address"
                   editable={!busy}
                 />
-              )}
-            </>
-          )}
-          {notice ? (
-            <Type tone="positive" accessibilityLiveRegion="polite">
-              {notice}
-            </Type>
-          ) : null}
-          {error ? (
-            <Type tone="negative" accessibilityLiveRegion="polite">
-              {error}
-            </Type>
-          ) : null}
-          <Button
-            label={
-              enteringCode
-                ? "Verify and continue"
-                : creating
-                  ? "Create account"
-                  : usePassword
-                    ? "Sign in"
-                    : "Send sign-in code"
-            }
-            busy={busy}
-            disabled={
-              enteringCode
-                ? !code.trim()
-                : !email.trim() || (enteringPassword && !password)
-            }
-            onPress={submit}
-          />
-          {step === "sign-in" && (
+                {enteringPassword && (
+                  <AuthField
+                    label="Password"
+                    value={password}
+                    onChangeText={setPassword}
+                    onSubmitEditing={submit}
+                    autoComplete={
+                      creating ? "new-password" : "current-password"
+                    }
+                    secureTextEntry
+                    editable={!busy}
+                  />
+                )}
+              </>
+            )}
+            {notice ? (
+              <Type tone="positive" accessibilityLiveRegion="polite">
+                {notice}
+              </Type>
+            ) : null}
+            {error ? (
+              <Type tone="negative" accessibilityLiveRegion="polite">
+                {error}
+              </Type>
+            ) : null}
             <Button
-              secondary
-              label={usePassword ? "Use email code" : "Use password"}
-              disabled={busy}
-              onPress={() => {
-                setUsePassword(!usePassword);
-                setPassword("");
-                setError("");
-              }}
+              label={
+                enteringCode
+                  ? "Verify and continue"
+                  : creating
+                    ? "Create account"
+                    : usePassword
+                      ? "Sign in"
+                      : "Send sign-in code"
+              }
+              busy={busy}
+              disabled={
+                enteringCode
+                  ? !code.trim()
+                  : !email.trim() || (enteringPassword && !password)
+              }
+              onPress={submit}
             />
-          )}
-          {enteringCode && (
-            <>
+            {step === "sign-in" && (
               <Button
                 secondary
-                label="Send a new code"
+                label={
+                  usePassword
+                    ? "Sign in with an email code instead"
+                    : "Sign in with a password instead"
+                }
                 disabled={busy}
                 onPress={() => {
-                  void run(async () => {
-                    await sendCode(step);
-                    setNotice("A fresh code is on its way.");
-                  }, "Couldn’t send a new code. Try again.");
+                  setUsePassword(!usePassword);
+                  setPassword("");
+                  setError("");
                 }}
               />
-              <Button
-                secondary
-                label="Use another email"
-                disabled={busy}
-                onPress={() =>
-                  changeStep(step === "sign-up-code" ? "sign-up" : "sign-in")
-                }
-              />
-            </>
-          )}
-        </Panel>
-        {!enteringCode && (
+            )}
+            {enteringCode && (
+              <>
+                <Button
+                  secondary
+                  label="Send a new code"
+                  disabled={busy}
+                  onPress={() => {
+                    void run(async () => {
+                      await sendCode(step);
+                      setNotice("A fresh code is on its way.");
+                    }, "Couldn’t send a new code. Try again.");
+                  }}
+                />
+                <Button
+                  secondary
+                  label="Use another email"
+                  disabled={busy}
+                  onPress={() =>
+                    changeStep(step === "sign-up-code" ? "sign-up" : "sign-in")
+                  }
+                />
+              </>
+            )}
+          </Panel>
+        )}
+        {!choosing && !enteringCode && (
           <Button
             secondary
             label={creating ? "I already have an account" : "Create an account"}
@@ -321,7 +401,15 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
             onPress={() => changeStep(creating ? "sign-in" : "sign-up")}
           />
         )}
-        {!enteringCode && !creating && (
+        {!choosing && !enteringCode && (
+          <Button
+            secondary
+            label="Back to sign-in methods"
+            disabled={busy}
+            onPress={() => changeStep("choose")}
+          />
+        )}
+        {choosing && (
           <Button
             secondary
             label="Explore sample workspace"
@@ -359,6 +447,9 @@ function AuthField({ label, ...props }: TextInputProps & { label: string }) {
 
 function errorMessage(error: unknown, fallback: string) {
   if (!error || typeof error !== "object") return fallback;
+  if ("code" in error && error.code === "form_identifier_not_found") {
+    return "We couldn’t find that email in this sign-in environment. If you usually use Google, choose the same Google account.";
+  }
   if ("longMessage" in error && typeof error.longMessage === "string")
     return error.longMessage;
   if ("message" in error && typeof error.message === "string")

@@ -23,7 +23,8 @@
       "expo-font",
       "expo-status-bar",
       "expo-web-browser",
-      "expo-sharing"
+      "expo-sharing",
+      "@clerk/expo-google-signin"
     ],
     "extra": {
       "eas": {

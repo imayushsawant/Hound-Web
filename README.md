@@ -156,6 +156,8 @@ The Android app lives in [`apps/mobile/`](apps/mobile/). One Hound account works
 
 Sign in with an email code or password in Expo Go. You can also create a Hound account and verify its email in the app. First-time workspace setup saves to the same account through `POST /api/workspace/onboarding`. The configured backend needs this endpoint before new accounts can finish setup.
 
+Google uses Android’s native account picker in a development build. Use the Web OAuth client ID from the existing Google connection in Clerk, and register the Android package `dev.ayushsawant.hound` in the same Google Cloud project with the SHA-1 of the APK’s signing certificate. Register the package and SHA-256 fingerprint in Clerk, then set the two public Google client IDs from the app’s environment example. Use the Play signing certificate for builds distributed through Google Play. Expo Go previews support Email. [Clerk’s native Google setup](https://clerk.com/docs/expo/guides/configure/auth-strategies/sign-in-with-google)
+
 For an installable development client, open the [Hound Expo project](https://expo.dev/accounts/imayushsawants-team/projects/hound-mobile) or run the build from the app workspace. Keep the development Clerk key paired with its development backend. Expo Go reads these two public values from the app’s local environment when Metro starts. Restart Metro after changing them.
 
 ```sh
