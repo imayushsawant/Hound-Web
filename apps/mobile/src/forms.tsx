@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WorkspaceError } from "./api";
+import { OptionReveal, OptionRow } from "./option-reveal";
 import { font, useTheme } from "./theme";
 import { Button, Panel, Type } from "./ui";
 
@@ -256,6 +257,7 @@ function FieldPicker({
 }) {
   const theme = useTheme();
   const [query, setQuery] = useState("");
+  const [listHeight, setListHeight] = useState(208);
   const typed = field.suggestions ? value.trim() : query.trim();
   const search = typed.toLowerCase();
   const groups: OptionGroup[] = field.dropdown
@@ -286,6 +288,7 @@ function FieldPicker({
       borderColor: theme.border,
     },
   ];
+  const triggerStyle = [styles.input, styles.pickerTrigger];
 
   function select(option: string) {
     setOpen(false);
@@ -294,7 +297,12 @@ function FieldPicker({
   }
 
   return (
-    <>
+    <View
+      style={[
+        styles.pickerFrame,
+        { backgroundColor: theme.surface, borderColor: theme.border },
+      ]}
+    >
       {field.suggestions ? (
         <TextInput
           accessibilityLabel={field.label}
@@ -304,7 +312,7 @@ function FieldPicker({
           maxLength={field.limit}
           placeholder={field.placeholder}
           placeholderTextColor={theme.muted}
-          style={inputStyle}
+          style={[triggerStyle, { color: theme.text }]}
           onFocus={() => setOpen(true)}
           onChangeText={(text) => {
             onChange(text);
@@ -317,7 +325,7 @@ function FieldPicker({
           accessibilityLabel={`${field.label}, ${value || field.placeholder || "Choose an option"}`}
           accessibilityState={{ expanded: open, disabled }}
           disabled={disabled}
-          style={[inputStyle, styles.picker]}
+          style={[triggerStyle, styles.picker]}
           onPress={() => {
             Keyboard.dismiss();
             setQuery("");
@@ -330,74 +338,65 @@ function FieldPicker({
           <ChevronDown size={16} color={theme.muted} />
         </Pressable>
       )}
-      {open && (
-        <View style={[styles.pickerOptions, { borderColor: theme.border }]}>
-          {field.dropdown?.searchPlaceholder && (
+      <OptionReveal open={open}>
+        {field.dropdown?.searchPlaceholder && (
+          <View style={styles.pickerSearch}>
             <TextInput
               accessibilityLabel={field.dropdown.searchPlaceholder}
               value={query}
               onChangeText={setQuery}
+              editable={!disabled}
               autoCorrect={false}
               placeholder={field.dropdown.searchPlaceholder}
               placeholderTextColor={theme.muted}
               style={inputStyle}
             />
+          </View>
+        )}
+        <ScrollView
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          overScrollMode="never"
+          style={{ height: listHeight }}
+          onContentSizeChange={(_, height) =>
+            setListHeight(Math.min(height, 208))
+          }
+        >
+          {matches.map(({ label, values }, index) => (
+            <View key={label ?? index}>
+              {label && (
+                <Type variant="meta" tone="muted" style={styles.optionGroup}>
+                  {label}
+                </Type>
+              )}
+              {values.map((option) => (
+                <OptionRow
+                  key={option}
+                  label={option || field.placeholder || "None"}
+                  selected={value === option}
+                  disabled={disabled}
+                  onPress={() => select(option)}
+                />
+              ))}
+            </View>
+          ))}
+          {addTyped && (
+            <OptionRow
+              label={`Add “${typed}”`}
+              disabled={disabled}
+              onPress={() => select(typed)}
+            />
           )}
-          <ScrollView
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            style={styles.optionList}
-          >
-            {matches.map(({ label, values }, index) => (
-              <View key={label ?? index}>
-                {label && (
-                  <Type variant="meta" tone="muted" style={styles.optionGroup}>
-                    {label}
-                  </Type>
-                )}
-                {values.map((option) => (
-                  <Pressable
-                    key={option}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: value === option }}
-                    disabled={disabled}
-                    onPress={() => select(option)}
-                    style={({ pressed }) => [
-                      styles.pickerOption,
-                      {
-                        backgroundColor:
-                          pressed || option === value
-                            ? theme.accentSoft
-                            : theme.surface,
-                      },
-                    ]}
-                  >
-                    <Type>{option || field.placeholder || "None"}</Type>
-                  </Pressable>
-                ))}
-              </View>
-            ))}
-            {addTyped && (
-              <Pressable
-                accessibilityRole="button"
-                disabled={disabled}
-                onPress={() => select(typed)}
-                style={styles.pickerOption}
-              >
-                <Type tone="accentInk">Add “{typed}”</Type>
-              </Pressable>
-            )}
-            {!matches.length && !addTyped && (
-              <Type tone="muted" style={styles.optionGroup}>
-                {field.suggestions
-                  ? "Type a company name to add it."
-                  : "No matching options."}
-              </Type>
-            )}
-          </ScrollView>
-        </View>
-      )}
-    </>
+          {!matches.length && !addTyped && (
+            <Type tone="muted" style={styles.optionGroup}>
+              {field.suggestions
+                ? "Type a company name to add it."
+                : "No matching options."}
+            </Type>
+          )}
+        </ScrollView>
+      </OptionReveal>
+    </View>
   );
 }
 
@@ -518,16 +517,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pickerLabel: { flex: 1 },
-  pickerOptions: { borderWidth: 1, borderRadius: 6, padding: 4, gap: 4 },
-  optionList: { maxHeight: 208 },
+  pickerFrame: { borderWidth: 1, borderRadius: 10, overflow: "hidden" },
+  pickerTrigger: { borderWidth: 0, minHeight: 44 },
+  pickerSearch: { paddingHorizontal: 8, paddingBottom: 6 },
   optionGroup: { paddingHorizontal: 10, paddingVertical: 8 },
-  pickerOption: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 4,
-  },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   choice: {
     paddingHorizontal: 11,

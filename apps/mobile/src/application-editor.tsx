@@ -62,6 +62,7 @@ const sourceField = {
   label: "Source",
   placeholder: "Select source",
   dropdown: {
+    searchPlaceholder: "Search sources",
     groups: [
       { values: [""] },
       ...Object.entries(SOURCE_GROUPS).map(([label, values]) => ({

@@ -1,8 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
   Keyboard,
   Pressable,
   ScrollView,
@@ -16,6 +13,7 @@ import {
   type OnboardingPreferences,
 } from "@hound/core/onboarding";
 import { WorkspaceError } from "./api";
+import { OptionReveal, OptionRow } from "./option-reveal";
 import { font, useTheme } from "./theme";
 import { Button, Mark, Panel, Type } from "./ui";
 
@@ -35,9 +33,6 @@ export function Onboarding({
   const theme = useTheme();
   const [input, setInput] = useState("");
   const [countryFocused, setCountryFocused] = useState(false);
-  const [optionsHeight, setOptionsHeight] = useState(0);
-  const [expandedHeight] = useState(() => new Animated.Value(0));
-  const [reduceMotion, setReduceMotion] = useState(true);
   const [roles, setRoles] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -52,41 +47,6 @@ export function Onboarding({
         Number(a.toLowerCase().startsWith(search)),
     )
     .slice(0, 5);
-
-  useEffect(() => {
-    let active = true;
-    AccessibilityInfo.isReduceMotionEnabled().then(
-      (enabled) => {
-        if (active) setReduceMotion(enabled);
-      },
-      () => {},
-    );
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduceMotion,
-    );
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    const toValue = countryFocused ? optionsHeight : 0;
-    if (reduceMotion) {
-      expandedHeight.setValue(toValue);
-      return;
-    }
-    const animation = Animated.timing(expandedHeight, {
-      toValue,
-      duration: 220,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-      isInteraction: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [countryFocused, expandedHeight, optionsHeight, reduceMotion]);
 
   async function complete() {
     if (!country || busy) return;
@@ -148,56 +108,30 @@ export function Onboarding({
           onChangeText={setInput}
           style={[styles.input, { color: theme.text }]}
         />
-        <Animated.View
-          style={[styles.optionsReveal, { height: expandedHeight }]}
-          pointerEvents={countryFocused ? "auto" : "none"}
-          accessibilityElementsHidden={!countryFocused}
-          importantForAccessibility={
-            countryFocused ? "auto" : "no-hide-descendants"
-          }
-        >
-          <View
-            style={styles.optionsContent}
-            onLayout={(event) =>
-              setOptionsHeight(event.nativeEvent.layout.height)
-            }
-          >
-            {suggestions.map((name) => (
-              <Pressable
-                key={name}
-                accessibilityRole="button"
-                disabled={busy}
-                style={({ pressed }) => [
-                  styles.option,
-                  {
-                    borderColor: theme.divider,
-                    backgroundColor: pressed ? theme.accentSoft : theme.surface,
-                  },
-                ]}
-                onPress={() => {
-                  setCountryFocused(false);
-                  setInput(name);
-                  Keyboard.dismiss();
-                }}
-              >
-                <Type>{name}</Type>
-              </Pressable>
-            ))}
-            {!suggestions.length && (
-              <Type
-                tone="muted"
-                accessibilityLiveRegion="polite"
-                style={[
-                  styles.option,
-                  styles.empty,
-                  { borderColor: theme.divider },
-                ]}
-              >
-                No matching countries.
-              </Type>
-            )}
-          </View>
-        </Animated.View>
+        <OptionReveal open={countryFocused}>
+          {suggestions.map((name) => (
+            <OptionRow
+              key={name}
+              label={name}
+              selected={country === name}
+              disabled={busy}
+              onPress={() => {
+                setCountryFocused(false);
+                setInput(name);
+                Keyboard.dismiss();
+              }}
+            />
+          ))}
+          {!suggestions.length && (
+            <Type
+              tone="muted"
+              accessibilityLiveRegion="polite"
+              style={[styles.empty, { borderColor: theme.divider }]}
+            >
+              No matching countries.
+            </Type>
+          )}
+        </OptionReveal>
       </View>
       <Panel>
         <Type variant="label">What kind of work are you looking for?</Type>
@@ -275,8 +209,6 @@ const styles = StyleSheet.create({
   wordmark: { flexDirection: "row", alignItems: "center", gap: 8 },
   brand: { fontFamily: font.display, fontSize: 21, lineHeight: 28 },
   countryField: { borderWidth: 1, borderRadius: 10, overflow: "hidden" },
-  optionsReveal: { overflow: "hidden" },
-  optionsContent: { position: "absolute", top: 0, left: 0, right: 0 },
   input: {
     minHeight: 44,
     paddingHorizontal: 12,
@@ -284,14 +216,13 @@ const styles = StyleSheet.create({
     fontFamily: font.body,
     fontSize: 16,
   },
-  option: {
+  empty: {
     minHeight: 44,
-    justifyContent: "center",
+    textAlignVertical: "center",
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  empty: { textAlignVertical: "center" },
   choices: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   choice: {
     minHeight: 42,
