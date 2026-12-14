@@ -11,7 +11,13 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { fetchWorkspace, saveWorkspace, webUrl, WorkspaceError } from "./api";
+import {
+  fetchWorkspace,
+  saveWorkspace,
+  webUrl,
+  WorkspaceError,
+  type GetToken,
+} from "./api";
 import { useTheme } from "./theme";
 import { Button, Message, Type } from "./ui";
 import { WorkspaceView } from "./workspace-view";
@@ -68,7 +74,7 @@ export function AccountWorkspace({
   getToken,
   signOut,
 }: {
-  getToken: () => Promise<string | null>;
+  getToken: GetToken;
   signOut: () => Promise<unknown>;
 }) {
   const theme = useTheme();
@@ -88,6 +94,8 @@ export function AccountWorkspace({
       setSnapshot(next);
       return next;
     } catch (caught) {
+      if (caught instanceof WorkspaceError && caught.status === 401)
+        setSnapshot(undefined);
       setError(
         caught instanceof WorkspaceError
           ? caught
@@ -138,7 +146,9 @@ export function AccountWorkspace({
             title={
               error.code === workspaceOnboardingRequired
                 ? "Set up your workspace"
-                : "Workspace unavailable"
+                : error.status === 401
+                  ? "Sign in again"
+                  : "Workspace unavailable"
             }
           >
             <Type tone="muted">{error.message}</Type>
@@ -163,7 +173,11 @@ export function AccountWorkspace({
               secondary
               onPress={() => void refresh()}
             />
-            <Button label="Sign out" secondary onPress={exit} />
+            <Button
+              label={error.status === 401 ? "Return to sign-in" : "Sign out"}
+              secondary
+              onPress={exit}
+            />
             {exitError && (
               <Type tone="negative">Couldn’t sign out. Try again.</Type>
             )}

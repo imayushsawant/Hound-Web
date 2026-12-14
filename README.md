@@ -154,7 +154,7 @@ Hound Mobile is the Expo app in [`apps/mobile/`](apps/mobile/). It uses the same
 
 3. Run `npm run mobile:go` and scan the QR code with Expo Go on Android. Use the same Wi-Fi network for the computer and phone. A tunnel for Metro can serve the JavaScript remotely. Account sync still needs a backend reachable by the phone.
 
-For an installable development client, open the [Hound Expo project](https://expo.dev/accounts/im_ayushsawant/projects/hound) or run the build from the app workspace.
+For an installable development client, open the [Hound Expo project](https://expo.dev/accounts/imayushsawants-team/projects/hound-mobile) or run the build from the app workspace. Keep the development Clerk key paired with its development backend. Expo Go reads these two public values from the app’s local environment when Metro starts. Restart Metro after changing them.
 
 ```sh
 cd apps/mobile

@@ -57,14 +57,18 @@ export function App() {
 }
 
 function AccountGate() {
-  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  const { isLoaded, isSignedIn, userId, sessionId, getToken } = useAuth();
   const { signOut } = useClerk();
   const [demo, setDemo] = useState(false);
 
   if (!isLoaded) return <Loading />;
   if (isSignedIn && userId) {
     return (
-      <AccountWorkspace key={userId} getToken={getToken} signOut={signOut} />
+      <AccountWorkspace
+        key={sessionId ?? userId}
+        getToken={getToken}
+        signOut={signOut}
+      />
     );
   }
   if (demo) return <SampleWorkspace onExit={() => setDemo(false)} />;

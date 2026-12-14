@@ -10,21 +10,25 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
+  const [sentAgain, setSentAgain] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function submit() {
+  async function submit(resend = false) {
     if (busy) return;
     setBusy(true);
     setError("");
+    setSentAgain(false);
 
     try {
-      if (!codeSent) {
-        const { error: sendError } = await signIn.emailCode.sendCode({
-          emailAddress: email.trim(),
-        });
+      if (!codeSent || resend) {
+        const { error: sendError } = await signIn.emailCode.sendCode(
+          resend ? {} : { emailAddress: email.trim() },
+        );
         if (sendError) throw sendError;
         setCodeSent(true);
+        setSentAgain(resend);
+        if (resend) setCode("");
         return;
       }
 
@@ -42,9 +46,10 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
       const { error: sessionError } = await signIn.finalize();
       if (sessionError) throw sessionError;
     } catch (caught) {
-      const message = codeSent
-        ? "Couldn’t verify the code."
-        : "Couldn’t send a code to that address.";
+      const message =
+        codeSent && !resend
+          ? "Couldn’t verify the code."
+          : "Couldn’t send a code to that address.";
       setError(errorMessage(caught, message));
     } finally {
       setBusy(false);
@@ -55,6 +60,7 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
     void signIn.reset();
     setCode("");
     setError("");
+    setSentAgain(false);
     setCodeSent(false);
   }
 
@@ -112,6 +118,11 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
             ]}
             value={codeSent ? code : email}
           />
+          {sentAgain && (
+            <Type tone="positive" accessibilityLiveRegion="polite">
+              A fresh code is on its way.
+            </Type>
+          )}
           {error ? (
             <Type tone="negative" accessibilityLiveRegion="polite">
               {error}
@@ -123,6 +134,14 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
             disabled={!(codeSent ? code : email).trim()}
             onPress={() => void submit()}
           />
+          {codeSent && (
+            <Button
+              secondary
+              label="Send a new code"
+              disabled={busy}
+              onPress={() => void submit(true)}
+            />
+          )}
           {codeSent && (
             <Button
               secondary
