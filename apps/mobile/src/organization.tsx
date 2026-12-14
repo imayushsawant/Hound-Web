@@ -310,7 +310,6 @@ export function Companies({
               (application) => application.company === item.name,
             );
             const activeCount = records.filter(active).length;
-            const domain = companyWebsite(item.domain);
             return (
               <Pressable
                 key={item.name}
@@ -333,21 +332,13 @@ export function Companies({
                   domain={item.domain}
                   getToken={getToken}
                 />
-                <View
-                  style={[
-                    companyStyles.identityText,
-                    companyStyles.directoryIdentity,
-                  ]}
+                <Type
+                  variant="heading"
+                  numberOfLines={1}
+                  style={companyStyles.identityText}
                 >
-                  <Type variant="heading" numberOfLines={1}>
-                    {item.name}
-                  </Type>
-                  {domain && (
-                    <Type variant="meta" tone="muted" numberOfLines={1}>
-                      {companyUrlLabel(domain)}
-                    </Type>
-                  )}
-                </View>
+                  {item.name}
+                </Type>
                 <View style={companyStyles.counts}>
                   <View style={companyStyles.count}>
                     <Type variant="label">{records.length}</Type>
@@ -403,12 +394,6 @@ const companyStyles = StyleSheet.create({
   },
   identity: { flexDirection: "row", alignItems: "center", gap: 8 },
   identityText: { flex: 1, minWidth: 0 },
-  directoryIdentity: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "baseline",
-    columnGap: 8,
-  },
   search: {
     flexDirection: "row",
     alignItems: "center",
