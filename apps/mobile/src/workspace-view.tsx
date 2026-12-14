@@ -23,6 +23,7 @@ import {
   Clock3,
   LayoutGrid,
   ListChecks,
+  Plus,
   Search,
   UserRound,
 } from "lucide-react-native";
@@ -339,6 +340,21 @@ export function WorkspaceView({
               )}
             </ScrollView>
           )}
+          {tab === "Overview" && (
+            <View style={styles.floatingRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add application"
+                onPress={() => setCreating(true)}
+                style={({ pressed }) => [
+                  styles.floatingAdd,
+                  { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 },
+                ]}
+              >
+                <Plus size={24} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          )}
           <View accessibilityRole="tablist" style={styles.nav}>
             {tabs.map(({ label, icon: Icon }) => {
               const selectedTab = tab === label;
@@ -453,7 +469,7 @@ function Overview({
             ]}
           >
             <View style={styles.metricValue}>
-              <Icon size={16} strokeWidth={1.8} color={theme.accentInk} />
+              <Icon size={20} strokeWidth={1.8} color={theme.accentInk} />
               <Type variant="metric">{value}</Type>
             </View>
             <Type variant="meta" tone="muted">
@@ -462,7 +478,7 @@ function Overview({
           </View>
         ))}
       </View>
-      <Panel>
+      <Panel compact>
         <OverviewHeading
           title="Upcoming interviews"
           open={interviews.length > 2 ? openInterviews : undefined}
@@ -482,13 +498,10 @@ function Overview({
               />
             ))
         ) : (
-          <View style={styles.overviewEmpty}>
-            <CalendarDays size={20} color={theme.accentInk} />
-            <Type tone="muted">No interviews scheduled.</Type>
-          </View>
+          <Type tone="muted">No interviews scheduled.</Type>
         )}
       </Panel>
-      <Panel>
+      <Panel compact>
         <OverviewHeading
           title="Follow-ups due"
           open={
@@ -509,10 +522,7 @@ function Overview({
               />
             ))
         ) : (
-          <View style={styles.overviewEmpty}>
-            <Clock3 size={20} color={theme.accentInk} />
-            <Type tone="muted">No follow-ups due.</Type>
-          </View>
+          <Type tone="muted">No follow-ups due.</Type>
         )}
       </Panel>
       <Panel compact>
@@ -637,7 +647,20 @@ function Applications({
             <Type variant="title" accessibilityRole="header">
               Applications
             </Type>
-            <Button label="Add application" onPress={create} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add application"
+              onPress={create}
+              style={({ pressed }) => [
+                styles.listAdd,
+                pressed && { backgroundColor: theme.accentSoft },
+              ]}
+            >
+              <Plus size={16} color={theme.accentInk} />
+              <Type variant="meta" tone="accentInk" style={styles.actionLabel}>
+                Add application
+              </Type>
+            </Pressable>
           </View>
           {syncError && (
             <Type tone="negative" accessibilityLiveRegion="polite">
@@ -1186,12 +1209,6 @@ function ApplicationDetail({
 }
 
 const styles = StyleSheet.create({
-  overviewEmpty: {
-    minHeight: 78,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
   fill: { flex: 1 },
   accountButton: {
     minWidth: 44,
@@ -1222,7 +1239,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
   },
-  metric: { flex: 1, paddingHorizontal: 10, paddingVertical: 8, gap: 2 },
+  metric: {
+    flex: 1,
+    minHeight: 106,
+    paddingHorizontal: 10,
+    paddingVertical: 16,
+    justifyContent: "center",
+    gap: 5,
+  },
   metricValue: { flexDirection: "row", alignItems: "center", gap: 6 },
   sectionHeading: {
     flexDirection: "row",
@@ -1237,6 +1261,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: 34,
   },
+  listAdd: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 44,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    gap: 4,
+  },
+  actionLabel: { fontFamily: font.semibold },
   summaryRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1247,6 +1280,15 @@ const styles = StyleSheet.create({
   },
   appRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 49 },
   rowLabels: { flex: 1, minWidth: 0 },
+  floatingRow: { alignItems: "center", paddingVertical: 5 },
+  floatingAdd: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 3,
+  },
   nav: {
     width: "100%",
     maxWidth: 680,
