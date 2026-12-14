@@ -9,6 +9,7 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
   type TextInputProps,
 } from "react-native";
@@ -31,6 +32,7 @@ export type Field = {
   inputMode?: TextInputProps["inputMode"];
   suggestions?: readonly string[];
   dropdown?: { groups: readonly OptionGroup[]; searchPlaceholder?: string };
+  halfWidth?: boolean;
 };
 type FormConfirmation = { title: string; field: Field; submitLabel: string };
 
@@ -56,6 +58,7 @@ export function RecordForm({
   title,
   initial,
   fields,
+  moreFields,
   revision,
   refresh,
   close,
@@ -67,6 +70,7 @@ export function RecordForm({
   title: string;
   initial: Values;
   fields: readonly Field[];
+  moreFields?: readonly Field[];
   revision: number;
   refresh?: RefreshWorkspace;
   close: () => void;
@@ -80,6 +84,8 @@ export function RecordForm({
   confirmBeforeSave?: (values: Values) => FormConfirmation | undefined;
 }) {
   const theme = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const canPairFields = width >= 340 && fontScale <= 1.2;
   const [original] = useState(initial);
   const [values, setValues] = useState(original);
   const [expectedRevision, setRevision] = useState(revision);
@@ -88,6 +94,7 @@ export function RecordForm({
   const [conflict, setConflict] = useState(false);
   const [review, setReview] = useState(false);
   const [openField, setOpenField] = useState<string>();
+  const [showMore, setShowMore] = useState(false);
   const [confirmation, setConfirmation] = useState<FormConfirmation>();
   const changed = changedValues(values, original);
 
@@ -108,8 +115,8 @@ export function RecordForm({
   async function submit() {
     const followUp = !conflict && !confirmation && confirmBeforeSave?.(values);
     setOpenField(undefined);
+    Keyboard.dismiss();
     if (followUp) {
-      Keyboard.dismiss();
       setFailure("");
       setConfirmation(followUp);
       return;
@@ -141,80 +148,111 @@ export function RecordForm({
     }
   }
 
+  function renderField(field: Field) {
+    function updateValue(value: string) {
+      setValues((current) => ({ ...current, [field.name]: value }));
+    }
+    return (
+      <View
+        key={field.name}
+        style={[
+          styles.field,
+          field.halfWidth && canPairFields && styles.halfField,
+        ]}
+      >
+        <Type variant="label">{field.label}</Type>
+        {field.dropdown || field.suggestions ? (
+          <FieldPicker
+            field={field}
+            value={values[field.name] ?? ""}
+            open={openField === field.name}
+            disabled={busy}
+            setOpen={(open) => setOpenField(open ? field.name : undefined)}
+            onChange={updateValue}
+          />
+        ) : field.choices ? (
+          <ChoiceList
+            values={field.choices}
+            selected={values[field.name]}
+            onChange={updateValue}
+          />
+        ) : (
+          <TextInput
+            accessibilityLabel={field.label}
+            value={values[field.name] ?? ""}
+            onFocus={() => setOpenField(undefined)}
+            onChangeText={updateValue}
+            editable={!busy}
+            multiline={field.multiline}
+            inputMode={field.inputMode}
+            maxLength={field.limit ?? 200000}
+            placeholder={field.placeholder}
+            placeholderTextColor={theme.muted}
+            style={[
+              styles.input,
+              field.multiline && styles.multiline,
+              {
+                backgroundColor: theme.canvas,
+                color: theme.text,
+                borderColor: theme.border,
+              },
+            ]}
+          />
+        )}
+      </View>
+    );
+  }
+
   return (
     <Modal onRequestClose={dismiss} animationType="slide">
       <SafeAreaView style={[styles.fill, { backgroundColor: theme.canvas }]}>
         <HoundHeader />
         <ScrollView
+          style={styles.fill}
           keyboardShouldPersistTaps="handled"
+          overScrollMode="never"
           contentContainerStyle={styles.sheet}
         >
           <Type variant="title" accessibilityRole="header">
             {confirmation?.title ?? title}
           </Type>
           <Panel>
-            {(confirmation ? [confirmation.field] : fields).map((field) => (
-              <View key={field.name} style={styles.field}>
-                <Type variant="label">{field.label}</Type>
-                {field.dropdown || field.suggestions ? (
-                  <FieldPicker
-                    field={field}
-                    value={values[field.name] ?? ""}
-                    open={openField === field.name}
-                    disabled={busy}
-                    setOpen={(open) =>
-                      setOpenField(open ? field.name : undefined)
-                    }
-                    onChange={(value) =>
-                      setValues((current) => ({
-                        ...current,
-                        [field.name]: value,
-                      }))
-                    }
+            <View style={styles.fieldGrid}>
+              {(confirmation ? [confirmation.field] : fields).map(renderField)}
+            </View>
+            {!confirmation && Boolean(moreFields?.length) && (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: showMore, disabled: busy }}
+                  disabled={busy}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setOpenField(undefined);
+                    setShowMore(!showMore);
+                  }}
+                  style={[styles.moreDetails, { borderColor: theme.divider }]}
+                >
+                  <Type variant="label" tone="accentInk">
+                    More details
+                  </Type>
+                  <ChevronDown
+                    size={17}
+                    color={theme.accentInk}
+                    style={showMore ? styles.expandedChevron : undefined}
                   />
-                ) : field.choices ? (
-                  <ChoiceList
-                    values={field.choices}
-                    selected={values[field.name]}
-                    onChange={(value) =>
-                      setValues((current) => ({
-                        ...current,
-                        [field.name]: value,
-                      }))
-                    }
-                  />
-                ) : (
-                  <TextInput
-                    accessibilityLabel={field.label}
-                    value={values[field.name] ?? ""}
-                    onFocus={() => setOpenField(undefined)}
-                    onChangeText={(value) =>
-                      setValues((current) => ({
-                        ...current,
-                        [field.name]: value,
-                      }))
-                    }
-                    editable={!busy}
-                    multiline={field.multiline}
-                    inputMode={field.inputMode}
-                    maxLength={field.limit ?? 200000}
-                    placeholder={field.placeholder}
-                    placeholderTextColor={theme.muted}
-                    style={[
-                      styles.input,
-                      field.multiline && styles.multiline,
-                      {
-                        backgroundColor: theme.canvas,
-                        color: theme.text,
-                        borderColor: theme.border,
-                      },
-                    ]}
-                  />
+                </Pressable>
+                {showMore && (
+                  <View style={styles.fieldGrid}>
+                    {moreFields?.map(renderField)}
+                  </View>
                 )}
-              </View>
-            ))}
+              </>
+            )}
             {!confirmation && children}
           </Panel>
+        </ScrollView>
+        <View style={styles.footer}>
           {failure && (
             <Type tone="negative" accessibilityLiveRegion="polite">
               {failure}
@@ -225,17 +263,28 @@ export function RecordForm({
               The workspace was refreshed. Review your draft before saving it.
             </Type>
           )}
-          <Button
-            label={
-              conflict
-                ? "Load latest workspace"
-                : (confirmation?.submitLabel ?? submitLabel)
-            }
-            busy={busy}
-            onPress={() => void submit()}
-          />
-          <Button secondary label="Cancel" disabled={busy} onPress={dismiss} />
-        </ScrollView>
+          <View style={styles.actions}>
+            <View style={styles.action}>
+              <Button
+                secondary
+                label="Cancel"
+                disabled={busy}
+                onPress={dismiss}
+              />
+            </View>
+            <View style={[styles.action, styles.primaryAction]}>
+              <Button
+                label={
+                  conflict
+                    ? "Load latest workspace"
+                    : (confirmation?.submitLabel ?? submitLabel)
+                }
+                busy={busy}
+                onPress={() => void submit()}
+              />
+            </View>
+          </View>
+        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -494,13 +543,39 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   sheet: {
     padding: 16,
-    paddingBottom: 28,
-    gap: 14,
+    paddingTop: 4,
+    gap: 12,
     width: "100%",
     maxWidth: 680,
     alignSelf: "center",
   },
-  field: { gap: 4 },
+  fieldGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    alignItems: "flex-start",
+  },
+  field: { width: "100%", gap: 4 },
+  halfField: { width: "48%", flexGrow: 1 },
+  footer: {
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 6,
+  },
+  actions: { flexDirection: "row", gap: 8 },
+  action: { flex: 1 },
+  primaryAction: { flex: 2 },
+  moreDetails: {
+    minHeight: 44,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  expandedChevron: { transform: [{ rotate: "180deg" }] },
   input: {
     borderWidth: 1,
     borderRadius: 6,

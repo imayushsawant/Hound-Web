@@ -45,6 +45,7 @@ const appliedField = {
   name: "applied",
   label: "Applied date",
   placeholder: "YYYY-MM-DD",
+  halfWidth: true,
 } satisfies Field;
 const employmentField = {
   name: "employment",
@@ -81,6 +82,7 @@ const urlField = {
 const statusField = {
   name: "stage",
   label: "Status",
+  halfWidth: true,
   dropdown: { groups: [{ values: stages }] },
 } satisfies Field;
 const editDetailFields = [
@@ -175,6 +177,7 @@ export function ApplicationEditor({
       ],
     },
   } satisfies Field;
+  const moreFields = [locationField, employmentField, sourceField, urlField];
   const fields = application
     ? [
         companyField,
@@ -187,21 +190,12 @@ export function ApplicationEditor({
         appliedField,
         ...editDetailFields,
       ]
-    : [
-        companyField,
-        roleField,
-        statusField,
-        appliedField,
-        locationField,
-        employmentField,
-        sourceField,
-        urlField,
-      ];
+    : [companyField, roleField, statusField, appliedField];
   const firstApplication = store.applications.length === 0;
   const initial = application
     ? stringFields(fields, application)
     : {
-        ...stringFields(fields, {}),
+        ...stringFields([...fields, ...moreFields], {}),
         stage: firstApplication ? "Saved" : "Applied",
         applied: firstApplication ? "" : day(),
         employment: EMPLOYMENT_TYPES[0],
@@ -212,6 +206,7 @@ export function ApplicationEditor({
       title={application ? "Edit application" : "Add application"}
       initial={initial}
       fields={fields}
+      moreFields={application ? undefined : moreFields}
       revision={revision}
       refresh={refresh}
       close={onClose}
