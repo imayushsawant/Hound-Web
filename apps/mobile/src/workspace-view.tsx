@@ -18,7 +18,6 @@ import {
   Briefcase,
   Building2,
   CalendarDays,
-  ChevronDown,
   ChevronRight,
   Clock3,
   LayoutGrid,
@@ -1010,12 +1009,7 @@ function ApplicationDetail({
                 disabled={working || refreshing}
               />
             </View>
-            <View
-              style={[
-                styles.stageDropdown,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
+            <View style={styles.stageDropdown}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Application stage, ${draft?.stage ?? application.stage}`}
@@ -1028,15 +1022,23 @@ function ApplicationDetail({
                 onPress={() => setPicking(!picking)}
                 style={styles.stageTrigger}
               >
-                <StageBadge stage={draft?.stage ?? application.stage} />
-                <ChevronDown size={16} color={theme.muted} />
+                <StageBadge
+                  stage={draft?.stage ?? application.stage}
+                  expanded={picking}
+                />
               </Pressable>
               <OptionReveal open={picking}>
                 <ScrollView
                   nestedScrollEnabled
                   overScrollMode="never"
                   keyboardShouldPersistTaps="handled"
-                  style={styles.stageOptions}
+                  style={[
+                    styles.stageOptions,
+                    {
+                      backgroundColor: theme.surface,
+                      borderColor: theme.border,
+                    },
+                  ]}
                 >
                   {stages.map((stage) => (
                     <OptionRow
@@ -1340,22 +1342,14 @@ const styles = StyleSheet.create({
   },
   detailValue: { flexShrink: 1, textAlign: "right" },
   detailHeading: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  stageDropdown: {
-    alignSelf: "flex-start",
-    minWidth: 148,
-    borderWidth: 1,
-    borderRadius: 10,
-    overflow: "hidden",
-  },
+  stageDropdown: { alignSelf: "flex-start", minWidth: 144 },
   stageTrigger: {
     minHeight: 44,
-    paddingHorizontal: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
+    minWidth: 44,
+    alignSelf: "flex-start",
+    justifyContent: "center",
   },
-  stageOptions: { height: 196 },
+  stageOptions: { height: 196, borderWidth: 1, borderRadius: 8 },
   reasonInput: {
     minHeight: 80,
     padding: 10,

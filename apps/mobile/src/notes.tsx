@@ -1,13 +1,22 @@
 import { toggleMarkdownTask } from "@hound/core/notes";
-import { Download, Pencil, Plus } from "lucide-react-native";
+import { Download, Pencil, Plus, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import {
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { AsyncAction, RecordForm, type RefreshWorkspace } from "./forms";
 import { shareFile } from "./share-file";
-import { IconButton, Panel, Type } from "./ui";
+import { useTheme } from "./theme";
+import { Button, HoundHeader, IconButton, Panel, Type } from "./ui";
 
 type MarkdownNode = {
   type: string;
@@ -28,7 +37,7 @@ export function NotesPanel({
   refresh,
   save,
   exportable = true,
-  embedded = false,
+  fullScreen = false,
 }: {
   label: string;
   value: string;
@@ -36,8 +45,10 @@ export function NotesPanel({
   refresh?: RefreshWorkspace;
   save: (notes: string, revision: number) => Promise<unknown>;
   exportable?: boolean;
-  embedded?: boolean;
+  fullScreen?: boolean;
 }) {
+  const theme = useTheme();
+  const [previewing, setPreviewing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -129,25 +140,25 @@ export function NotesPanel({
   }
 
   const hasNotes = Boolean(value.trim());
-  const notes = (
-    <View style={styles.notes}>
-      <View style={styles.header}>
-        <Type variant={embedded ? "label" : "heading"}>{label}</Type>
-        <View style={styles.actions}>
-          <IconButton
-            icon={hasNotes ? Pencil : Plus}
-            label={`${hasNotes ? "Edit" : "Add"} ${label.toLowerCase()}`}
-            onPress={() => setEditing(true)}
-          />
-          {exportable && hasNotes && (
-            <AsyncAction
-              icon={Download}
-              label={"Export " + label.toLowerCase()}
-              run={() => shareFile(label + ".md", value, "text/markdown")}
-            />
-          )}
-        </View>
-      </View>
+  const actions = (
+    <View style={styles.actions}>
+      <IconButton
+        icon={hasNotes ? Pencil : Plus}
+        label={`${hasNotes ? "Edit" : "Add"} ${label.toLowerCase()}`}
+        disabled={busy}
+        onPress={() => setEditing(true)}
+      />
+      {exportable && hasNotes && (
+        <AsyncAction
+          icon={Download}
+          label={"Export " + label.toLowerCase()}
+          run={() => shareFile(label + ".md", value, "text/markdown")}
+        />
+      )}
+    </View>
+  );
+  const content = (
+    <>
       {hasNotes ? (
         tree.children?.map(block)
       ) : (
@@ -158,27 +169,80 @@ export function NotesPanel({
           {error}
         </Type>
       )}
-      {editing && (
-        <RecordForm
-          title={"Edit " + label.toLowerCase()}
-          initial={{ notes: value }}
-          fields={[
-            {
-              name: "notes",
-              label,
-              multiline: true,
-              placeholder: "Write in Markdown…",
-            },
-          ]}
-          revision={revision}
-          refresh={refresh}
-          close={() => setEditing(false)}
-          save={({ notes }, _, expected) => save(notes, expected)}
-        />
-      )}
-    </View>
+    </>
   );
-  return embedded ? notes : <Panel compact>{notes}</Panel>;
+  const editor = editing && (
+    <RecordForm
+      title={"Edit " + label.toLowerCase()}
+      initial={{ notes: value }}
+      fields={[
+        {
+          name: "notes",
+          label,
+          multiline: true,
+          placeholder: "Write in Markdown…",
+        },
+      ]}
+      revision={revision}
+      refresh={refresh}
+      close={() => setEditing(false)}
+      save={({ notes }, _, expected) => save(notes, expected)}
+    />
+  );
+
+  if (fullScreen) {
+    const closePreview = () => setPreviewing(false);
+    return (
+      <>
+        <Button secondary label={label} onPress={() => setPreviewing(true)} />
+        {previewing && !editing && (
+          <Modal onRequestClose={closePreview} animationType="slide">
+            <SafeAreaView
+              style={[styles.fill, { backgroundColor: theme.canvas }]}
+            >
+              <HoundHeader>
+                <IconButton
+                  icon={X}
+                  label={`Close ${label.toLowerCase()}`}
+                  onPress={closePreview}
+                />
+              </HoundHeader>
+              <ScrollView
+                style={styles.fill}
+                contentContainerStyle={styles.preview}
+              >
+                <View style={styles.header}>
+                  <Type
+                    variant="title"
+                    accessibilityRole="header"
+                    style={styles.previewTitle}
+                  >
+                    {label}
+                  </Type>
+                  {actions}
+                </View>
+                <Panel>{content}</Panel>
+              </ScrollView>
+            </SafeAreaView>
+          </Modal>
+        )}
+        {editor}
+      </>
+    );
+  }
+
+  return (
+    <Panel compact>
+      <View style={styles.notes}>
+        <View style={styles.header}>
+          <Type variant="heading">{label}</Type>
+          {actions}
+        </View>
+        {content}
+        {editor}
+      </View>
+    </Panel>
+  );
 }
 
 function inline(node: MarkdownNode, key: number): React.ReactNode {
@@ -217,6 +281,15 @@ function inline(node: MarkdownNode, key: number): React.ReactNode {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  preview: {
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
+    padding: 16,
+    gap: 12,
+  },
+  previewTitle: { flexShrink: 1 },
   notes: { gap: 4 },
   header: {
     flexDirection: "row",

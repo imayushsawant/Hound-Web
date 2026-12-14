@@ -1,5 +1,5 @@
 import type { Stage } from "@hound/core/domain";
-import type { LucideIcon } from "lucide-react-native";
+import { ChevronDown, ChevronUp, type LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -167,8 +167,15 @@ export function IconButton({
   );
 }
 
-export function StageBadge({ stage }: { stage: Stage }) {
+export function StageBadge({
+  stage,
+  expanded,
+}: {
+  stage: Stage;
+  expanded?: boolean;
+}) {
   const theme = useTheme();
+  const Chevron = expanded ? ChevronUp : ChevronDown;
   const [backgroundColor, color] =
     stage === "Offer"
       ? [theme.positiveSoft, theme.positive]
@@ -184,6 +191,7 @@ export function StageBadge({ stage }: { stage: Stage }) {
       <Type variant="meta" style={{ color, fontFamily: font.semibold }}>
         {stage}
       </Type>
+      {expanded !== undefined && <Chevron size={13} color={color} />}
     </View>
   );
 }
@@ -270,6 +278,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     borderRadius: 5,
     paddingHorizontal: 7,
     paddingVertical: 3,

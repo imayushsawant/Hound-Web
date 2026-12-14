@@ -383,6 +383,7 @@ export function ApplicationActivities({
       <NotesPanel
         label="Application notes"
         value={application.notes}
+        fullScreen
         exportable={false}
         revision={revision}
         refresh={refresh}
@@ -442,34 +443,36 @@ export function ApplicationActivities({
               <Type tone="muted">{item.technicalTopics}</Type>
             )}
             {item.outcome && <Type>{item.outcome}</Type>}
-            <NotesPanel
-              label="Preparation notes"
-              value={item.prep}
-              embedded
-              exportable={false}
-              revision={revision}
-              refresh={refresh}
-              save={(prep, expected) =>
-                change(
-                  (current) => withRound(current, item.id, { prep }),
-                  expected,
-                )
-              }
-            />
-            <NotesPanel
-              label="Interview notes"
-              value={item.notes}
-              embedded
-              exportable={false}
-              revision={revision}
-              refresh={refresh}
-              save={(notes, expected) =>
-                change(
-                  (current) => withRound(current, item.id, { notes }),
-                  expected,
-                )
-              }
-            />
+            <View style={activityStyles.noteActions}>
+              <NotesPanel
+                label="Preparation notes"
+                value={item.prep}
+                fullScreen
+                exportable={false}
+                revision={revision}
+                refresh={refresh}
+                save={(prep, expected) =>
+                  change(
+                    (current) => withRound(current, item.id, { prep }),
+                    expected,
+                  )
+                }
+              />
+              <NotesPanel
+                label="Interview notes"
+                value={item.notes}
+                fullScreen
+                exportable={false}
+                revision={revision}
+                refresh={refresh}
+                save={(notes, expected) =>
+                  change(
+                    (current) => withRound(current, item.id, { notes }),
+                    expected,
+                  )
+                }
+              />
+            </View>
           </View>
         ))}
       </Panel>
@@ -579,6 +582,7 @@ export function ApplicationExports({
 }
 
 const activityStyles = StyleSheet.create({
+  noteActions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   heading: {
     flexDirection: "row",
     alignItems: "center",
