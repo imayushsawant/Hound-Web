@@ -4,9 +4,12 @@
   "private": true,
   "exports": {
     "./domain": "./src/domain.ts",
+    "./countries": "./src/countries.ts",
     "./email-reminders": "./src/email-reminders.ts",
+    "./fixtures": "./src/fixtures.ts",
     "./job-board-schedule": "./src/job-board-schedule.ts",
     "./notes": "./src/notes.ts",
+    "./resume-types": "./src/resume-types.ts",
     "./workspace-api": "./src/workspace-api.ts"
   }
 }

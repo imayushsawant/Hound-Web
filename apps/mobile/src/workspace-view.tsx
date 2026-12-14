@@ -52,9 +52,11 @@ import {
 import { AsyncAction, ChoiceList } from "./forms";
 import { Companies, JobBoards } from "./organization";
 import { ReminderSettings, useReminderSettings } from "./reminders";
+import { ResumePanel } from "./resumes";
 import { font, useTheme } from "./theme";
 import { Button, Mark, Message, Panel, StageBadge, Type } from "./ui";
 import type { SaveChange, StageEdit } from "./workspace";
+import { WorkspaceData } from "./workspace-data";
 
 const tabs = [
   { label: "Overview", icon: LayoutGrid },
@@ -147,6 +149,7 @@ export function WorkspaceView({
           onSaveStage={onSaveStage}
           saveChange={saveChange}
           followUpDays={store.settings.followUpDays}
+          getToken={getToken}
         />
       ) : (
         <>
@@ -217,6 +220,13 @@ export function WorkspaceView({
                     )}
                   </Panel>
                   {getToken && <ReminderSettings settings={reminders} />}
+                  <WorkspaceData
+                    store={store}
+                    revision={revision}
+                    refresh={refresh}
+                    saveChange={saveChange}
+                    today={boardToday}
+                  />
                 </>
               )}
             </ScrollView>
@@ -655,6 +665,7 @@ function ApplicationDetail({
   onSaveStage,
   saveChange,
   followUpDays,
+  getToken,
 }: {
   id: string;
   application?: Application;
@@ -665,6 +676,7 @@ function ApplicationDetail({
   onSaveStage: SaveStage;
   saveChange: SaveChange;
   followUpDays: number;
+  getToken?: GetToken;
 }) {
   const theme = useTheme();
   const [picking, setPicking] = useState(false);
@@ -915,6 +927,14 @@ function ApplicationDetail({
               saveChange={saveChange}
               onDeleted={onBack}
             />
+            {getToken && (
+              <ResumePanel
+                application={application}
+                revision={revision}
+                getToken={getToken}
+                saveChange={saveChange}
+              />
+            )}
           </>
         ) : (
           <Message title="Application unavailable">

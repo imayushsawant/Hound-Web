@@ -9,14 +9,15 @@ export async function shareFile(
 ) {
   if (!(await isAvailableAsync()))
     throw new Error("File sharing is unavailable on this device.");
+  const file = temporaryFile(name);
+  file.write(contents);
+  await shareAsync(file.uri, { mimeType, dialogTitle: name });
+}
+
+export function temporaryFile(name: string) {
   const safeName = name
     .replace(/[^\p{L}\p{N}._-]+/gu, "-")
     .replace(/^\.+/, "")
     .slice(-100);
-  const file = new File(
-    Paths.cache,
-    randomUUID() + "-" + (safeName || "hound"),
-  );
-  file.write(contents);
-  await shareAsync(file.uri, { mimeType, dialogTitle: name });
+  return new File(Paths.cache, randomUUID() + "-" + (safeName || "hound"));
 }
