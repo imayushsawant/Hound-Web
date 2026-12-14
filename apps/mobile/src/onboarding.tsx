@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import {
   AccessibilityInfo,
+  Animated,
+  Easing,
   Keyboard,
-  LayoutAnimation,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -33,22 +34,24 @@ export function Onboarding({
 }) {
   const theme = useTheme();
   const [input, setInput] = useState("");
+  const [countryFocused, setCountryFocused] = useState(false);
+  const [optionsHeight, setOptionsHeight] = useState(0);
+  const [expandedHeight] = useState(() => new Animated.Value(0));
   const [reduceMotion, setReduceMotion] = useState(true);
   const [roles, setRoles] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const search = input.trim().toLowerCase();
   const country = COUNTRIES.find((name) => name.toLowerCase() === search);
-  const searching = Boolean(search && !country);
-  const suggestions = searching
-    ? COUNTRIES.filter((name) => name.toLowerCase().includes(search))
-        .sort(
-          (a, b) =>
-            Number(b.toLowerCase().startsWith(search)) -
-            Number(a.toLowerCase().startsWith(search)),
-        )
-        .slice(0, 4)
-    : [];
+  const suggestions = COUNTRIES.filter((name) =>
+    name.toLowerCase().includes(search),
+  )
+    .sort(
+      (a, b) =>
+        Number(b.toLowerCase().startsWith(search)) -
+        Number(a.toLowerCase().startsWith(search)),
+    )
+    .slice(0, 5);
 
   useEffect(() => {
     let active = true;
@@ -68,15 +71,22 @@ export function Onboarding({
     };
   }, []);
 
-  function changeCountry(text: string) {
-    if (text === input) return;
-    if (!reduceMotion) {
-      LayoutAnimation.configureNext(
-        LayoutAnimation.create(220, "easeInEaseOut", "opacity"),
-      );
+  useEffect(() => {
+    const toValue = countryFocused ? optionsHeight : 0;
+    if (reduceMotion) {
+      expandedHeight.setValue(toValue);
+      return;
     }
-    setInput(text);
-  }
+    const animation = Animated.timing(expandedHeight, {
+      toValue,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+      isInteraction: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [countryFocused, expandedHeight, optionsHeight, reduceMotion]);
 
   async function complete() {
     if (!country || busy) return;
@@ -133,42 +143,61 @@ export function Onboarding({
           placeholderTextColor={theme.muted}
           autoComplete="off"
           autoCorrect={false}
-          onChangeText={changeCountry}
+          onFocus={() => setCountryFocused(true)}
+          onBlur={() => setCountryFocused(false)}
+          onChangeText={setInput}
           style={[styles.input, { color: theme.text }]}
         />
-        {suggestions.map((name) => (
-          <Pressable
-            key={name}
-            accessibilityRole="button"
-            disabled={busy}
-            style={({ pressed }) => [
-              styles.option,
-              {
-                borderColor: theme.divider,
-                backgroundColor: pressed ? theme.accentSoft : theme.surface,
-              },
-            ]}
-            onPress={() => {
-              changeCountry(name);
-              Keyboard.dismiss();
-            }}
+        <Animated.View
+          style={[styles.optionsReveal, { height: expandedHeight }]}
+          pointerEvents={countryFocused ? "auto" : "none"}
+          accessibilityElementsHidden={!countryFocused}
+          importantForAccessibility={
+            countryFocused ? "auto" : "no-hide-descendants"
+          }
+        >
+          <View
+            style={styles.optionsContent}
+            onLayout={(event) =>
+              setOptionsHeight(event.nativeEvent.layout.height)
+            }
           >
-            <Type>{name}</Type>
-          </Pressable>
-        ))}
-        {searching && !suggestions.length && (
-          <Type
-            tone="muted"
-            accessibilityLiveRegion="polite"
-            style={[
-              styles.option,
-              styles.empty,
-              { borderColor: theme.divider },
-            ]}
-          >
-            No matching countries.
-          </Type>
-        )}
+            {suggestions.map((name) => (
+              <Pressable
+                key={name}
+                accessibilityRole="button"
+                disabled={busy}
+                style={({ pressed }) => [
+                  styles.option,
+                  {
+                    borderColor: theme.divider,
+                    backgroundColor: pressed ? theme.accentSoft : theme.surface,
+                  },
+                ]}
+                onPress={() => {
+                  setCountryFocused(false);
+                  setInput(name);
+                  Keyboard.dismiss();
+                }}
+              >
+                <Type>{name}</Type>
+              </Pressable>
+            ))}
+            {!suggestions.length && (
+              <Type
+                tone="muted"
+                accessibilityLiveRegion="polite"
+                style={[
+                  styles.option,
+                  styles.empty,
+                  { borderColor: theme.divider },
+                ]}
+              >
+                No matching countries.
+              </Type>
+            )}
+          </View>
+        </Animated.View>
       </View>
       <Panel>
         <Type variant="label">What kind of work are you looking for?</Type>
@@ -246,6 +275,8 @@ const styles = StyleSheet.create({
   wordmark: { flexDirection: "row", alignItems: "center", gap: 8 },
   brand: { fontFamily: font.display, fontSize: 21, lineHeight: 28 },
   countryField: { borderWidth: 1, borderRadius: 10, overflow: "hidden" },
+  optionsReveal: { overflow: "hidden" },
+  optionsContent: { position: "absolute", top: 0, left: 0, right: 0 },
   input: {
     minHeight: 44,
     paddingHorizontal: 12,
