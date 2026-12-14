@@ -23,11 +23,13 @@ export function Onboarding({
   exit,
   exitError,
   onDemo,
+  preview = false,
 }: {
   submit: (preferences: OnboardingPreferences) => Promise<void>;
   exit: () => void;
-  exitError: boolean;
-  onDemo: () => void;
+  exitError?: boolean;
+  onDemo?: () => void;
+  preview?: boolean;
 }) {
   const theme = useTheme();
   const [input, setInput] = useState("");
@@ -112,7 +114,9 @@ export function Onboarding({
           Set up your workspace
         </Type>
         <Type tone="muted">
-          Your preferences follow your account across devices.
+          {preview
+            ? "Onboarding preview. Your entries are discarded when you close it."
+            : "Your preferences follow your account across devices."}
         </Type>
       </View>
       <View
@@ -212,13 +216,20 @@ export function Onboarding({
         busy={busy}
         onPress={() => void complete()}
       />
+      {onDemo && (
+        <Button
+          secondary
+          label="Explore sample workspace"
+          disabled={busy}
+          onPress={onDemo}
+        />
+      )}
       <Button
         secondary
-        label="Explore sample workspace"
+        label={preview ? "Close preview" : "Sign out"}
         disabled={busy}
-        onPress={onDemo}
+        onPress={exit}
       />
-      <Button secondary label="Sign out" disabled={busy} onPress={exit} />
       {exitError && <Type tone="negative">Couldn’t sign out. Try again.</Type>}
     </ScrollView>
   );

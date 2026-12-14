@@ -54,6 +54,7 @@ import {
   matchesApplicationFilter,
   type ApplicationFilter,
 } from "./application-editor";
+import { developmentToolsEnabled } from "./development";
 import { AsyncAction, ChoiceList } from "./forms";
 import { Companies, JobBoards } from "./organization";
 import { ReminderSettings, useReminderSettings } from "./reminders";
@@ -88,6 +89,7 @@ export function WorkspaceView({
   accountId,
   accountEmail,
   onDemo,
+  onReplayOnboarding,
   privacy,
 }: {
   snapshot: WorkspaceSnapshot;
@@ -102,6 +104,7 @@ export function WorkspaceView({
   accountId?: string;
   accountEmail?: string;
   onDemo?: () => void;
+  onReplayOnboarding?: () => void;
   privacy?: React.ReactNode;
 }) {
   const { store, revision } = snapshot;
@@ -225,47 +228,11 @@ export function WorkspaceView({
                         : accountEmail || store.settings.country}
                     </Type>
                     {accountId && (
-                      <>
-                        <Type variant="meta" tone="muted">
-                          {publishableKey?.startsWith("pk_live_")
-                            ? "Production account"
-                            : "Development account"}
-                        </Type>
-                        <Button
-                          label="Refresh workspace"
-                          secondary
-                          busy={refreshing}
-                          onPress={() => void refresh?.()}
-                        />
-                        <Button
-                          label={
-                            showConnection
-                              ? "Hide connection details"
-                              : "Show connection details"
-                          }
-                          secondary
-                          onPress={() => setShowConnection(!showConnection)}
-                        />
-                        {showConnection && (
-                          <>
-                            <Type variant="meta" tone="muted" selectable>
-                              Account ID {accountId}
-                            </Type>
-                            <Type variant="meta" tone="muted" selectable>
-                              Backend {workspaceApiHost}
-                            </Type>
-                            <Type variant="meta" tone="muted">
-                              Workspace revision {revision}
-                            </Type>
-                          </>
-                        )}
-                      </>
-                    )}
-                    {onDemo && (
                       <Button
+                        label="Refresh workspace"
                         secondary
-                        label="Explore sample workspace"
-                        onPress={onDemo}
+                        busy={refreshing}
+                        onPress={() => void refresh?.()}
                       />
                     )}
                     <Button
@@ -277,6 +244,52 @@ export function WorkspaceView({
                       <Type tone="negative">Couldn’t sign out. Try again.</Type>
                     )}
                   </Panel>
+                  {developmentToolsEnabled && accountId && (
+                    <Panel>
+                      <Type variant="heading">Development</Type>
+                      {onReplayOnboarding && (
+                        <Button
+                          secondary
+                          label="Replay onboarding"
+                          onPress={onReplayOnboarding}
+                        />
+                      )}
+                      {onDemo && (
+                        <Button
+                          secondary
+                          label="Explore sample workspace"
+                          onPress={onDemo}
+                        />
+                      )}
+                      <Button
+                        label={
+                          showConnection
+                            ? "Hide connection details"
+                            : "Show connection details"
+                        }
+                        secondary
+                        onPress={() => setShowConnection(!showConnection)}
+                      />
+                      {showConnection && (
+                        <>
+                          <Type variant="meta" tone="muted">
+                            {publishableKey?.startsWith("pk_live_")
+                              ? "Production account"
+                              : "Development account"}
+                          </Type>
+                          <Type variant="meta" tone="muted" selectable>
+                            Account ID {accountId}
+                          </Type>
+                          <Type variant="meta" tone="muted" selectable>
+                            Backend {workspaceApiHost}
+                          </Type>
+                          <Type variant="meta" tone="muted">
+                            Workspace revision {revision}
+                          </Type>
+                        </>
+                      )}
+                    </Panel>
+                  )}
                   <Type variant="heading" accessibilityRole="header">
                     Settings
                   </Type>

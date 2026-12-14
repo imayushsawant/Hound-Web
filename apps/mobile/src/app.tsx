@@ -17,6 +17,7 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { publishableKey, workspaceConfigured } from "./api";
+import { developmentToolsEnabled } from "./development";
 import { SignIn } from "./sign-in";
 import { font, palettes, Theme, useTheme } from "./theme";
 import { Button, Mark, Message, Type } from "./ui";
@@ -63,6 +64,7 @@ function AccountGate() {
   const { signOut } = useClerk();
   const { user } = useUser();
   const [demo, setDemo] = useState(false);
+  const openDemo = developmentToolsEnabled ? () => setDemo(true) : undefined;
 
   if (!isLoaded) return <Loading />;
   if (isSignedIn && userId) {
@@ -74,9 +76,9 @@ function AccountGate() {
           signOut={signOut}
           accountId={userId}
           accountEmail={user?.primaryEmailAddress?.emailAddress}
-          onDemo={() => setDemo(true)}
+          onDemo={openDemo}
         />
-        {demo && (
+        {developmentToolsEnabled && demo && (
           <Modal onRequestClose={() => setDemo(false)}>
             <SafeAreaView
               style={[styles.fill, { backgroundColor: theme.canvas }]}
@@ -88,12 +90,23 @@ function AccountGate() {
       </>
     );
   }
-  if (demo) return <SampleWorkspace onExit={() => setDemo(false)} />;
-  return <SignIn onDemo={() => setDemo(true)} />;
+  if (developmentToolsEnabled && demo)
+    return <SampleWorkspace onExit={() => setDemo(false)} />;
+  return <SignIn onDemo={openDemo} />;
 }
 
 function Unconfigured() {
   const [demo, setDemo] = useState(false);
+  if (!developmentToolsEnabled) {
+    return (
+      <View style={[styles.center, styles.withPadding]}>
+        <Mark size={42} />
+        <Message title="Hound is temporarily unavailable">
+          <Type tone="muted">Try opening the app again later.</Type>
+        </Message>
+      </View>
+    );
+  }
   if (demo) return <SampleWorkspace onExit={() => setDemo(false)} />;
 
   return (

@@ -8,9 +8,11 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
+  Modal,
   StyleSheet,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { AccountPrivacy } from "./account-privacy";
 import {
   completeWorkspaceOnboarding,
@@ -19,6 +21,7 @@ import {
   WorkspaceError,
   type GetToken,
 } from "./api";
+import { developmentToolsEnabled } from "./development";
 import { Onboarding } from "./onboarding";
 import { useTheme } from "./theme";
 import { Button, Message, Type } from "./ui";
@@ -88,7 +91,7 @@ export function AccountWorkspace({
   signOut: () => Promise<unknown>;
   accountId: string;
   accountEmail?: string;
-  onDemo: () => void;
+  onDemo?: () => void;
 }) {
   const theme = useTheme();
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot>();
@@ -96,6 +99,7 @@ export function AccountWorkspace({
   const [error, setError] = useState<WorkspaceError>();
   const [exitError, setExitError] = useState(false);
   const [deletionRequested, setDeletionRequested] = useState(false);
+  const [showOnboardingPreview, setShowOnboardingPreview] = useState(false);
   const busy = useRef(false);
   const latest = useRef<WorkspaceSnapshot | undefined>(undefined);
 
@@ -176,6 +180,10 @@ export function AccountWorkspace({
     void signOut().catch(() => setExitError(true));
   }
 
+  function closeOnboardingPreview() {
+    setShowOnboardingPreview(false);
+  }
+
   const privacy = (
     <AccountPrivacy
       getToken={getToken}
@@ -242,11 +250,13 @@ export function AccountWorkspace({
               secondary
               onPress={exit}
             />
-            <Button
-              secondary
-              label="Explore sample workspace"
-              onPress={onDemo}
-            />
+            {onDemo && (
+              <Button
+                secondary
+                label="Explore sample workspace"
+                onPress={onDemo}
+              />
+            )}
             {exitError && (
               <Type tone="negative">Couldn’t sign out. Try again.</Type>
             )}
@@ -262,21 +272,41 @@ export function AccountWorkspace({
   }
 
   return (
-    <WorkspaceView
-      snapshot={snapshot}
-      refreshing={refreshing}
-      refresh={refresh}
-      syncError={error?.message}
-      exitError={exitError}
-      onExit={exit}
-      onSaveStage={commit}
-      saveChange={saveChange}
-      getToken={getToken}
-      accountId={accountId}
-      accountEmail={accountEmail}
-      onDemo={onDemo}
-      privacy={privacy}
-    />
+    <>
+      <WorkspaceView
+        snapshot={snapshot}
+        refreshing={refreshing}
+        refresh={refresh}
+        syncError={error?.message}
+        exitError={exitError}
+        onExit={exit}
+        onSaveStage={commit}
+        saveChange={saveChange}
+        getToken={getToken}
+        accountId={accountId}
+        accountEmail={accountEmail}
+        onDemo={onDemo}
+        onReplayOnboarding={
+          developmentToolsEnabled
+            ? () => setShowOnboardingPreview(true)
+            : undefined
+        }
+        privacy={privacy}
+      />
+      {developmentToolsEnabled && showOnboardingPreview && (
+        <Modal onRequestClose={closeOnboardingPreview}>
+          <SafeAreaView
+            style={[styles.preview, { backgroundColor: theme.canvas }]}
+          >
+            <Onboarding
+              preview
+              exit={closeOnboardingPreview}
+              submit={async () => closeOnboardingPreview()}
+            />
+          </SafeAreaView>
+        </Modal>
+      )}
+    </>
   );
 }
 
@@ -321,4 +351,5 @@ export function SampleWorkspace({ onExit }: { onExit: () => void }) {
 
 const styles = StyleSheet.create({
   loading: { flex: 1, justifyContent: "center", padding: 24 },
+  preview: { flex: 1 },
 });

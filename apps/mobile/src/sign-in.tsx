@@ -12,6 +12,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { publishableKey } from "./api";
+import { developmentToolsEnabled } from "./development";
 import { font, useTheme } from "./theme";
 import { Button, Mark, Panel, Type } from "./ui";
 
@@ -23,7 +24,7 @@ const googleModule = requireOptionalNativeModule("ClerkGoogleSignIn");
 const googleClientId =
   Constants.expoConfig?.extra?.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID;
 
-export function SignIn({ onDemo }: { onDemo: () => void }) {
+export function SignIn({ onDemo }: { onDemo?: () => void }) {
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
   const { startGoogleAuthenticationFlow } = useSignInWithGoogle();
@@ -240,11 +241,12 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
                   ? "Use your existing Hound account."
                   : "Enter the email address for your Hound account."}
           </Type>
-          {publishableKey?.startsWith("pk_test_") && (
-            <Type variant="meta" tone="muted">
-              Development workspace
-            </Type>
-          )}
+          {developmentToolsEnabled &&
+            publishableKey?.startsWith("pk_test_") && (
+              <Type variant="meta" tone="muted">
+                Development workspace
+              </Type>
+            )}
         </View>
         {choosing ? (
           <Panel>
@@ -410,7 +412,7 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
             onPress={() => changeStep("choose")}
           />
         )}
-        {choosing && (
+        {choosing && onDemo && (
           <Button
             secondary
             label="Explore sample workspace"
