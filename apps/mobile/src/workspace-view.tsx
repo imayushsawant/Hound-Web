@@ -10,12 +10,13 @@ import {
   type Stage,
   type Store,
 } from "@hound/core/domain";
-import { boardCheckDue, boardNextCheck } from "@hound/core/job-board-schedule";
+import { localCalendarDate } from "@hound/core/email-reminders";
 import type { WorkspaceSnapshot } from "@hound/core/workspace-api";
 import {
   ArrowLeft,
   ArrowUpRight,
   Briefcase,
+  Building2,
   CalendarDays,
   Check,
   ChevronRight,
@@ -39,15 +40,18 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { WorkspaceError } from "./api";
+import { WorkspaceError, type GetToken } from "./api";
 import {
   ApplicationActivities,
   ApplicationEditor,
   applicationFilters,
+  changeApplication,
   matchesApplicationFilter,
   type ApplicationFilter,
 } from "./application-editor";
-import { ChoiceList } from "./forms";
+import { AsyncAction, ChoiceList } from "./forms";
+import { Companies, JobBoards } from "./organization";
+import { ReminderSettings, useReminderSettings } from "./reminders";
 import { font, useTheme } from "./theme";
 import { Button, Mark, Message, Panel, StageBadge, Type } from "./ui";
 import type { SaveChange, StageEdit } from "./workspace";
@@ -56,6 +60,7 @@ const tabs = [
   { label: "Overview", icon: LayoutGrid },
   { label: "Applications", icon: Briefcase },
   { label: "Interviews", icon: CalendarDays },
+  { label: "Companies", icon: Building2 },
   { label: "Job boards", icon: ListChecks },
   { label: "Account", icon: UserRound },
 ] as const;
@@ -72,6 +77,7 @@ export function WorkspaceView({
   onExit,
   onSaveStage,
   saveChange,
+  getToken,
 }: {
   snapshot: WorkspaceSnapshot;
   refresh?: Refresh;
@@ -81,9 +87,13 @@ export function WorkspaceView({
   onExit: () => void;
   onSaveStage: SaveStage;
   saveChange: SaveChange;
+  getToken?: GetToken;
 }) {
   const { store, revision } = snapshot;
   const theme = useTheme();
+  const reminders = useReminderSettings(getToken);
+  const timeZone = reminders.data?.preferences.timeZone;
+  const boardToday = timeZone ? localCalendarDate(timeZone) : day();
   const [tab, setTab] = useState<Tab>("Overview");
   const [selection, setSelection] = useState<string>();
   const [creating, setCreating] = useState(false);
@@ -136,6 +146,7 @@ export function WorkspaceView({
           refreshing={refreshing}
           onSaveStage={onSaveStage}
           saveChange={saveChange}
+          followUpDays={store.settings.followUpDays}
         />
       ) : (
         <>
@@ -159,7 +170,24 @@ export function WorkspaceView({
               {tab === "Overview" && (
                 <Overview store={store} open={setSelection} openTab={setTab} />
               )}
-              {tab === "Job boards" && <JobBoards store={store} />}
+              {tab === "Job boards" && (
+                <JobBoards
+                  store={store}
+                  today={boardToday}
+                  revision={revision}
+                  refresh={refresh}
+                  saveChange={saveChange}
+                />
+              )}
+              {tab === "Companies" && (
+                <Companies
+                  store={store}
+                  revision={revision}
+                  refresh={refresh}
+                  saveChange={saveChange}
+                  open={setSelection}
+                />
+              )}
               {tab === "Interviews" && (
                 <Interviews store={store} open={setSelection} />
               )}
@@ -188,6 +216,7 @@ export function WorkspaceView({
                       <Type tone="negative">Couldn’t sign out. Try again.</Type>
                     )}
                   </Panel>
+                  {getToken && <ReminderSettings settings={reminders} />}
                 </>
               )}
             </ScrollView>
@@ -546,53 +575,6 @@ function Interviews({
   );
 }
 
-function JobBoards({ store }: { store: Store }) {
-  const today = day();
-  return (
-    <>
-      <Type variant="title" accessibilityRole="header">
-        Job boards
-      </Type>
-      {!store.boards.length && (
-        <Message title="No job boards yet">
-          <Type tone="muted">
-            Job boards added on Hound Web will appear here.
-          </Type>
-        </Message>
-      )}
-      {store.boards.map((board) => {
-        const due = boardCheckDue(board, today);
-        const next = boardNextCheck(board, today);
-        const url = safeUrl(board.url);
-        return (
-          <Panel key={board.id}>
-            <View style={styles.sectionHeading}>
-              <Type variant="heading">{board.name}</Type>
-              <Type variant="meta" tone={due ? "accentInk" : "muted"}>
-                {due ? "Check-in due" : `Next check ${formatDate(next)}`}
-              </Type>
-            </View>
-            {board.description ? (
-              <Type tone="muted">{board.description}</Type>
-            ) : null}
-            {board.url && url ? (
-              <Button
-                secondary
-                label="Open job board"
-                onPress={() =>
-                  void Linking.openURL(url).catch(() =>
-                    Alert.alert("Couldn’t open this job board"),
-                  )
-                }
-              />
-            ) : null}
-          </Panel>
-        );
-      })}
-    </>
-  );
-}
-
 function ApplicationRow({
   application,
   onPress,
@@ -672,6 +654,7 @@ function ApplicationDetail({
   onBack,
   onSaveStage,
   saveChange,
+  followUpDays,
 }: {
   id: string;
   application?: Application;
@@ -681,6 +664,7 @@ function ApplicationDetail({
   onBack: () => void;
   onSaveStage: SaveStage;
   saveChange: SaveChange;
+  followUpDays: number;
 }) {
   const theme = useTheme();
   const [picking, setPicking] = useState(false);
@@ -891,7 +875,39 @@ function ApplicationDetail({
                   <Type tone="muted">{application.withdrawalReason}</Type>
                 </>
               ) : null}
+              {application.url && safeUrl(application.url) ? (
+                <AsyncAction
+                  label="Open job posting"
+                  run={() => Linking.openURL(safeUrl(application.url))}
+                />
+              ) : null}
             </Panel>
+            {(application.followUpDone ||
+              nextAction(application, followUpDays) === "Follow up") && (
+              <Panel>
+                <Type variant="heading">Follow-up</Type>
+                <Type tone="muted">
+                  {application.followUpDone ? "Completed" : "Due"}
+                </Type>
+                <AsyncAction
+                  label={
+                    application.followUpDone
+                      ? "Reopen follow-up"
+                      : "Mark follow-up complete"
+                  }
+                  run={() =>
+                    saveChange(
+                      (latest) =>
+                        changeApplication(latest, id, (item) => ({
+                          ...item,
+                          followUpDone: !application.followUpDone,
+                        })),
+                      revision,
+                    )
+                  }
+                />
+              </Panel>
+            )}
             <ApplicationActivities
               application={application}
               revision={revision}

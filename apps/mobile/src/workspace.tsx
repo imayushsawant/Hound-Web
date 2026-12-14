@@ -231,6 +231,7 @@ export function AccountWorkspace({
       onExit={exit}
       onSaveStage={commit}
       saveChange={saveChange}
+      getToken={getToken}
     />
   );
 }
