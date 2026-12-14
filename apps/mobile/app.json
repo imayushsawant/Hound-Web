@@ -18,6 +18,7 @@
       }
     },
     "plugins": [
+      "@clerk/expo",
       "expo-secure-store",
       "expo-font",
       "expo-status-bar",

@@ -78,9 +78,11 @@ function updateStage(
 export function AccountWorkspace({
   getToken,
   signOut,
+  accountEmail,
 }: {
   getToken: GetToken;
   signOut: () => Promise<unknown>;
+  accountEmail?: string;
 }) {
   const theme = useTheme();
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot>();
@@ -232,6 +234,7 @@ export function AccountWorkspace({
       onSaveStage={commit}
       saveChange={saveChange}
       getToken={getToken}
+      accountEmail={accountEmail}
     />
   );
 }

@@ -1,4 +1,4 @@
-import { ClerkProvider, useAuth, useClerk } from "@clerk/expo";
+import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { DMSans_400Regular } from "@expo-google-fonts/dm-sans/400Regular";
 import { DMSans_500Medium } from "@expo-google-fonts/dm-sans/500Medium";
@@ -59,6 +59,7 @@ export function App() {
 function AccountGate() {
   const { isLoaded, isSignedIn, userId, sessionId, getToken } = useAuth();
   const { signOut } = useClerk();
+  const { user } = useUser();
   const [demo, setDemo] = useState(false);
 
   if (!isLoaded) return <Loading />;
@@ -68,6 +69,7 @@ function AccountGate() {
         key={sessionId ?? userId}
         getToken={getToken}
         signOut={signOut}
+        accountEmail={user?.primaryEmailAddress?.emailAddress}
       />
     );
   }

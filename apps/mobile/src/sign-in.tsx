@@ -1,11 +1,15 @@
 import { useSignIn } from "@clerk/expo";
+import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { useState } from "react";
-import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { webUrl } from "./api";
+import { AsyncAction } from "./forms";
 import { font, useTheme } from "./theme";
 import { Button, Mark, Panel, Type } from "./ui";
 
 export function SignIn({ onDemo }: { onDemo: () => void }) {
   const { signIn } = useSignIn();
+  const { startHostedAuth } = useHostedAuth();
   const theme = useTheme();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -38,12 +42,18 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
       if (verifyError) throw verifyError;
       if (signIn.status !== "complete") {
         setError(
-          "This account needs an additional step. Finish signing in on Hound Web.",
+          "This account needs an additional step. Use another sign-in option to continue.",
         );
         return;
       }
 
-      const { error: sessionError } = await signIn.finalize();
+      const { error: sessionError } = await signIn.finalize({
+        navigate: ({ session }) => {
+          if (session?.currentTask) {
+            setError("Complete the account setup with another sign-in option.");
+          }
+        },
+      });
       if (sessionError) throw sessionError;
     } catch (caught) {
       const message =
@@ -151,6 +161,17 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
             />
           )}
         </Panel>
+        <AsyncAction
+          label="Other sign-in options"
+          run={async () => {
+            if (busy) return;
+            await startHostedAuth();
+          }}
+        />
+        <AsyncAction
+          label="Create an account on Hound Web"
+          run={() => Linking.openURL(webUrl("/sign-up"))}
+        />
         <Button
           secondary
           label="Explore sample workspace"
