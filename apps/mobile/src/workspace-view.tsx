@@ -277,6 +277,9 @@ export function WorkspaceView({
                       <Type tone="negative">Couldn’t sign out. Try again.</Type>
                     )}
                   </Panel>
+                  <Type variant="heading" accessibilityRole="header">
+                    Settings
+                  </Type>
                   {getToken && <ReminderSettings settings={reminders} />}
                   <WorkspaceData
                     store={store}

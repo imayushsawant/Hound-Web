@@ -212,7 +212,6 @@ export function AccountWorkspace({
         exit={exit}
         exitError={exitError}
         onDemo={onDemo}
-        privacy={privacy}
         submit={async (preferences) => {
           await completeWorkspaceOnboarding(getToken, preferences);
           const workspace = await refresh();
