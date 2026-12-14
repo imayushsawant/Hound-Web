@@ -448,7 +448,7 @@ function Overview({
           </View>
         ))}
       </View>
-      <Panel compact>
+      <Panel>
         <OverviewHeading
           title="Upcoming interviews"
           open={interviews.length > 2 ? openInterviews : undefined}
@@ -468,29 +468,39 @@ function Overview({
               />
             ))
         ) : (
-          <Type tone="muted">No interviews scheduled.</Type>
+          <View style={styles.overviewEmpty}>
+            <CalendarDays size={20} color={theme.accentInk} />
+            <Type tone="muted">No interviews scheduled.</Type>
+          </View>
         )}
       </Panel>
-      {followups.length > 0 && (
-        <Panel compact>
-          <OverviewHeading
-            title="Follow-ups due"
-            open={
-              followups.length > 2
-                ? () => openApplications("Follow-ups")
-                : undefined
-            }
-          />
-          {followups.slice(0, 2).map((application) => (
-            <SummaryRow
-              key={application.id}
-              title={application.company}
-              meta={application.role}
-              onPress={() => open(application.id)}
-            />
-          ))}
-        </Panel>
-      )}
+      <Panel>
+        <OverviewHeading
+          title="Follow-ups due"
+          open={
+            followups.length > 2
+              ? () => openApplications("Follow-ups")
+              : undefined
+          }
+        />
+        {followups.length ? (
+          followups
+            .slice(0, 2)
+            .map((application) => (
+              <SummaryRow
+                key={application.id}
+                title={application.company}
+                meta={application.role}
+                onPress={() => open(application.id)}
+              />
+            ))
+        ) : (
+          <View style={styles.overviewEmpty}>
+            <Clock3 size={20} color={theme.accentInk} />
+            <Type tone="muted">No follow-ups due.</Type>
+          </View>
+        )}
+      </Panel>
       <Panel compact>
         <OverviewHeading
           title="Recent applications"
@@ -1143,6 +1153,12 @@ function ApplicationDetail({
 }
 
 const styles = StyleSheet.create({
+  overviewEmpty: {
+    minHeight: 78,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
   fill: { flex: 1 },
   accountButton: {
     minWidth: 44,
