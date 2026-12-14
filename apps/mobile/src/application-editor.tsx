@@ -9,6 +9,12 @@ import {
   type Store,
 } from "@hound/core/domain";
 import { exportApplicationNotes, exportRoundNotes } from "@hound/core/notes";
+import {
+  EMPLOYMENT_TYPES,
+  locationGroups,
+  SOURCE_GROUPS,
+  WORK_MODES,
+} from "@hound/core/application-options";
 import { randomUUID } from "expo-crypto";
 import { useState } from "react";
 import { WorkspaceError } from "./api";
@@ -29,15 +35,54 @@ type EditingContext = {
   refresh?: RefreshWorkspace;
   saveChange: SaveChange;
 };
-const basicFields = [
-  { name: "company", label: "Company" },
-  { name: "role", label: "Role" },
-  { name: "location", label: "Location" },
-  { name: "employment", label: "Employment" },
-  { name: "workMode", label: "Work mode" },
-  { name: "source", label: "Source" },
-  { name: "url", label: "Job URL" },
-  { name: "applied", label: "Date applied", placeholder: "YYYY-MM-DD" },
+const roleField = {
+  name: "role",
+  label: "Role",
+  limit: 160,
+  placeholder: "e.g. Product Designer",
+} satisfies Field;
+const appliedField = {
+  name: "applied",
+  label: "Applied date",
+  placeholder: "YYYY-MM-DD",
+} satisfies Field;
+const employmentField = {
+  name: "employment",
+  label: "Employment type",
+  dropdown: { groups: [{ values: EMPLOYMENT_TYPES }] },
+} satisfies Field;
+const workModeField = {
+  name: "workMode",
+  label: "Work mode",
+  placeholder: "Select work mode",
+  dropdown: { groups: [{ values: ["", ...WORK_MODES] }] },
+} satisfies Field;
+const sourceField = {
+  name: "source",
+  label: "Source",
+  placeholder: "Select source",
+  dropdown: {
+    groups: [
+      { values: [""] },
+      ...Object.entries(SOURCE_GROUPS).map(([label, values]) => ({
+        label,
+        values,
+      })),
+    ],
+  },
+} satisfies Field;
+const urlField = {
+  name: "url",
+  label: "Posting URL",
+  placeholder: "https://…",
+  inputMode: "url",
+} satisfies Field;
+const statusField = {
+  name: "stage",
+  label: "Status",
+  dropdown: { groups: [{ values: stages }] },
+} satisfies Field;
+const editDetailFields = [
   { name: "compensation", label: "Compensation" },
   { name: "nextAction", label: "Next step" },
   { name: "outcome", label: "Outcome" },
@@ -84,6 +129,7 @@ const stringFields = (fields: readonly Field[], values: object) =>
 
 export function ApplicationEditor({
   application,
+  store,
   revision,
   refresh,
   saveChange,
@@ -91,24 +137,75 @@ export function ApplicationEditor({
   onCreated,
 }: EditingContext & {
   application?: Application;
+  store: Store;
   onClose: () => void;
   onCreated?: (id: string) => void;
 }) {
   const [id] = useState(() => application?.id ?? randomUUID());
+  const companyNames = new Map<string, string>();
+  for (const name of [
+    ...store.companies.map((company) => company.name),
+    ...store.applications.map((item) => item.company),
+  ]) {
+    if (name.trim() && !companyNames.has(name.trim().toLowerCase()))
+      companyNames.set(name.trim().toLowerCase(), name.trim());
+  }
+  const companyField = {
+    name: "company",
+    label: "Company",
+    limit: 120,
+    placeholder: "Select or add a company",
+    suggestions: [...companyNames.values()].sort((a, b) => a.localeCompare(b)),
+  } satisfies Field;
+  const country = store.settings.country;
+  const { local, global } = locationGroups(country);
+  const locationField = {
+    name: "location",
+    label: "Location",
+    placeholder: "Select location",
+    dropdown: {
+      searchPlaceholder: "Search locations",
+      groups: [
+        { values: ["", "Remote"] },
+        ...(local.length
+          ? [{ label: `Cities in ${country}`, values: local }]
+          : []),
+        { label: "Global tech cities", values: global },
+      ],
+    },
+  } satisfies Field;
   const fields = application
-    ? basicFields
+    ? [
+        companyField,
+        roleField,
+        locationField,
+        employmentField,
+        workModeField,
+        sourceField,
+        urlField,
+        appliedField,
+        ...editDetailFields,
+      ]
     : [
-        ...basicFields,
-        { name: "stage", label: "Stage", choices: stages },
-        {
-          name: "withdrawalReason",
-          label: "Reason if withdrawn",
-          multiline: true,
-        },
+        companyField,
+        roleField,
+        statusField,
+        appliedField,
+        locationField,
+        employmentField,
+        sourceField,
+        urlField,
       ];
+  const firstApplication = store.applications.length === 0;
   const initial = application
     ? stringFields(fields, application)
-    : { ...stringFields(fields, {}), stage: "Saved", employment: "Full-time" };
+    : {
+        ...stringFields(fields, {}),
+        stage: firstApplication ? "Saved" : "Applied",
+        applied: firstApplication ? "" : day(),
+        employment: EMPLOYMENT_TYPES[0],
+        withdrawalReason: "",
+      };
   return (
     <RecordForm
       title={application ? "Edit application" : "Add application"}
@@ -117,6 +214,25 @@ export function ApplicationEditor({
       revision={revision}
       refresh={refresh}
       close={onClose}
+      submitLabel={application ? "Save" : "Add application"}
+      confirmBeforeSave={
+        !application
+          ? (values) =>
+              values.stage === "Withdrawn" &&
+              values.company.trim() &&
+              values.role.trim()
+                ? {
+                    title: "Withdraw application",
+                    field: {
+                      name: "withdrawalReason",
+                      label: "Reason for withdrawal",
+                      multiline: true,
+                    },
+                    submitLabel: "Add as withdrawn",
+                  }
+                : undefined
+          : undefined
+      }
       save={async (values, changed, expected) => {
         const companyName = values.company.trim();
         const role = values.role.trim();
@@ -157,7 +273,6 @@ export function ApplicationEditor({
             }));
           }
           const created: Application = {
-            ...stringFields(basicFields, values),
             id,
             company: canonical,
             role,
@@ -165,12 +280,12 @@ export function ApplicationEditor({
             updated: day(),
             location: values.location,
             source: values.source,
-            url: values.url,
+            url: values.url.trim(),
             applied: values.applied,
             employment: values.employment,
-            nextAction: values.nextAction,
-            offer: values.offer,
-            rejection: values.rejection,
+            nextAction: "",
+            offer: "",
+            rejection: "",
             notes: "",
             followUpDone: false,
             resumeId: null,
@@ -193,12 +308,14 @@ export function ApplicationEditor({
 
 export function ApplicationActivities({
   application,
+  store,
   revision,
   refresh,
   saveChange,
   onDeleted,
 }: EditingContext & {
   application: Application;
+  store: Store;
   onDeleted: () => void;
 }) {
   const [edit, setEdit] = useState(false);
@@ -332,6 +449,7 @@ export function ApplicationActivities({
         <ApplicationEditor
           {...context}
           application={application}
+          store={store}
           onClose={() => setEdit(false)}
         />
       )}

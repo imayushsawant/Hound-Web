@@ -75,6 +75,7 @@ import {
 } from "@/lib/resume-client";
 import { resumeContentType, resumeSizeLimit } from "@/lib/resume-types";
 import { downloadMarkdown, exportRoundNotes } from "@/lib/notes";
+import { EMPLOYMENT_TYPES, WORK_MODES } from "@/lib/options";
 import { MarkdownNote } from "./markdown-note";
 import {
   CompanySelect,
@@ -1873,10 +1874,9 @@ export function Workspace({
                   <label>
                     Employment type
                     <select name="employment">
-                      <option>Full-time</option>
-                      <option>Internship</option>
-                      <option>Contract</option>
-                      <option>Part-time</option>
+                      {EMPLOYMENT_TYPES.map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
                     </select>
                   </label>
                 </div>
@@ -2576,10 +2576,7 @@ function Detail({
                       {Array.from(
                         new Set([
                           a.employment,
-                          "Full-time",
-                          "Internship",
-                          "Contract",
-                          "Part-time",
+                          ...EMPLOYMENT_TYPES,
                         ]),
                       )
                         .filter(Boolean)
@@ -2593,7 +2590,7 @@ function Detail({
                     <select name="workMode" defaultValue={a.workMode ?? ""}>
                       <option value="">Select work mode</option>
                       {Array.from(
-                        new Set([a.workMode, "Remote", "Hybrid", "On-site"]),
+                        new Set([a.workMode, ...WORK_MODES]),
                       )
                         .filter(Boolean)
                         .map((option) => (

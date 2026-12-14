@@ -184,7 +184,7 @@ export function WorkspaceView({
           refreshing={refreshing}
           onSaveStage={onSaveStage}
           saveChange={saveChange}
-          followUpDays={store.settings.followUpDays}
+          store={store}
           getToken={getToken}
         />
       ) : (
@@ -363,6 +363,7 @@ export function WorkspaceView({
       )}
       {creating && (
         <ApplicationEditor
+          store={store}
           revision={revision}
           refresh={refresh}
           saveChange={saveChange}
@@ -752,7 +753,7 @@ function ApplicationDetail({
   onBack,
   onSaveStage,
   saveChange,
-  followUpDays,
+  store,
   getToken,
 }: {
   id: string;
@@ -763,9 +764,10 @@ function ApplicationDetail({
   onBack: () => void;
   onSaveStage: SaveStage;
   saveChange: SaveChange;
-  followUpDays: number;
+  store: Store;
   getToken?: GetToken;
 }) {
+  const followUpDays = store.settings.followUpDays;
   const theme = useTheme();
   const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState<Omit<StageEdit, "id">>();
@@ -1010,6 +1012,7 @@ function ApplicationDetail({
             )}
             <ApplicationActivities
               application={application}
+              store={store}
               revision={revision}
               refresh={refresh}
               saveChange={saveChange}

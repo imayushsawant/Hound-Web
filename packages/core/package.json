@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "exports": {
+    "./application-options": "./src/application-options.ts",
     "./domain": "./src/domain.ts",
     "./countries": "./src/countries.ts",
     "./email-reminders": "./src/email-reminders.ts",
