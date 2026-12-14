@@ -130,7 +130,7 @@ function payloadHash(body: string) {
 async function deliver(sender: Sender, candidate: DueReminder, email: string) {
   const hash = payloadHash(message(sender, candidate, email));
   const reserved = await transaction((db) =>
-    reserveReminder(db, candidate.key, candidate.category, hash, sender.limits),
+    reserveReminder(db, candidate.owner, candidate.key, candidate.category, hash, sender.limits),
   );
   if (reserved === "quota" || reserved === "claimed") return reserved;
 

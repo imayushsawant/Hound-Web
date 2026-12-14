@@ -75,12 +75,15 @@ try {
   await db.query(
     readFileSync(new URL("../database/migrations/008_application_withdrawal_reason.sql", import.meta.url), "utf8"),
   );
+  await db.query(
+    readFileSync(new URL("../database/migrations/009_account_deletions.sql", import.meta.url), "utf8"),
+  );
   const {
     rows: [{ count }],
   } = await db.query(
     "SELECT count(*)::int AS count FROM information_schema.tables WHERE table_schema = 'hound' AND table_type = 'BASE TABLE'",
   );
-  if (count !== 8) throw new Error("Unexpected application table count");
+  if (count !== 9) throw new Error("Unexpected application table count");
   await db.query(values.check ? "ROLLBACK" : "COMMIT");
   console.log(
     values.check

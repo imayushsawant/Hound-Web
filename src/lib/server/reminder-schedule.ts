@@ -111,6 +111,7 @@ type Reservation = "new" | "retry" | "quota" | "claimed";
 
 export async function reserveReminder(
   db: PoolClient,
+  owner: string,
   key: string,
   category: ReminderCategory,
   hash: string,
@@ -156,9 +157,9 @@ export async function reserveReminder(
     return "quota";
   }
   await db.query(
-    `INSERT INTO hound.email_deliveries (delivery_key, category, budget_day, payload_hash, state)
-     VALUES ($1, $2, (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date, $3, 'sending')`,
-    [key, category, hash],
+    `INSERT INTO hound.email_deliveries (delivery_key, category, budget_day, payload_hash, state, owner_user_id)
+     VALUES ($1, $2, (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date, $3, 'sending', $4)`,
+    [key, category, hash, owner],
   );
   return "new";
 }
