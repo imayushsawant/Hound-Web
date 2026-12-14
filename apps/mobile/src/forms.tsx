@@ -1,5 +1,10 @@
 import type { WorkspaceSnapshot } from "@hound/core/workspace-api";
-import { ChevronDown, ChevronUp, X } from "lucide-react-native";
+import {
+  ChevronDown,
+  ChevronUp,
+  X,
+  type LucideIcon,
+} from "lucide-react-native";
 import { useState } from "react";
 import {
   Alert,
@@ -17,7 +22,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WorkspaceError } from "./api";
 import { OptionReveal, OptionRow } from "./option-reveal";
 import { font, useTheme } from "./theme";
-import { Button, HoundHeader, Panel, Type } from "./ui";
+import { Button, HoundHeader, IconButton, Panel, Type } from "./ui";
 
 export type RefreshWorkspace = () => Promise<WorkspaceSnapshot | undefined>;
 export type Values = Record<string, string>;
@@ -508,10 +513,14 @@ export function AsyncAction({
   label,
   run,
   confirm,
+  icon,
+  disabled,
 }: {
   label: string;
   run: () => Promise<unknown>;
   confirm?: string;
+  icon?: LucideIcon;
+  disabled?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -521,30 +530,50 @@ export function AsyncAction({
     try {
       await run();
     } catch (caught) {
-      setError(
+      const message =
         caught instanceof Error
           ? caught.message
-          : "Couldn’t finish this action.",
-      );
+          : "Couldn’t finish this action.";
+      if (icon) Alert.alert(label, message);
+      else setError(message);
     } finally {
       setBusy(false);
     }
   }
+  function press() {
+    if (confirm) {
+      Alert.alert(label, confirm, [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Continue",
+          style: "destructive",
+          onPress: () => void execute(),
+        },
+      ]);
+    } else {
+      void execute();
+    }
+  }
   return (
     <>
-      <Button
-        label={label}
-        secondary
-        busy={busy}
-        onPress={() => {
-          if (confirm)
-            Alert.alert(label, confirm, [
-              { text: "Cancel", style: "cancel" },
-              { text: "Continue", onPress: () => void execute() },
-            ]);
-          else void execute();
-        }}
-      />
+      {icon ? (
+        <IconButton
+          icon={icon}
+          label={label}
+          busy={busy}
+          disabled={disabled}
+          destructive={Boolean(confirm)}
+          onPress={press}
+        />
+      ) : (
+        <Button
+          label={label}
+          secondary
+          busy={busy}
+          disabled={disabled}
+          onPress={press}
+        />
+      )}
       {error && (
         <Type tone="negative" accessibilityLiveRegion="polite">
           {error}

@@ -1,4 +1,5 @@
 import { toggleMarkdownTask } from "@hound/core/notes";
+import { Download, Pencil, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import remarkGfm from "remark-gfm";
@@ -6,7 +7,7 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { AsyncAction, RecordForm, type RefreshWorkspace } from "./forms";
 import { shareFile } from "./share-file";
-import { Button, Panel, Type } from "./ui";
+import { IconButton, Panel, Type } from "./ui";
 
 type MarkdownNode = {
   type: string;
@@ -26,12 +27,16 @@ export function NotesPanel({
   revision,
   refresh,
   save,
+  exportable = true,
+  embedded = false,
 }: {
   label: string;
   value: string;
   revision: number;
   refresh?: RefreshWorkspace;
   save: (notes: string, revision: number) => Promise<unknown>;
+  exportable?: boolean;
+  embedded?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
@@ -123,10 +128,27 @@ export function NotesPanel({
     );
   }
 
-  return (
-    <Panel>
-      <Type variant="heading">{label}</Type>
-      {value.trim() ? (
+  const hasNotes = Boolean(value.trim());
+  const notes = (
+    <View style={styles.notes}>
+      <View style={styles.header}>
+        <Type variant={embedded ? "label" : "heading"}>{label}</Type>
+        <View style={styles.actions}>
+          <IconButton
+            icon={hasNotes ? Pencil : Plus}
+            label={`${hasNotes ? "Edit" : "Add"} ${label.toLowerCase()}`}
+            onPress={() => setEditing(true)}
+          />
+          {exportable && hasNotes && (
+            <AsyncAction
+              icon={Download}
+              label={"Export " + label.toLowerCase()}
+              run={() => shareFile(label + ".md", value, "text/markdown")}
+            />
+          )}
+        </View>
+      </View>
+      {hasNotes ? (
         tree.children?.map(block)
       ) : (
         <Type tone="muted">No notes yet.</Type>
@@ -135,17 +157,6 @@ export function NotesPanel({
         <Type tone="negative" accessibilityLiveRegion="polite">
           {error}
         </Type>
-      )}
-      <Button
-        label={"Edit " + label.toLowerCase()}
-        secondary
-        onPress={() => setEditing(true)}
-      />
-      {Boolean(value.trim()) && (
-        <AsyncAction
-          label={"Export " + label.toLowerCase()}
-          run={() => shareFile(label + ".md", value, "text/markdown")}
-        />
       )}
       {editing && (
         <RecordForm
@@ -165,8 +176,9 @@ export function NotesPanel({
           save={({ notes }, _, expected) => save(notes, expected)}
         />
       )}
-    </Panel>
+    </View>
   );
+  return embedded ? notes : <Panel compact>{notes}</Panel>;
 }
 
 function inline(node: MarkdownNode, key: number): React.ReactNode {
@@ -205,6 +217,14 @@ function inline(node: MarkdownNode, key: number): React.ReactNode {
 }
 
 const styles = StyleSheet.create({
+  notes: { gap: 4 },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+  },
+  actions: { flexDirection: "row", alignItems: "center" },
   list: { gap: 5 },
   listEntry: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   listContent: { flex: 1, gap: 2 },

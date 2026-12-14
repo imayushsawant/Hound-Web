@@ -18,7 +18,7 @@ import {
   Briefcase,
   Building2,
   CalendarDays,
-  Check,
+  ChevronDown,
   ChevronRight,
   Clock3,
   LayoutGrid,
@@ -33,7 +33,6 @@ import {
   FlatList,
   Image,
   Linking,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -48,8 +47,10 @@ import {
   type GetToken,
 } from "./api";
 import {
+  ApplicationActions,
   ApplicationActivities,
   ApplicationEditor,
+  ApplicationExports,
   applicationFilters,
   changeApplication,
   matchesApplicationFilter,
@@ -57,6 +58,7 @@ import {
 } from "./application-editor";
 import { developmentToolsEnabled } from "./development";
 import { AsyncAction, ChoiceList } from "./forms";
+import { OptionReveal, OptionRow } from "./option-reveal";
 import { Companies, JobBoards } from "./organization";
 import { ReminderSettings, useReminderSettings } from "./reminders";
 import { ResumePanel } from "./resumes";
@@ -826,6 +828,10 @@ function ApplicationDetail({
 
   function goBack() {
     if (working) return;
+    if (picking) {
+      setPicking(false);
+      return;
+    }
     if (!draft) {
       onBack();
       return;
@@ -848,14 +854,14 @@ function ApplicationDetail({
     return () => back.remove();
   }, []);
 
-  async function save() {
-    if (!draft || working || conflict) return;
-    const withdrawalReason = draft.withdrawalReason?.trim();
-    if (draft.stage === "Withdrawn" && !withdrawalReason) return;
+  async function save(selection = draft) {
+    if (!selection || working || conflict) return;
+    const withdrawalReason = selection.withdrawalReason?.trim();
+    if (selection.stage === "Withdrawn" && !withdrawalReason) return;
     setWorking(true);
     setError("");
     try {
-      await onSaveStage({ id, ...draft, withdrawalReason });
+      await onSaveStage({ id, ...selection, withdrawalReason });
       setDraft(undefined);
       setSaved(true);
     } catch (caught) {
@@ -874,6 +880,25 @@ function ApplicationDetail({
     } finally {
       setWorking(false);
     }
+  }
+
+  function selectStage(stage: Stage) {
+    setPicking(false);
+    setError("");
+    setSaved(false);
+    if (stage === application?.stage) {
+      setDraft(undefined);
+      return;
+    }
+    const selection = {
+      stage,
+      revision,
+      ...(stage === "Withdrawn" && {
+        withdrawalReason: application?.withdrawalReason ?? "",
+      }),
+    };
+    setDraft(selection);
+    if (stage !== "Withdrawn") void save(selection);
   }
 
   async function reload() {
@@ -909,95 +934,130 @@ function ApplicationDetail({
         </Pressable>
         {application ? (
           <>
-            <View>
-              <Type variant="title" accessibilityRole="header">
-                {application.company}
-              </Type>
-              <Type tone="muted">{application.role}</Type>
-            </View>
-            <Panel>
-              <View style={styles.sectionHeading}>
-                <Type variant="heading">Application stage</Type>
-                <StageBadge stage={application.stage} />
+            <View style={styles.detailHeading}>
+              <View style={styles.rowLabels}>
+                <Type variant="title" accessibilityRole="header">
+                  {application.company}
+                </Type>
+                <Type tone="muted">{application.role}</Type>
               </View>
-              {draft ? (
-                <>
-                  <Type tone="muted">Selected stage: {draft.stage}</Type>
-                  {draft.stage === "Withdrawn" && (
-                    <>
-                      <Type variant="label">Reason for withdrawal</Type>
-                      <TextInput
-                        accessibilityLabel="Reason for withdrawal"
-                        multiline
-                        maxLength={200000}
-                        value={draft.withdrawalReason}
-                        editable={!working && !refreshing}
-                        onChangeText={(withdrawalReason) =>
-                          setDraft(
-                            (current) =>
-                              current && { ...current, withdrawalReason },
-                          )
-                        }
-                        style={[
-                          styles.reasonInput,
-                          {
-                            color: theme.text,
-                            borderColor: theme.border,
-                            backgroundColor: theme.canvas,
-                          },
-                        ]}
-                      />
-                    </>
-                  )}
-                  {error ? (
-                    <Type tone="negative" accessibilityLiveRegion="polite">
-                      {error}
-                    </Type>
-                  ) : null}
-                  {conflict ? (
-                    <Button
-                      label="Load latest workspace"
-                      busy={refreshing}
-                      onPress={() => void reload()}
+              <ApplicationActions
+                application={application}
+                store={store}
+                revision={revision}
+                refresh={refresh}
+                saveChange={saveChange}
+                onDeleted={onBack}
+                disabled={working || refreshing}
+              />
+            </View>
+            <View
+              style={[
+                styles.stageDropdown,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Application stage, ${draft?.stage ?? application.stage}`}
+                accessibilityState={{
+                  expanded: picking,
+                  disabled: working || refreshing || conflict,
+                  busy: working,
+                }}
+                disabled={working || refreshing || conflict}
+                onPress={() => setPicking(!picking)}
+                style={styles.stageTrigger}
+              >
+                <StageBadge stage={draft?.stage ?? application.stage} />
+                <ChevronDown size={16} color={theme.muted} />
+              </Pressable>
+              <OptionReveal open={picking}>
+                <ScrollView
+                  nestedScrollEnabled
+                  overScrollMode="never"
+                  keyboardShouldPersistTaps="handled"
+                  style={styles.stageOptions}
+                >
+                  {stages.map((stage) => (
+                    <OptionRow
+                      key={stage}
+                      label={stage}
+                      selected={stage === (draft?.stage ?? application.stage)}
+                      onPress={() => selectStage(stage)}
                     />
-                  ) : (
-                    <Button
-                      label="Save stage"
-                      busy={working}
-                      disabled={
-                        refreshing ||
-                        (draft.stage === "Withdrawn" &&
-                          !draft.withdrawalReason?.trim())
+                  ))}
+                </ScrollView>
+              </OptionReveal>
+            </View>
+            {draft && !working && (
+              <Panel compact>
+                {draft.stage === "Withdrawn" && (
+                  <>
+                    <Type variant="label">Reason for withdrawal</Type>
+                    <TextInput
+                      accessibilityLabel="Reason for withdrawal"
+                      multiline
+                      maxLength={200000}
+                      value={draft.withdrawalReason}
+                      editable={!working && !refreshing}
+                      onChangeText={(withdrawalReason) =>
+                        setDraft(
+                          (current) =>
+                            current && { ...current, withdrawalReason },
+                        )
                       }
-                      onPress={() => void save()}
+                      style={[
+                        styles.reasonInput,
+                        {
+                          color: theme.text,
+                          borderColor: theme.border,
+                          backgroundColor: theme.canvas,
+                        },
+                      ]}
                     />
-                  )}
+                  </>
+                )}
+                {error ? (
+                  <Type tone="negative" accessibilityLiveRegion="polite">
+                    {error}
+                  </Type>
+                ) : null}
+                {conflict ? (
                   <Button
-                    secondary
-                    label="Cancel change"
-                    disabled={working || refreshing}
-                    onPress={() => {
-                      setDraft(undefined);
-                      setConflict(false);
-                      setError("");
-                    }}
+                    label="Load latest workspace"
+                    busy={refreshing}
+                    onPress={() => void reload()}
                   />
-                </>
-              ) : (
-                <>
-                  {saved && (
-                    <Type tone="positive" accessibilityLiveRegion="polite">
-                      Stage saved.
-                    </Type>
-                  )}
+                ) : (
                   <Button
-                    secondary
-                    label="Change stage"
-                    onPress={() => setPicking(true)}
+                    label="Save stage"
+                    busy={working}
+                    disabled={
+                      refreshing ||
+                      (draft.stage === "Withdrawn" &&
+                        !draft.withdrawalReason?.trim())
+                    }
+                    onPress={() => void save()}
                   />
-                </>
-              )}
-            </Panel>
+                )}
+                <Button
+                  secondary
+                  label="Cancel change"
+                  disabled={working || refreshing}
+                  onPress={() => {
+                    setDraft(undefined);
+                    setConflict(false);
+                    setError("");
+                  }}
+                />
+              </Panel>
+            )}
+            {saved && (
+              <Type tone="positive" accessibilityLiveRegion="polite">
+                Stage saved.
+              </Type>
+            )}
             <Panel>
               <Type variant="heading">Application overview</Type>
               {[
@@ -1060,11 +1120,9 @@ function ApplicationDetail({
             )}
             <ApplicationActivities
               application={application}
-              store={store}
               revision={revision}
               refresh={refresh}
               saveChange={saveChange}
-              onDeleted={onBack}
             />
             {getToken && (
               <ResumePanel
@@ -1074,6 +1132,7 @@ function ApplicationDetail({
                 saveChange={saveChange}
               />
             )}
+            <ApplicationExports application={application} />
           </>
         ) : (
           <Message title="Application unavailable">
@@ -1086,68 +1145,6 @@ function ApplicationDetail({
           </Message>
         )}
       </ScrollView>
-      <Modal
-        transparent
-        visible={picking}
-        animationType="fade"
-        onRequestClose={() => setPicking(false)}
-      >
-        <View style={styles.overlay}>
-          <View
-            accessibilityViewIsModal
-            style={[
-              styles.dialog,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Type variant="heading" accessibilityRole="header">
-              Change stage
-            </Type>
-            <ScrollView
-              style={styles.stageList}
-              keyboardShouldPersistTaps="handled"
-            >
-              {stages.map((stage) => (
-                <Pressable
-                  key={stage}
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    selected: stage === application?.stage,
-                  }}
-                  onPress={() => {
-                    setDraft(
-                      stage === application?.stage
-                        ? undefined
-                        : {
-                            stage,
-                            revision,
-                            ...(stage === "Withdrawn" && {
-                              withdrawalReason:
-                                application?.withdrawalReason ?? "",
-                            }),
-                          },
-                    );
-                    setError("");
-                    setSaved(false);
-                    setPicking(false);
-                  }}
-                  style={[styles.stageOption, { borderColor: theme.divider }]}
-                >
-                  <StageBadge stage={stage} />
-                  {stage === application?.stage && (
-                    <Check size={16} color={theme.accentInk} />
-                  )}
-                </Pressable>
-              ))}
-            </ScrollView>
-            <Button
-              secondary
-              label="Cancel"
-              onPress={() => setPicking(false)}
-            />
-          </View>
-        </View>
-      </Modal>
     </>
   );
 }
@@ -1272,6 +1269,23 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   detailValue: { flexShrink: 1, textAlign: "right" },
+  detailHeading: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  stageDropdown: {
+    alignSelf: "flex-start",
+    minWidth: 148,
+    borderWidth: 1,
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  stageTrigger: {
+    minHeight: 44,
+    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  stageOptions: { height: 196 },
   reasonInput: {
     minHeight: 80,
     padding: 10,
@@ -1280,29 +1294,5 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
     fontFamily: font.body,
     fontSize: 14,
-  },
-  overlay: {
-    padding: 20,
-    flex: 1,
-    justifyContent: "center",
-    backgroundColor: "#0008",
-  },
-  dialog: {
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
-    gap: 12,
-    maxHeight: "90%",
-    width: "100%",
-    maxWidth: 440,
-    alignSelf: "center",
-  },
-  stageList: { flexGrow: 0 },
-  stageOption: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    minHeight: 45,
-    borderBottomWidth: 1,
   },
 });

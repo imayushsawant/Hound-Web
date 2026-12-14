@@ -1,4 +1,5 @@
 import type { Stage } from "@hound/core/domain";
+import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -125,6 +126,47 @@ export function Button({
   );
 }
 
+export function IconButton({
+  icon: Icon,
+  label,
+  onPress,
+  destructive,
+  busy,
+  disabled,
+}: {
+  icon: LucideIcon;
+  label: string;
+  onPress: () => void;
+  destructive?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  const color = destructive ? theme.negative : theme.accentInk;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.iconButton,
+        {
+          backgroundColor: pressed ? theme.accentSoft : undefined,
+          opacity: disabled ? 0.45 : 1,
+        },
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator size="small" color={color} />
+      ) : (
+        <Icon size={19} strokeWidth={1.8} color={color} />
+      )}
+    </Pressable>
+  );
+}
+
 export function StageBadge({ stage }: { stage: Stage }) {
   const theme = useTheme();
   const [backgroundColor, color] =
@@ -190,6 +232,13 @@ const typeStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  iconButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+  },
   header: {
     minHeight: 54,
     width: "100%",

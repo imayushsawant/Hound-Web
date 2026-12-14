@@ -16,7 +16,9 @@ import {
   WORK_MODES,
 } from "@hound/core/application-options";
 import { randomUUID } from "expo-crypto";
+import { Download, Pencil, Plus, Trash2 } from "lucide-react-native";
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { WorkspaceError } from "./api";
 import {
   AsyncAction,
@@ -27,7 +29,8 @@ import {
 } from "./forms";
 import { NotesPanel } from "./notes";
 import { shareFile } from "./share-file";
-import { Button, Panel, Type } from "./ui";
+import { useTheme } from "./theme";
+import { IconButton, Panel, Type } from "./ui";
 import type { SaveChange } from "./workspace";
 
 type EditingContext = {
@@ -301,19 +304,69 @@ export function ApplicationEditor({
   );
 }
 
-export function ApplicationActivities({
+export function ApplicationActions({
   application,
   store,
   revision,
   refresh,
   saveChange,
   onDeleted,
+  disabled,
 }: EditingContext & {
   application: Application;
   store: Store;
-  onDeleted: () => void;
+  onDeleted?: () => void;
+  disabled?: boolean;
 }) {
   const [edit, setEdit] = useState(false);
+  return (
+    <>
+      <View style={activityStyles.actions}>
+        <IconButton
+          icon={Pencil}
+          label="Edit application"
+          disabled={disabled}
+          onPress={() => setEdit(true)}
+        />
+        <AsyncAction
+          icon={Trash2}
+          label="Move application to Recycle bin"
+          confirm="You can restore this application for one month."
+          disabled={disabled}
+          run={async () => {
+            await saveChange(
+              (current) =>
+                changeApplication(current, application.id, (record) => ({
+                  ...record,
+                  deletedAt: new Date().toISOString(),
+                })),
+              revision,
+            );
+            onDeleted?.();
+          }}
+        />
+      </View>
+      {edit && (
+        <ApplicationEditor
+          store={store}
+          application={application}
+          revision={revision}
+          refresh={refresh}
+          saveChange={saveChange}
+          onClose={() => setEdit(false)}
+        />
+      )}
+    </>
+  );
+}
+
+export function ApplicationActivities({
+  application,
+  revision,
+  refresh,
+  saveChange,
+}: EditingContext & { application: Application }) {
+  const theme = useTheme();
   const [roundId, setRoundId] = useState<"new" | string>();
   const round = application.rounds.find((item) => item.id === roundId);
   const change = (
@@ -324,32 +377,13 @@ export function ApplicationActivities({
       (store) => changeApplication(store, application.id, update),
       expected,
     );
-  const context = { revision, refresh, saveChange };
 
   return (
     <>
-      <Panel>
-        <Type variant="heading">Manage application</Type>
-        <Button
-          label="Edit application"
-          secondary
-          onPress={() => setEdit(true)}
-        />
-        <AsyncAction
-          label="Move to Recycle bin"
-          confirm="You can restore this application for one month."
-          run={async () => {
-            await change((current) => ({
-              ...current,
-              deletedAt: new Date().toISOString(),
-            }));
-            onDeleted();
-          }}
-        />
-      </Panel>
       <NotesPanel
         label="Application notes"
         value={application.notes}
+        exportable={false}
         revision={revision}
         refresh={refresh}
         save={(notes, expected) =>
@@ -357,97 +391,88 @@ export function ApplicationActivities({
         }
       />
       <Panel>
-        <Type variant="heading">Interview rounds</Type>
-        <Button
-          secondary
-          label="Schedule interview"
-          onPress={() => setRoundId("new")}
-        />
-        <AsyncAction
-          label="Export application and round notes"
-          run={() =>
-            shareFile(
-              application.company + "-notes.md",
-              exportApplicationNotes(application),
-              "text/markdown",
-            )
-          }
-        />
+        <View style={activityStyles.heading}>
+          <Type variant="heading">Interview rounds</Type>
+          <IconButton
+            icon={Plus}
+            label="Schedule interview"
+            onPress={() => setRoundId("new")}
+          />
+        </View>
+        {!application.rounds.length && (
+          <Type tone="muted">No interviews scheduled.</Type>
+        )}
+        {application.rounds.map((item) => (
+          <View
+            key={item.id}
+            style={[activityStyles.round, { borderColor: theme.divider }]}
+          >
+            <View style={activityStyles.heading}>
+              <Type variant="heading" style={activityStyles.headingText}>
+                {item.title}
+              </Type>
+              <View style={activityStyles.actions}>
+                <IconButton
+                  icon={Pencil}
+                  label={`Edit ${item.title}`}
+                  onPress={() => setRoundId(item.id)}
+                />
+                <AsyncAction
+                  icon={Trash2}
+                  label={`Delete ${item.title}`}
+                  confirm="This removes the interview round and its notes."
+                  run={() =>
+                    change((current) => ({
+                      ...current,
+                      rounds: current.rounds.filter(
+                        (candidate) => candidate.id !== item.id,
+                      ),
+                    }))
+                  }
+                />
+              </View>
+            </View>
+            <Type tone="muted">
+              {[formatDate(item.date), item.time, item.status]
+                .filter(Boolean)
+                .join(" · ")}
+            </Type>
+            {item.nextAction && <Type>{item.nextAction}</Type>}
+            {item.technicalTopics && (
+              <Type tone="muted">{item.technicalTopics}</Type>
+            )}
+            {item.outcome && <Type>{item.outcome}</Type>}
+            <NotesPanel
+              label="Preparation notes"
+              value={item.prep}
+              embedded
+              exportable={false}
+              revision={revision}
+              refresh={refresh}
+              save={(prep, expected) =>
+                change(
+                  (current) => withRound(current, item.id, { prep }),
+                  expected,
+                )
+              }
+            />
+            <NotesPanel
+              label="Interview notes"
+              value={item.notes}
+              embedded
+              exportable={false}
+              revision={revision}
+              refresh={refresh}
+              save={(notes, expected) =>
+                change(
+                  (current) => withRound(current, item.id, { notes }),
+                  expected,
+                )
+              }
+            />
+          </View>
+        ))}
       </Panel>
-      {application.rounds.map((item, index) => (
-        <Panel key={item.id}>
-          <Type variant="heading">{item.title}</Type>
-          <Type tone="muted">
-            {[formatDate(item.date), item.time, item.status]
-              .filter(Boolean)
-              .join(" · ")}
-          </Type>
-          {item.nextAction && <Type>{item.nextAction}</Type>}
-          {item.technicalTopics && (
-            <Type tone="muted">{item.technicalTopics}</Type>
-          )}
-          {item.outcome && <Type>{item.outcome}</Type>}
-          <Button
-            label="Edit round"
-            secondary
-            onPress={() => setRoundId(item.id)}
-          />
-          <NotesPanel
-            label="Preparation notes"
-            value={item.prep}
-            revision={revision}
-            refresh={refresh}
-            save={(prep, expected) =>
-              change(
-                (current) => withRound(current, item.id, { prep }),
-                expected,
-              )
-            }
-          />
-          <NotesPanel
-            label="Interview notes"
-            value={item.notes}
-            revision={revision}
-            refresh={refresh}
-            save={(notes, expected) =>
-              change(
-                (current) => withRound(current, item.id, { notes }),
-                expected,
-              )
-            }
-          />
-          <AsyncAction
-            label="Export round notes"
-            run={() =>
-              shareFile(
-                item.title + ".md",
-                exportRoundNotes(application, item, index),
-                "text/markdown",
-              )
-            }
-          />
-          <AsyncAction
-            label="Delete round"
-            confirm="This removes the interview round and its notes."
-            run={() =>
-              change((current) => ({
-                ...current,
-                rounds: current.rounds.filter(
-                  (candidate) => candidate.id !== item.id,
-                ),
-              }))
-            }
-          />
-        </Panel>
-      ))}
-      {edit && (
-        <ApplicationEditor
-          {...context}
-          application={application}
-          store={store}
-          onClose={() => setEdit(false)}
-        />
-      )}
       {roundId && (round || roundId === "new") && (
         <RecordForm
           title={round ? "Edit interview round" : "Schedule interview"}
@@ -509,6 +534,61 @@ export function ApplicationActivities({
     </>
   );
 }
+
+export function ApplicationExports({
+  application,
+}: {
+  application: Application;
+}) {
+  return (
+    <Panel compact>
+      <View style={activityStyles.heading}>
+        <Type variant="heading">Export notes</Type>
+        <AsyncAction
+          icon={Download}
+          label="Export application and round notes"
+          run={() =>
+            shareFile(
+              application.company + "-notes.md",
+              exportApplicationNotes(application),
+              "text/markdown",
+            )
+          }
+        />
+      </View>
+      {application.rounds.map((round, index) => (
+        <View key={round.id} style={activityStyles.heading}>
+          <Type variant="label" style={activityStyles.headingText}>
+            {round.title}
+          </Type>
+          <AsyncAction
+            icon={Download}
+            label={`Export notes for ${round.title}`}
+            run={() =>
+              shareFile(
+                round.title + ".md",
+                exportRoundNotes(application, round, index),
+                "text/markdown",
+              )
+            }
+          />
+        </View>
+      ))}
+    </Panel>
+  );
+}
+
+const activityStyles = StyleSheet.create({
+  heading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  headingText: { flex: 1, minWidth: 0 },
+  actions: { flexDirection: "row", alignItems: "center" },
+  round: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, gap: 5 },
+});
 
 function withRound(
   application: Application,
