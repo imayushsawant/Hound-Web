@@ -1,8 +1,8 @@
 {
   "expo": {
     "name": "Hound",
-    "slug": "hound",
-    "owner": "im_ayushsawant",
+    "slug": "hound-mobile",
+    "owner": "imayushsawants-team",
     "version": "0.1.0",
     "platforms": [
       "android"
@@ -25,7 +25,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "b727c0de-9088-4d46-b9b1-166845e000f2"
+        "projectId": "9b894be2-0109-494f-b5b5-b15b4d842c3a"
       }
     }
   }
