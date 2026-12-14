@@ -6,3 +6,7 @@ out/
 *.tsbuildinfo
 coverage/
 .cache/
+/docs/email-reminders-local.md
+.expo/
+/apps/mobile/android/
+/apps/mobile/ios/

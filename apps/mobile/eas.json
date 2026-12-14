@@ -1,0 +1,16 @@
+{
+  "cli": {
+    "version": ">= 28.3.1",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk",
+        "withoutCredentials": true
+      }
+    }
+  }
+}

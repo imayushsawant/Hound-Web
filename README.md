@@ -141,6 +141,28 @@ npm run build
 
 To verify the schema against a configured database in a transaction that rolls back, run `npm run db:migrate -- --check`.
 
+### Android app
+
+Hound Mobile is the Expo app in [`apps/mobile/`](apps/mobile/). It uses the same Clerk accounts and Next.js workspace API as the web app. The [shared workspace package](packages/core/) contains application models and rules used by both clients.
+
+1. Run `npm ci` from the repo root. Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and set `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` to the publishable key from the Clerk instance used by the backend. Enable that instance’s Native API and email code sign-in. Use an account that has completed workspace onboarding on the same backend.
+2. Set `EXPO_PUBLIC_HOUND_API_URL` to an HTTPS development deployment that includes `GET /api/workspace`. To test on your Wi-Fi with the local backend instead, bind Next.js to the computer’s Wi-Fi IPv4 address and use that address in the URL, for example `http://192.168.1.10:3001`.
+
+   ```sh
+   npm exec -- next dev --hostname 192.168.1.10 --port 3001
+   ```
+
+3. Run `npm run mobile:go` and scan the QR code with Expo Go on Android. Use the same Wi-Fi network for the computer and phone. A tunnel for Metro can serve the JavaScript remotely. Account sync still needs a backend reachable by the phone.
+
+For an installable development client, open the [Hound Expo project](https://expo.dev/accounts/im_ayushsawant/projects/hound) or run the build from the app workspace.
+
+```sh
+cd apps/mobile
+eas build --platform android --profile development
+```
+
+Install the resulting APK on Android. From the repo root, run `npm run mobile` and open the development server in the installed Hound app. Metro serves JavaScript changes to both preview clients. Rebuild the APK after changing native dependencies or native configuration. Run `npm run mobile:typecheck` to check the mobile app.
+
 ## License and credits
 
 A project-wide license is currently unspecified. The bundled Stageshow kit has an [MIT license](src/components/kit/LICENSE), [notices](src/components/kit/NOTICE.md), and [brand asset credits](src/components/kit/brands/SOURCES.md). The workspace sidebar adapts the Bounce Sidebar from Rare UI under the [included license terms](src/components/rare-ui-license.txt).

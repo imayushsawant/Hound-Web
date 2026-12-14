@@ -1,0 +1,1078 @@
+import {
+  active,
+  archivedStages,
+  day,
+  formatDate,
+  nextAction,
+  safeUrl,
+  stages,
+  type Application,
+  type Stage,
+  type Store,
+} from "@hound/core/domain";
+import { boardCheckDue, boardNextCheck } from "@hound/core/job-board-schedule";
+import type { WorkspaceSnapshot } from "@hound/core/workspace-api";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Briefcase,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  Clock3,
+  LayoutGrid,
+  ListChecks,
+  Search,
+  UserRound,
+} from "lucide-react-native";
+import { useEffect, useEffectEvent, useState } from "react";
+import {
+  Alert,
+  BackHandler,
+  FlatList,
+  Linking,
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
+import { WorkspaceError } from "./api";
+import { font, useTheme } from "./theme";
+import { Button, Mark, Message, Panel, StageBadge, Type } from "./ui";
+import type { StageEdit } from "./workspace";
+
+const tabs = [
+  { label: "Overview", icon: LayoutGrid },
+  { label: "Applications", icon: Briefcase },
+  { label: "Job boards", icon: ListChecks },
+  { label: "Account", icon: UserRound },
+] as const;
+type Tab = (typeof tabs)[number]["label"];
+type Refresh = () => Promise<WorkspaceSnapshot | undefined>;
+type SaveStage = (edit: StageEdit) => Promise<void>;
+
+export function WorkspaceView({
+  snapshot,
+  refresh,
+  refreshing = false,
+  syncError,
+  exitError,
+  onExit,
+  onSaveStage,
+}: {
+  snapshot: WorkspaceSnapshot;
+  refresh?: Refresh;
+  refreshing?: boolean;
+  syncError?: string;
+  exitError?: boolean;
+  onExit: () => void;
+  onSaveStage: SaveStage;
+}) {
+  const { store, revision } = snapshot;
+  const theme = useTheme();
+  const [tab, setTab] = useState<Tab>("Overview");
+  const [selection, setSelection] = useState<string>();
+  const selected = store.applications.find(
+    (application) => application.id === selection && !application.deletedAt,
+  );
+  const scrollProps = refresh
+    ? {
+        refreshControl: (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+            colors={[theme.accent]}
+          />
+        ),
+      }
+    : {};
+  const syncStatus = syncError ? (
+    <Type tone="negative" accessibilityLiveRegion="polite">
+      {syncError}
+    </Type>
+  ) : null;
+
+  return (
+    <View style={styles.fill}>
+      <View
+        style={[
+          styles.topbar,
+          { backgroundColor: theme.surface, borderColor: theme.border },
+        ]}
+      >
+        <View style={styles.brand}>
+          <Mark />
+          <Type variant="heading">Hound</Type>
+        </View>
+        {store.demo && (
+          <Type tone="muted" variant="meta">
+            Sample workspace
+          </Type>
+        )}
+      </View>
+      {selection ? (
+        <ApplicationDetail
+          key={selection}
+          id={selection}
+          application={selected}
+          revision={revision}
+          onBack={() => setSelection(undefined)}
+          refresh={refresh}
+          refreshing={refreshing}
+          onSaveStage={onSaveStage}
+        />
+      ) : (
+        <>
+          {tab === "Applications" ? (
+            <Applications
+              store={store}
+              open={setSelection}
+              refresh={refresh}
+              refreshing={refreshing}
+              syncError={syncError}
+            />
+          ) : (
+            <ScrollView
+              key={tab}
+              style={styles.fill}
+              contentContainerStyle={styles.screen}
+              {...scrollProps}
+            >
+              {syncStatus}
+              {tab === "Overview" && (
+                <Overview store={store} open={setSelection} openTab={setTab} />
+              )}
+              {tab === "Job boards" && <JobBoards store={store} />}
+              {tab === "Account" && (
+                <>
+                  <Type variant="title" accessibilityRole="header">
+                    Account
+                  </Type>
+                  <Panel>
+                    <Type variant="heading">
+                      {store.demo
+                        ? "Sample workspace"
+                        : store.settings.name.trim() || "Your workspace"}
+                    </Type>
+                    <Type tone="muted">
+                      {store.demo
+                        ? "Changes to sample data stay in this preview."
+                        : store.settings.country}
+                    </Type>
+                    <Button
+                      secondary
+                      label={store.demo ? "Leave sample workspace" : "Sign out"}
+                      onPress={onExit}
+                    />
+                    {exitError && (
+                      <Type tone="negative">Couldn’t sign out. Try again.</Type>
+                    )}
+                  </Panel>
+                </>
+              )}
+            </ScrollView>
+          )}
+          <View
+            accessibilityRole="tablist"
+            style={[
+              styles.nav,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            {tabs.map(({ label, icon: Icon }) => {
+              const selectedTab = tab === label;
+              return (
+                <Pressable
+                  key={label}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: selectedTab }}
+                  onPress={() => setTab(label)}
+                  style={styles.tab}
+                >
+                  <View
+                    style={[
+                      styles.tabIcon,
+                      selectedTab && { backgroundColor: theme.accentSoft },
+                    ]}
+                  >
+                    <Icon
+                      size={19}
+                      strokeWidth={1.8}
+                      color={selectedTab ? theme.accentInk : theme.muted}
+                    />
+                  </View>
+                  <Type
+                    variant="meta"
+                    tone={selectedTab ? "accentInk" : "muted"}
+                    style={styles.tabText}
+                  >
+                    {label}
+                  </Type>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
+    </View>
+  );
+}
+
+function Overview({
+  store,
+  open,
+  openTab,
+}: {
+  store: Store;
+  open: (id: string) => void;
+  openTab: (tab: Tab) => void;
+}) {
+  const theme = useTheme();
+  const applications = store.applications.filter((item) => !item.deletedAt);
+  const interviews = applications
+    .flatMap((application) =>
+      application.rounds
+        .filter((round) => round.status === "Upcoming")
+        .map((round) => ({ application, round })),
+    )
+    .sort(
+      (a, b) =>
+        a.round.date.localeCompare(b.round.date) ||
+        (a.round.time ?? "").localeCompare(b.round.time ?? ""),
+    );
+  const followups = applications.filter(
+    (application) =>
+      !archivedStages.includes(application.stage) &&
+      nextAction(application, store.settings.followUpDays) === "Follow up",
+  );
+  const counts = [
+    {
+      label: "Active",
+      value: applications.filter(active).length,
+      icon: Briefcase,
+    },
+    { label: "Interviews", value: interviews.length, icon: CalendarDays },
+    { label: "Follow-ups", value: followups.length, icon: Clock3 },
+  ];
+  const recent = applications
+    .filter((item) => !archivedStages.includes(item.stage))
+    .slice(0, 4);
+
+  return (
+    <>
+      <View>
+        <Type variant="title" accessibilityRole="header">
+          Overview
+        </Type>
+        <Type tone="muted">Your applications, interviews, and next steps.</Type>
+      </View>
+      <View
+        style={[
+          styles.metrics,
+          { borderColor: theme.border, backgroundColor: theme.surface },
+        ]}
+      >
+        {counts.map(({ label, value, icon: Icon }, index) => (
+          <View
+            key={label}
+            style={[
+              styles.metric,
+              index > 0 && { borderLeftWidth: 1, borderColor: theme.border },
+            ]}
+          >
+            <Icon size={16} strokeWidth={1.8} color={theme.accentInk} />
+            <Type variant="metric">{value}</Type>
+            <Type variant="meta" tone="muted">
+              {label}
+            </Type>
+          </View>
+        ))}
+      </View>
+      <Panel>
+        <Type variant="heading" accessibilityRole="header">
+          Upcoming interviews
+        </Type>
+        {interviews.length ? (
+          interviews
+            .slice(0, 5)
+            .map(({ application, round }) => (
+              <SummaryRow
+                key={round.id}
+                title={round.title}
+                meta={application.company}
+                trailing={[formatDate(round.date), round.time]
+                  .filter(Boolean)
+                  .join(" · ")}
+                onPress={() => open(application.id)}
+              />
+            ))
+        ) : (
+          <Type tone="muted">No interviews scheduled.</Type>
+        )}
+      </Panel>
+      {followups.length > 0 && (
+        <Panel>
+          <Type variant="heading" accessibilityRole="header">
+            Follow-ups due
+          </Type>
+          {followups.slice(0, 5).map((application) => (
+            <SummaryRow
+              key={application.id}
+              title={application.company}
+              meta={application.role}
+              onPress={() => open(application.id)}
+            />
+          ))}
+        </Panel>
+      )}
+      <Panel>
+        <View style={styles.sectionHeading}>
+          <Type variant="heading" accessibilityRole="header">
+            Recent applications
+          </Type>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => openTab("Applications")}
+            style={styles.textAction}
+          >
+            <Type variant="meta" tone="accentInk">
+              View all
+            </Type>
+            <ArrowUpRight size={13} color={theme.accentInk} />
+          </Pressable>
+        </View>
+        {recent.length ? (
+          recent.map((application) => (
+            <ApplicationRow
+              key={application.id}
+              application={application}
+              onPress={() => open(application.id)}
+            />
+          ))
+        ) : (
+          <Type tone="muted">Your applications will appear here.</Type>
+        )}
+      </Panel>
+    </>
+  );
+}
+
+function Applications({
+  store,
+  open,
+  refresh,
+  refreshing,
+  syncError,
+}: {
+  store: Store;
+  open: (id: string) => void;
+  refresh?: Refresh;
+  refreshing: boolean;
+  syncError?: string;
+}) {
+  const theme = useTheme();
+  const [query, setQuery] = useState("");
+  const [archive, setArchive] = useState(false);
+  const search = query.trim().toLowerCase();
+  const applications = store.applications.filter(
+    (item) =>
+      !item.deletedAt &&
+      archive === archivedStages.includes(item.stage) &&
+      [item.company, item.role, item.location, item.stage].some((value) =>
+        value.toLowerCase().includes(search),
+      ),
+  );
+
+  return (
+    <FlatList
+      data={applications}
+      keyExtractor={(item) => item.id}
+      keyboardShouldPersistTaps="handled"
+      style={styles.fill}
+      contentContainerStyle={styles.screen}
+      refreshControl={
+        refresh && (
+          <RefreshControl
+            refreshing={refreshing}
+            colors={[theme.accent]}
+            onRefresh={() => void refresh()}
+          />
+        )
+      }
+      ListHeaderComponent={
+        <View style={styles.listHeader}>
+          <Type variant="title" accessibilityRole="header">
+            Applications
+          </Type>
+          {syncError && (
+            <Type tone="negative" accessibilityLiveRegion="polite">
+              {syncError}
+            </Type>
+          )}
+          <View
+            style={[
+              styles.search,
+              { borderColor: theme.border, backgroundColor: theme.surface },
+            ]}
+          >
+            <Search size={17} strokeWidth={1.8} color={theme.muted} />
+            <TextInput
+              accessibilityLabel="Search applications"
+              placeholder="Search applications…"
+              placeholderTextColor={theme.muted}
+              value={query}
+              onChangeText={setQuery}
+              style={[styles.searchInput, { color: theme.text }]}
+              returnKeyType="search"
+            />
+          </View>
+          <View style={styles.filters}>
+            {[false, true].map((isArchived) => (
+              <Pressable
+                key={String(isArchived)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: archive === isArchived }}
+                onPress={() => setArchive(isArchived)}
+                style={[
+                  styles.filter,
+                  {
+                    borderColor: theme.border,
+                    backgroundColor:
+                      archive === isArchived ? theme.accentSoft : theme.surface,
+                  },
+                ]}
+              >
+                <Type
+                  variant="label"
+                  tone={archive === isArchived ? "accentInk" : "muted"}
+                >
+                  {isArchived ? "Archive" : "Active"}
+                </Type>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      }
+      ListEmptyComponent={
+        <Message
+          title={
+            search
+              ? "No matches"
+              : archive
+                ? "No archived applications"
+                : "No applications yet"
+          }
+        >
+          <Type tone="muted">
+            {search
+              ? "Try another search."
+              : archive
+                ? "Closed applications will appear here."
+                : "Applications added on Hound Web will appear here."}
+          </Type>
+        </Message>
+      }
+      renderItem={({ item }) => (
+        <Panel>
+          <ApplicationRow application={item} onPress={() => open(item.id)} />
+        </Panel>
+      )}
+    />
+  );
+}
+
+function JobBoards({ store }: { store: Store }) {
+  const today = day();
+  return (
+    <>
+      <Type variant="title" accessibilityRole="header">
+        Job boards
+      </Type>
+      {!store.boards.length && (
+        <Message title="No job boards yet">
+          <Type tone="muted">
+            Job boards added on Hound Web will appear here.
+          </Type>
+        </Message>
+      )}
+      {store.boards.map((board) => {
+        const due = boardCheckDue(board, today);
+        const next = boardNextCheck(board, today);
+        const url = safeUrl(board.url);
+        return (
+          <Panel key={board.id}>
+            <View style={styles.sectionHeading}>
+              <Type variant="heading">{board.name}</Type>
+              <Type variant="meta" tone={due ? "accentInk" : "muted"}>
+                {due ? "Check-in due" : `Next check ${formatDate(next)}`}
+              </Type>
+            </View>
+            {board.description ? (
+              <Type tone="muted">{board.description}</Type>
+            ) : null}
+            {board.url && url ? (
+              <Button
+                secondary
+                label="Open job board"
+                onPress={() =>
+                  void Linking.openURL(url).catch(() =>
+                    Alert.alert("Couldn’t open this job board"),
+                  )
+                }
+              />
+            ) : null}
+          </Panel>
+        );
+      })}
+    </>
+  );
+}
+
+function ApplicationRow({
+  application,
+  onPress,
+}: {
+  application: Application;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.appRow, pressed && { opacity: 0.65 }]}
+    >
+      <View
+        style={[
+          styles.companyTile,
+          { borderColor: theme.border, backgroundColor: theme.raised },
+        ]}
+      >
+        <Type variant="heading" tone="accentInk">
+          {application.company.trim().charAt(0).toUpperCase()}
+        </Type>
+      </View>
+      <View style={styles.rowLabels}>
+        <Type variant="label">{application.company}</Type>
+        <Type variant="meta" tone="muted">
+          {application.role}
+        </Type>
+      </View>
+      <StageBadge stage={application.stage} />
+      <ChevronRight size={15} color={theme.muted} />
+    </Pressable>
+  );
+}
+
+function SummaryRow({
+  title,
+  meta,
+  trailing,
+  onPress,
+}: {
+  title: string;
+  meta: string;
+  trailing?: string;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.summaryRow, { borderColor: theme.divider }]}
+    >
+      <View style={styles.rowLabels}>
+        <Type variant="label">{title}</Type>
+        <Type variant="meta" tone="muted">
+          {meta}
+        </Type>
+      </View>
+      {trailing && (
+        <Type variant="meta" tone="muted">
+          {trailing}
+        </Type>
+      )}
+      <ChevronRight size={15} color={theme.muted} />
+    </Pressable>
+  );
+}
+
+function ApplicationDetail({
+  id,
+  application,
+  revision,
+  refresh,
+  refreshing,
+  onBack,
+  onSaveStage,
+}: {
+  id: string;
+  application?: Application;
+  revision: number;
+  refresh?: Refresh;
+  refreshing: boolean;
+  onBack: () => void;
+  onSaveStage: SaveStage;
+}) {
+  const theme = useTheme();
+  const [picking, setPicking] = useState(false);
+  const [draft, setDraft] = useState<Omit<StageEdit, "id">>();
+  const [working, setWorking] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  function goBack() {
+    if (working) return;
+    if (!draft) {
+      onBack();
+      return;
+    }
+    Alert.alert(
+      "Discard your stage change?",
+      "Your stage selection hasn’t been saved.",
+      [
+        { text: "Keep editing", style: "cancel" },
+        { text: "Discard", style: "destructive", onPress: onBack },
+      ],
+    );
+  }
+  const goBackFromAndroid = useEffectEvent(goBack);
+  useEffect(() => {
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      goBackFromAndroid();
+      return true;
+    });
+    return () => back.remove();
+  }, []);
+
+  async function save() {
+    if (!draft || working || conflict) return;
+    const withdrawalReason = draft.withdrawalReason?.trim();
+    if (draft.stage === "Withdrawn" && !withdrawalReason) return;
+    setWorking(true);
+    setError("");
+    try {
+      await onSaveStage({ id, ...draft, withdrawalReason });
+      setDraft(undefined);
+      setSaved(true);
+    } catch (caught) {
+      if (caught instanceof WorkspaceError && caught.status === 409) {
+        setConflict(true);
+        setError(
+          "Your workspace changed elsewhere. Load the latest stage before applying your selection.",
+        );
+      } else {
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Couldn’t save this stage. Try again.",
+        );
+      }
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function reload() {
+    if (!refresh || !draft) return;
+    const next = await refresh();
+    if (!next) {
+      setError(
+        "Couldn’t load the latest workspace. Your stage selection is still here.",
+      );
+      return;
+    }
+    setConflict(false);
+    setDraft((current) => current && { ...current, revision: next.revision });
+    setError("");
+  }
+
+  return (
+    <>
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={styles.screen}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Pressable
+          accessibilityRole="button"
+          onPress={goBack}
+          style={styles.back}
+        >
+          <ArrowLeft size={18} color={theme.accentInk} />
+          <Type variant="label" tone="accentInk">
+            Back
+          </Type>
+        </Pressable>
+        {application ? (
+          <>
+            <View>
+              <Type variant="title" accessibilityRole="header">
+                {application.company}
+              </Type>
+              <Type tone="muted">{application.role}</Type>
+            </View>
+            <Panel>
+              <View style={styles.sectionHeading}>
+                <Type variant="heading">Application stage</Type>
+                <StageBadge stage={application.stage} />
+              </View>
+              {draft ? (
+                <>
+                  <Type tone="muted">Selected stage: {draft.stage}</Type>
+                  {draft.stage === "Withdrawn" && (
+                    <>
+                      <Type variant="label">Reason for withdrawal</Type>
+                      <TextInput
+                        accessibilityLabel="Reason for withdrawal"
+                        multiline
+                        maxLength={200000}
+                        value={draft.withdrawalReason}
+                        editable={!working && !refreshing}
+                        onChangeText={(withdrawalReason) =>
+                          setDraft(
+                            (current) =>
+                              current && { ...current, withdrawalReason },
+                          )
+                        }
+                        style={[
+                          styles.reasonInput,
+                          {
+                            color: theme.text,
+                            borderColor: theme.border,
+                            backgroundColor: theme.canvas,
+                          },
+                        ]}
+                      />
+                    </>
+                  )}
+                  {error ? (
+                    <Type tone="negative" accessibilityLiveRegion="polite">
+                      {error}
+                    </Type>
+                  ) : null}
+                  {conflict ? (
+                    <Button
+                      label="Load latest workspace"
+                      busy={refreshing}
+                      onPress={() => void reload()}
+                    />
+                  ) : (
+                    <Button
+                      label="Save stage"
+                      busy={working}
+                      disabled={
+                        refreshing ||
+                        (draft.stage === "Withdrawn" &&
+                          !draft.withdrawalReason?.trim())
+                      }
+                      onPress={() => void save()}
+                    />
+                  )}
+                  <Button
+                    secondary
+                    label="Cancel change"
+                    disabled={working || refreshing}
+                    onPress={() => {
+                      setDraft(undefined);
+                      setConflict(false);
+                      setError("");
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  {saved && (
+                    <Type tone="positive" accessibilityLiveRegion="polite">
+                      Stage saved.
+                    </Type>
+                  )}
+                  <Button
+                    secondary
+                    label="Change stage"
+                    onPress={() => setPicking(true)}
+                  />
+                </>
+              )}
+            </Panel>
+            <Panel>
+              <Type variant="heading">Application overview</Type>
+              {[
+                ["Location", application.location],
+                ["Employment", application.employment],
+                ["Source", application.source],
+                [
+                  "Applied",
+                  application.applied && formatDate(application.applied),
+                ],
+              ]
+                .filter(([, value]) => value)
+                .map(([label, value]) => (
+                  <View key={label} style={styles.sectionHeading}>
+                    <Type tone="muted">{label}</Type>
+                    <Type variant="label" style={styles.detailValue}>
+                      {value}
+                    </Type>
+                  </View>
+                ))}
+              {application.stage === "Withdrawn" &&
+              application.withdrawalReason ? (
+                <>
+                  <Type variant="label">Reason for withdrawal</Type>
+                  <Type tone="muted">{application.withdrawalReason}</Type>
+                </>
+              ) : null}
+            </Panel>
+            {application.notes ? (
+              <Panel>
+                <Type variant="heading">Notes</Type>
+                <Type>{application.notes}</Type>
+              </Panel>
+            ) : null}
+            {application.rounds.length > 0 && (
+              <Panel>
+                <Type variant="heading">Interview rounds</Type>
+                {application.rounds.map((round) => (
+                  <View
+                    key={round.id}
+                    style={[styles.summaryRow, { borderColor: theme.divider }]}
+                  >
+                    <View style={styles.rowLabels}>
+                      <Type variant="label">{round.title}</Type>
+                      <Type variant="meta" tone="muted">
+                        {round.status}
+                      </Type>
+                    </View>
+                    <Type variant="meta" tone="muted">
+                      {[formatDate(round.date), round.time]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Type>
+                  </View>
+                ))}
+              </Panel>
+            )}
+          </>
+        ) : (
+          <Message title="Application unavailable">
+            <Type tone="muted">
+              This application may have been removed on another device.
+            </Type>
+            {draft && (
+              <Type tone="muted">Your selected stage was {draft.stage}.</Type>
+            )}
+          </Message>
+        )}
+      </ScrollView>
+      <Modal
+        transparent
+        visible={picking}
+        animationType="fade"
+        onRequestClose={() => setPicking(false)}
+      >
+        <View style={styles.overlay}>
+          <View
+            accessibilityViewIsModal
+            style={[
+              styles.dialog,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            <Type variant="heading" accessibilityRole="header">
+              Change stage
+            </Type>
+            <ScrollView
+              style={styles.stageList}
+              keyboardShouldPersistTaps="handled"
+            >
+              {stages.map((stage) => (
+                <Pressable
+                  key={stage}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    selected: stage === application?.stage,
+                  }}
+                  onPress={() => {
+                    setDraft(
+                      stage === application?.stage
+                        ? undefined
+                        : {
+                            stage,
+                            revision,
+                            ...(stage === "Withdrawn" && {
+                              withdrawalReason:
+                                application?.withdrawalReason ?? "",
+                            }),
+                          },
+                    );
+                    setError("");
+                    setSaved(false);
+                    setPicking(false);
+                  }}
+                  style={[styles.stageOption, { borderColor: theme.divider }]}
+                >
+                  <StageBadge stage={stage} />
+                  {stage === application?.stage && (
+                    <Check size={16} color={theme.accentInk} />
+                  )}
+                </Pressable>
+              ))}
+            </ScrollView>
+            <Button
+              secondary
+              label="Cancel"
+              onPress={() => setPicking(false)}
+            />
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  topbar: {
+    minHeight: 54,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  brand: { flexDirection: "row", alignItems: "center", gap: 8 },
+  screen: {
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
+    padding: 16,
+    paddingBottom: 22,
+    gap: 14,
+  },
+  metrics: {
+    flexDirection: "row",
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  metric: { flex: 1, paddingHorizontal: 11, paddingVertical: 12, gap: 3 },
+  sectionHeading: {
+    flexDirection: "row",
+    gap: 9,
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+  },
+  textAction: {
+    flexDirection: "row",
+    gap: 5,
+    alignItems: "center",
+    minHeight: 34,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 53,
+    borderTopWidth: 1,
+    paddingTop: 7,
+  },
+  appRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 49 },
+  companyTile: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  rowLabels: { flex: 1, minWidth: 0 },
+  nav: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    paddingHorizontal: 5,
+    paddingTop: 6,
+    paddingBottom: 5,
+  },
+  tab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 49,
+    gap: 2,
+    paddingHorizontal: 1,
+  },
+  tabIcon: { borderRadius: 7, paddingHorizontal: 10, paddingVertical: 4 },
+  tabText: { textAlign: "center" },
+  listHeader: { gap: 12 },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 7,
+    paddingHorizontal: 12,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 46,
+    paddingVertical: 8,
+    fontFamily: font.body,
+    fontSize: 14,
+  },
+  filters: { flexDirection: "row", gap: 8 },
+  filter: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    justifyContent: "center",
+    borderRadius: 7,
+    borderWidth: 1,
+  },
+  back: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+  detailValue: { flexShrink: 1, textAlign: "right" },
+  reasonInput: {
+    minHeight: 80,
+    padding: 10,
+    borderRadius: 6,
+    borderWidth: 1,
+    textAlignVertical: "top",
+    fontFamily: font.body,
+    fontSize: 14,
+  },
+  overlay: {
+    padding: 20,
+    flex: 1,
+    justifyContent: "center",
+    backgroundColor: "#0008",
+  },
+  dialog: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 16,
+    gap: 12,
+    maxHeight: "90%",
+    width: "100%",
+    maxWidth: 440,
+    alignSelf: "center",
+  },
+  stageList: { flexGrow: 0 },
+  stageOption: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    minHeight: 45,
+    borderBottomWidth: 1,
+  },
+});

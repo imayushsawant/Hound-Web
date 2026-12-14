@@ -1,0 +1,108 @@
+import { ClerkProvider, useAuth, useClerk } from "@clerk/expo";
+import { tokenCache } from "@clerk/expo/token-cache";
+import { DMSans_400Regular } from "@expo-google-fonts/dm-sans/400Regular";
+import { DMSans_500Medium } from "@expo-google-fonts/dm-sans/500Medium";
+import { DMSans_600SemiBold } from "@expo-google-fonts/dm-sans/600SemiBold";
+import { Manrope_700Bold } from "@expo-google-fonts/manrope/700Bold";
+import { Manrope_800ExtraBold } from "@expo-google-fonts/manrope/800ExtraBold";
+import { useFonts } from "expo-font";
+import { StatusBar } from "expo-status-bar";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  View,
+  useColorScheme,
+} from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { publishableKey, workspaceConfigured } from "./api";
+import { SignIn } from "./sign-in";
+import { font, palettes, Theme, useTheme } from "./theme";
+import { Button, Mark, Message, Type } from "./ui";
+import { AccountWorkspace, SampleWorkspace } from "./workspace";
+
+export function App() {
+  const palette = palettes[useColorScheme() === "dark" ? "dark" : "light"];
+  const [fontsReady, fontError] = useFonts({
+    [font.body]: DMSans_400Regular,
+    [font.medium]: DMSans_500Medium,
+    [font.semibold]: DMSans_600SemiBold,
+    [font.heading]: Manrope_700Bold,
+    [font.display]: Manrope_800ExtraBold,
+  });
+
+  return (
+    <Theme.Provider value={palette}>
+      <SafeAreaProvider>
+        <StatusBar style={palette.dark ? "light" : "dark"} />
+        <SafeAreaView
+          style={[styles.fill, { backgroundColor: palette.canvas }]}
+        >
+          {!fontsReady && !fontError ? (
+            <Loading />
+          ) : publishableKey && workspaceConfigured ? (
+            <ClerkProvider
+              publishableKey={publishableKey}
+              tokenCache={tokenCache}
+            >
+              <AccountGate />
+            </ClerkProvider>
+          ) : (
+            <Unconfigured />
+          )}
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </Theme.Provider>
+  );
+}
+
+function AccountGate() {
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  const { signOut } = useClerk();
+  const [demo, setDemo] = useState(false);
+
+  if (!isLoaded) return <Loading />;
+  if (isSignedIn && userId) {
+    return (
+      <AccountWorkspace key={userId} getToken={getToken} signOut={signOut} />
+    );
+  }
+  if (demo) return <SampleWorkspace onExit={() => setDemo(false)} />;
+  return <SignIn onDemo={() => setDemo(true)} />;
+}
+
+function Unconfigured() {
+  const [demo, setDemo] = useState(false);
+  if (demo) return <SampleWorkspace onExit={() => setDemo(false)} />;
+
+  return (
+    <View style={[styles.center, styles.withPadding]}>
+      <Mark size={42} />
+      <Message title="Connect to Hound">
+        <Type tone="muted">
+          Set the Clerk publishable key and Hound API URL to sign in.
+        </Type>
+        <Button
+          label="Explore sample workspace"
+          onPress={() => setDemo(true)}
+        />
+      </Message>
+    </View>
+  );
+}
+
+function Loading() {
+  const theme = useTheme();
+  return (
+    <View style={styles.center} accessibilityLabel="Loading Hound">
+      <Mark size={42} />
+      <ActivityIndicator color={theme.accentInk} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  center: { flex: 1, justifyContent: "center", alignItems: "center", gap: 20 },
+  withPadding: { padding: 24 },
+});

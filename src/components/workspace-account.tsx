@@ -9,6 +9,7 @@ import {
   type SetStateAction,
 } from "react";
 import type { Store } from "@/lib/domain";
+import type { WorkspaceSnapshot } from "@hound/core/workspace-api";
 import type { WorkspaceTheme } from "@/lib/workspace-theme";
 import { useEmailReminders } from "./email-reminder-settings";
 import { Workspace } from "./workspace";
@@ -64,7 +65,7 @@ export function WorkspaceAccount({
             body: JSON.stringify({
               revision: revision.current,
               store: snapshot,
-            }),
+            } satisfies WorkspaceSnapshot),
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok || typeof data.revision !== "number") {

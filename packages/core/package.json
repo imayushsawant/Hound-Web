@@ -1,0 +1,11 @@
+{
+  "name": "@hound/core",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./domain": "./src/domain.ts",
+    "./email-reminders": "./src/email-reminders.ts",
+    "./job-board-schedule": "./src/job-board-schedule.ts",
+    "./workspace-api": "./src/workspace-api.ts"
+  }
+}

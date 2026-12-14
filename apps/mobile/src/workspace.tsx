@@ -1,0 +1,213 @@
+import { demoStore, type Stage } from "@hound/core/domain";
+import {
+  workspaceOnboardingRequired,
+  type WorkspaceSnapshot,
+} from "@hound/core/workspace-api";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  AppState,
+  Linking,
+  StyleSheet,
+  View,
+} from "react-native";
+import { fetchWorkspace, saveWorkspace, webUrl, WorkspaceError } from "./api";
+import { useTheme } from "./theme";
+import { Button, Message, Type } from "./ui";
+import { WorkspaceView } from "./workspace-view";
+
+export type StageEdit = {
+  id: string;
+  stage: Stage;
+  revision: number;
+  withdrawalReason?: string;
+};
+
+function updateStage(
+  snapshot: WorkspaceSnapshot,
+  edit: StageEdit,
+): WorkspaceSnapshot {
+  const application = snapshot.store.applications.find(
+    (item) => item.id === edit.id,
+  );
+  if (!application || application.deletedAt) {
+    throw new WorkspaceError("This application is no longer available.", 404);
+  }
+  if (
+    application.stage === edit.stage &&
+    (edit.withdrawalReason === undefined ||
+      application.withdrawalReason === edit.withdrawalReason)
+  ) {
+    return snapshot;
+  }
+  if (snapshot.revision !== edit.revision) {
+    throw new WorkspaceError("Your workspace changed on another device.", 409);
+  }
+
+  return {
+    ...snapshot,
+    store: {
+      ...snapshot.store,
+      applications: snapshot.store.applications.map((item) =>
+        item.id === edit.id
+          ? {
+              ...item,
+              stage: edit.stage,
+              ...(edit.withdrawalReason !== undefined && {
+                withdrawalReason: edit.withdrawalReason,
+              }),
+              updated: new Date().toISOString().slice(0, 10),
+            }
+          : item,
+      ),
+    },
+  };
+}
+
+export function AccountWorkspace({
+  getToken,
+  signOut,
+}: {
+  getToken: () => Promise<string | null>;
+  signOut: () => Promise<unknown>;
+}) {
+  const theme = useTheme();
+  const [snapshot, setSnapshot] = useState<WorkspaceSnapshot>();
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<WorkspaceError>();
+  const [exitError, setExitError] = useState(false);
+  const busy = useRef(false);
+
+  async function refresh() {
+    if (busy.current) return;
+    busy.current = true;
+    setRefreshing(true);
+    setError(undefined);
+    try {
+      const next = await fetchWorkspace(getToken);
+      setSnapshot(next);
+      return next;
+    } catch (caught) {
+      setError(
+        caught instanceof WorkspaceError
+          ? caught
+          : new WorkspaceError("Couldn’t load your workspace. Try again."),
+      );
+    } finally {
+      busy.current = false;
+      setRefreshing(false);
+    }
+  }
+
+  const refreshOnForeground = useEffectEvent(() => {
+    void refresh();
+  });
+  useEffect(() => {
+    refreshOnForeground();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshOnForeground();
+    });
+    return () => subscription.remove();
+  }, []);
+
+  async function commit(edit: StageEdit) {
+    if (!snapshot || busy.current)
+      throw new WorkspaceError("Wait for the workspace to finish refreshing.");
+    const updated = updateStage(snapshot, edit);
+    if (updated === snapshot) return;
+
+    busy.current = true;
+    try {
+      const revision = await saveWorkspace(getToken, updated);
+      setSnapshot({ ...updated, revision });
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  function exit() {
+    setExitError(false);
+    void signOut().catch(() => setExitError(true));
+  }
+
+  if (!snapshot) {
+    return (
+      <View style={styles.loading}>
+        {error ? (
+          <Message
+            title={
+              error.code === workspaceOnboardingRequired
+                ? "Set up your workspace"
+                : "Workspace unavailable"
+            }
+          >
+            <Type tone="muted">{error.message}</Type>
+            {error.code === workspaceOnboardingRequired && (
+              <Button
+                label="Open Hound Web"
+                onPress={() => {
+                  void Linking.openURL(webUrl("/onboarding")).catch(() => {
+                    setError(
+                      new WorkspaceError(
+                        "Open Hound Web in your browser and finish setting up your workspace.",
+                        403,
+                        workspaceOnboardingRequired,
+                      ),
+                    );
+                  });
+                }}
+              />
+            )}
+            <Button
+              label="Try again"
+              secondary
+              onPress={() => void refresh()}
+            />
+            <Button label="Sign out" secondary onPress={exit} />
+            {exitError && (
+              <Type tone="negative">Couldn’t sign out. Try again.</Type>
+            )}
+          </Message>
+        ) : (
+          <ActivityIndicator
+            color={theme.accentInk}
+            accessibilityLabel="Loading your workspace"
+          />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <WorkspaceView
+      snapshot={snapshot}
+      refreshing={refreshing}
+      refresh={refresh}
+      syncError={error?.message}
+      exitError={exitError}
+      onExit={exit}
+      onSaveStage={commit}
+    />
+  );
+}
+
+export function SampleWorkspace({ onExit }: { onExit: () => void }) {
+  const [snapshot, setSnapshot] = useState(() => ({
+    store: demoStore(),
+    revision: 0,
+  }));
+
+  async function commit(edit: StageEdit) {
+    const updated = updateStage(snapshot, edit);
+    if (updated !== snapshot)
+      setSnapshot({ ...updated, revision: snapshot.revision + 1 });
+  }
+
+  return (
+    <WorkspaceView snapshot={snapshot} onExit={onExit} onSaveStage={commit} />
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, justifyContent: "center", padding: 24 },
+});

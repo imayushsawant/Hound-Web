@@ -1,13 +1,45 @@
 import { after } from "next/server";
+import { currentUser } from "@clerk/nextjs/server";
+import {
+  workspaceOnboardingRequired,
+  type WorkspaceSnapshot,
+} from "@hound/core/workspace-api";
+import { clerkConfigured } from "@/lib/auth-config";
+import { COUNTRIES } from "@/lib/options";
 import { accountId, BodyTooLarge, json, jsonBody } from "@/lib/server/api";
 import { cleanResumes } from "@/lib/server/resumes";
 import {
   BoardDescriptionsUnavailable,
   InvalidWorkspace,
+  loadWorkspace,
   saveWorkspace,
   validAccountStore,
   WorkspaceConflict,
 } from "@/lib/server/workspaces";
+
+export async function GET() {
+  try {
+    const user = clerkConfigured() ? await currentUser() : null;
+    if (!user) return json({ error: "Sign in to open your workspace." }, 401);
+
+    const country = user.publicMetadata.country;
+    if (typeof country !== "string" || !COUNTRIES.includes(country)) {
+      return json(
+        {
+          code: workspaceOnboardingRequired,
+          error: "Finish setting up your workspace on Hound Web.",
+        },
+        403,
+      );
+    }
+
+    const workspace: WorkspaceSnapshot = await loadWorkspace(user.id, country);
+    return json(workspace);
+  } catch {
+    console.error("Workspace load failed");
+    return json({ error: "Your workspace could not be loaded. Please retry." }, 503);
+  }
+}
 
 export async function PUT(request: Request) {
   const owner = await accountId();

@@ -1,0 +1,17 @@
+node_modules/
+.git/
+.next/
+.expo/
+.cache/
+out/
+coverage/
+*.tsbuildinfo
+.env*
+!.env.example
+*.jks
+*.keystore
+credentials.json
+/docs/
+/design.md
+/apps/mobile/android/
+/apps/mobile/ios/

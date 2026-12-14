@@ -1,0 +1,179 @@
+import type { Stage } from "@hound/core/domain";
+import type { ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type TextProps,
+} from "react-native";
+import { font, useTheme } from "./theme";
+
+export function Type({
+  variant = "body",
+  tone = "text",
+  style,
+  ...props
+}: TextProps & {
+  variant?: keyof typeof typeStyles;
+  tone?: "text" | "muted" | "accentInk" | "negative" | "positive";
+}) {
+  const theme = useTheme();
+  return (
+    <Text
+      {...props}
+      style={[typeStyles[variant], { color: theme[tone] }, style]}
+    />
+  );
+}
+
+export function Mark({ size = 30 }: { size?: number }) {
+  const theme = useTheme();
+  return (
+    <Image
+      source={require("../assets/mark.png")}
+      style={{ width: size, height: size, tintColor: theme.accentInk }}
+      accessibilityIgnoresInvertColors
+    />
+  );
+}
+
+export function Panel({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={[
+        styles.panel,
+        { backgroundColor: theme.surface, borderColor: theme.border },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+export function Button({
+  label,
+  onPress,
+  secondary = false,
+  disabled = false,
+  busy = false,
+}: {
+  label: string;
+  onPress: () => void;
+  secondary?: boolean;
+  disabled?: boolean;
+  busy?: boolean;
+}) {
+  const theme = useTheme();
+  const ink = secondary ? theme.text : "#FFFFFF";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      onPress={onPress}
+      disabled={disabled || busy}
+      style={({ pressed }) => [
+        styles.button,
+        {
+          backgroundColor: secondary ? theme.surface : theme.accent,
+          borderColor: secondary ? theme.border : theme.accent,
+          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+        },
+      ]}
+    >
+      {busy && <ActivityIndicator size="small" color={ink} />}
+      <Type variant="label" style={{ color: ink }}>
+        {label}
+      </Type>
+    </Pressable>
+  );
+}
+
+export function StageBadge({ stage }: { stage: Stage }) {
+  const theme = useTheme();
+  const [backgroundColor, color] =
+    stage === "Offer"
+      ? [theme.positiveSoft, theme.positive]
+      : stage === "Rejected"
+        ? [theme.negativeSoft, theme.negative]
+        : stage === "Ghosted" || stage === "Withdrawn"
+          ? ["#25272B", "#F7F7F8"]
+          : stage === "Saved"
+            ? [theme.raised, theme.muted]
+            : [theme.accentSoft, theme.accentInk];
+  return (
+    <View style={[styles.badge, { backgroundColor }]}>
+      <Type variant="meta" style={{ color, fontFamily: font.semibold }}>
+        {stage}
+      </Type>
+    </View>
+  );
+}
+
+export function Message({
+  title,
+  children,
+  tone = "muted",
+}: {
+  title: string;
+  children?: ReactNode;
+  tone?: "muted" | "negative" | "positive";
+}) {
+  return (
+    <Panel>
+      <Type variant="heading" tone={tone === "muted" ? "text" : tone}>
+        {title}
+      </Type>
+      <View style={styles.messageBody}>{children}</View>
+    </Panel>
+  );
+}
+
+const typeStyles = StyleSheet.create({
+  body: { fontFamily: font.body, fontSize: 14, lineHeight: 22 },
+  label: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20 },
+  meta: { fontFamily: font.medium, fontSize: 12, lineHeight: 17 },
+  heading: {
+    fontFamily: font.heading,
+    fontSize: 16,
+    lineHeight: 22,
+    letterSpacing: -0.3,
+  },
+  title: {
+    fontFamily: font.display,
+    fontSize: 32,
+    lineHeight: 40,
+    letterSpacing: -1.35,
+  },
+  metric: {
+    fontFamily: font.display,
+    fontSize: 27,
+    lineHeight: 34,
+    letterSpacing: -1.1,
+  },
+});
+
+const styles = StyleSheet.create({
+  panel: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
+  button: {
+    minHeight: 46,
+    flexDirection: "row",
+    borderRadius: 7,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    gap: 8,
+  },
+  badge: {
+    borderRadius: 5,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    alignSelf: "flex-start",
+  },
+  messageBody: { gap: 10 },
+});

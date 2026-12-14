@@ -2,15 +2,20 @@
   "name": "hound-web",
   "version": "0.1.0",
   "private": true,
+  "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "next dev --hostname localhost",
     "build": "next build",
     "start": "next start",
     "db:migrate": "node scripts/migrate-db.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mobile": "npm run start --workspace @hound/mobile --",
+    "mobile:go": "npm run go --workspace @hound/mobile --",
+    "mobile:typecheck": "npm run typecheck --workspace @hound/mobile"
   },
   "dependencies": {
+    "@hound/core": "*",
     "@aws-sdk/client-s3": "^3.1181.0",
     "@aws-sdk/s3-request-presigner": "^3.1181.0",
     "@clerk/nextjs": "^7.10.10",
@@ -21,8 +26,8 @@
     "next": "^16.4.6",
     "parse5": "^8.1.1",
     "pg": "^8.23.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1"
