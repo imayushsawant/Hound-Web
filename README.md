@@ -5,6 +5,8 @@
   <p><a href="https://hound.ayushsawant.dev/">Public walkthrough</a> · <a href="https://hound.ayushsawant.dev/workspace">Open workspace</a> · <a href="#quick-start">Run locally</a></p>
 </div>
 
+[Android testing shortcuts and Play release checklist](docs/HOUND-ANDROID-DEVELOPMENT.md)
+
 ## Features
 
 - **Application tracking.** Record roles, companies, sources, and statuses. Search and filter applications or view multiple roles at the same company.
@@ -156,7 +158,7 @@ The Android app lives in [`apps/mobile/`](apps/mobile/). One Hound account works
 
 In Expo Go, choose **Continue with email → Create an account** to verify a new email and test first-time workspace setup. The backend must include `POST /api/workspace/onboarding`. **Explore sample workspace** is available from sign-in, during onboarding, and in Account. Sample edits are discarded when you leave.
 
-Use **Account → Development → Replay onboarding** in a development preview to repeat setup with your existing account. The [Android development change log](docs/HOUND-ANDROID-DEVELOPMENT.md) tracks testing shortcuts and their Play release settings.
+Use **Account → Development → Replay onboarding** in a development preview to repeat setup with your existing account. The [Android testing shortcuts and Play release checklist](docs/HOUND-ANDROID-DEVELOPMENT.md) tracks each shortcut and how to verify it is disabled for release.
 
 The privacy policy is at `/privacy`. The public `/delete-account` page and the Android **Account → Privacy and account deletion** panel both submit deletion requests for the signed-in account. Before deploying, run `npm run db:migrate` and configure `CRON_SECRET` for the daily cleanup and `HOUND_PRIVACY_CONTACT_EMAIL` with a monitored inbox. Use Hound’s deletion flow for self-service deletion so account data and uploaded files are removed together. The job suspends the account before cleanup and allows outstanding requests and upload links to expire. Verify the full flow using a disposable account before opening it to users.
 
