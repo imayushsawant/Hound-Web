@@ -69,6 +69,7 @@ function AccountGate() {
         key={sessionId ?? userId}
         getToken={getToken}
         signOut={signOut}
+        accountId={userId}
         accountEmail={user?.primaryEmailAddress?.emailAddress}
       />
     );

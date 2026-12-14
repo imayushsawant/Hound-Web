@@ -30,6 +30,7 @@ it("refreshes an expired Clerk token once before reading the account", async () 
     [{ skipCache: true }],
   ]);
   expect(fetch.mock.calls[1][1].headers.Authorization).toBe("Bearer fresh");
+  expect(fetch.mock.calls[1][1].cache).toBe("no-store");
 });
 
 it("surfaces a stale write and does not replay it", async () => {

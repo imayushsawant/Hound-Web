@@ -40,7 +40,12 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { WorkspaceError, type GetToken } from "./api";
+import {
+  publishableKey,
+  workspaceApiHost,
+  WorkspaceError,
+  type GetToken,
+} from "./api";
 import {
   ApplicationActivities,
   ApplicationEditor,
@@ -80,6 +85,7 @@ export function WorkspaceView({
   onSaveStage,
   saveChange,
   getToken,
+  accountId,
   accountEmail,
 }: {
   snapshot: WorkspaceSnapshot;
@@ -91,6 +97,7 @@ export function WorkspaceView({
   onSaveStage: SaveStage;
   saveChange: SaveChange;
   getToken?: GetToken;
+  accountId?: string;
   accountEmail?: string;
 }) {
   const { store, revision } = snapshot;
@@ -101,6 +108,7 @@ export function WorkspaceView({
   const [tab, setTab] = useState<Tab>("Overview");
   const [selection, setSelection] = useState<string>();
   const [creating, setCreating] = useState(false);
+  const [showConnection, setShowConnection] = useState(false);
   const selected = store.applications.find(
     (application) => application.id === selection && !application.deletedAt,
   );
@@ -212,6 +220,43 @@ export function WorkspaceView({
                         ? "Changes to sample data stay in this preview."
                         : accountEmail || store.settings.country}
                     </Type>
+                    {accountId && (
+                      <>
+                        <Type variant="meta" tone="muted">
+                          {publishableKey?.startsWith("pk_live_")
+                            ? "Production account"
+                            : "Development account"}
+                        </Type>
+                        <Button
+                          label="Refresh workspace"
+                          secondary
+                          busy={refreshing}
+                          onPress={() => void refresh?.()}
+                        />
+                        <Button
+                          label={
+                            showConnection
+                              ? "Hide connection details"
+                              : "Show connection details"
+                          }
+                          secondary
+                          onPress={() => setShowConnection(!showConnection)}
+                        />
+                        {showConnection && (
+                          <>
+                            <Type variant="meta" tone="muted" selectable>
+                              Account ID {accountId}
+                            </Type>
+                            <Type variant="meta" tone="muted" selectable>
+                              Backend {workspaceApiHost}
+                            </Type>
+                            <Type variant="meta" tone="muted">
+                              Workspace revision {revision}
+                            </Type>
+                          </>
+                        )}
+                      </>
+                    )}
                     <Button
                       secondary
                       label={store.demo ? "Leave sample workspace" : "Sign out"}

@@ -20,6 +20,7 @@ function backendOrigin() {
 
 const origin = backendOrigin();
 export const workspaceConfigured = Boolean(origin);
+export const workspaceApiHost = origin ? new URL(origin).host : null;
 
 export class WorkspaceError extends Error {
   constructor(
@@ -57,6 +58,7 @@ export async function houndRequest(
     try {
       return await fetch(endpoint, {
         method,
+        ...(method === "GET" && { cache: "no-store" }),
         headers: {
           Accept: "application/json, application/pdf",
           Authorization: "Bearer " + token,
