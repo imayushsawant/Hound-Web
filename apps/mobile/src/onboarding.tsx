@@ -19,10 +19,12 @@ export function Onboarding({
   submit,
   exit,
   exitError,
+  onDemo,
 }: {
   submit: (preferences: OnboardingPreferences) => Promise<void>;
   exit: () => void;
   exitError: boolean;
+  onDemo: () => void;
 }) {
   const theme = useTheme();
   const [input, setInput] = useState("");
@@ -160,6 +162,12 @@ export function Onboarding({
         disabled={!country}
         busy={busy}
         onPress={() => void complete()}
+      />
+      <Button
+        secondary
+        label="Explore sample workspace"
+        disabled={busy}
+        onPress={onDemo}
       />
       <Button secondary label="Sign out" disabled={busy} onPress={exit} />
       {exitError && <Type tone="negative">Couldn’t sign out. Try again.</Type>}

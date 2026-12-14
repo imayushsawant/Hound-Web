@@ -87,6 +87,7 @@ export function WorkspaceView({
   getToken,
   accountId,
   accountEmail,
+  onDemo,
 }: {
   snapshot: WorkspaceSnapshot;
   refresh?: Refresh;
@@ -99,6 +100,7 @@ export function WorkspaceView({
   getToken?: GetToken;
   accountId?: string;
   accountEmail?: string;
+  onDemo?: () => void;
 }) {
   const { store, revision } = snapshot;
   const theme = useTheme();
@@ -217,7 +219,7 @@ export function WorkspaceView({
                     </Type>
                     <Type tone="muted">
                       {store.demo
-                        ? "Changes to sample data stay in this preview."
+                        ? "Sample changes are discarded when you leave."
                         : accountEmail || store.settings.country}
                     </Type>
                     {accountId && (
@@ -256,6 +258,13 @@ export function WorkspaceView({
                           </>
                         )}
                       </>
+                    )}
+                    {onDemo && (
+                      <Button
+                        secondary
+                        label="Explore sample workspace"
+                        onPress={onDemo}
+                      />
                     )}
                     <Button
                       secondary

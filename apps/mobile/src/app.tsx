@@ -10,6 +10,7 @@ import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   StyleSheet,
   View,
   useColorScheme,
@@ -57,6 +58,7 @@ export function App() {
 }
 
 function AccountGate() {
+  const theme = useTheme();
   const { isLoaded, isSignedIn, userId, sessionId, getToken } = useAuth();
   const { signOut } = useClerk();
   const { user } = useUser();
@@ -65,13 +67,25 @@ function AccountGate() {
   if (!isLoaded) return <Loading />;
   if (isSignedIn && userId) {
     return (
-      <AccountWorkspace
-        key={sessionId ?? userId}
-        getToken={getToken}
-        signOut={signOut}
-        accountId={userId}
-        accountEmail={user?.primaryEmailAddress?.emailAddress}
-      />
+      <>
+        <AccountWorkspace
+          key={sessionId ?? userId}
+          getToken={getToken}
+          signOut={signOut}
+          accountId={userId}
+          accountEmail={user?.primaryEmailAddress?.emailAddress}
+          onDemo={() => setDemo(true)}
+        />
+        {demo && (
+          <Modal onRequestClose={() => setDemo(false)}>
+            <SafeAreaView
+              style={[styles.fill, { backgroundColor: theme.canvas }]}
+            >
+              <SampleWorkspace onExit={() => setDemo(false)} />
+            </SafeAreaView>
+          </Modal>
+        )}
+      </>
     );
   }
   if (demo) return <SampleWorkspace onExit={() => setDemo(false)} />;

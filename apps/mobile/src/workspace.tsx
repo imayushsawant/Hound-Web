@@ -75,11 +75,13 @@ export function AccountWorkspace({
   signOut,
   accountId,
   accountEmail,
+  onDemo,
 }: {
   getToken: GetToken;
   signOut: () => Promise<unknown>;
   accountId: string;
   accountEmail?: string;
+  onDemo: () => void;
 }) {
   const theme = useTheme();
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot>();
@@ -171,6 +173,7 @@ export function AccountWorkspace({
       <Onboarding
         exit={exit}
         exitError={exitError}
+        onDemo={onDemo}
         submit={async (preferences) => {
           await completeWorkspaceOnboarding(getToken, preferences);
           const workspace = await refresh();
@@ -201,6 +204,11 @@ export function AccountWorkspace({
               secondary
               onPress={exit}
             />
+            <Button
+              secondary
+              label="Explore sample workspace"
+              onPress={onDemo}
+            />
             {exitError && (
               <Type tone="negative">Couldn’t sign out. Try again.</Type>
             )}
@@ -228,6 +236,7 @@ export function AccountWorkspace({
       getToken={getToken}
       accountId={accountId}
       accountEmail={accountEmail}
+      onDemo={onDemo}
     />
   );
 }
