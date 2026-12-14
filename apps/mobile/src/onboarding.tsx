@@ -20,11 +20,13 @@ export function Onboarding({
   exit,
   exitError,
   onDemo,
+  privacy,
 }: {
   submit: (preferences: OnboardingPreferences) => Promise<void>;
   exit: () => void;
   exitError: boolean;
   onDemo: () => void;
+  privacy: React.ReactNode;
 }) {
   const theme = useTheme();
   const [input, setInput] = useState("");
@@ -171,6 +173,7 @@ export function Onboarding({
       />
       <Button secondary label="Sign out" disabled={busy} onPress={exit} />
       {exitError && <Type tone="negative">Couldn’t sign out. Try again.</Type>}
+      {privacy}
     </ScrollView>
   );
 }

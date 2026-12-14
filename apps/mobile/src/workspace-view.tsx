@@ -88,6 +88,7 @@ export function WorkspaceView({
   accountId,
   accountEmail,
   onDemo,
+  privacy,
 }: {
   snapshot: WorkspaceSnapshot;
   refresh?: Refresh;
@@ -101,6 +102,7 @@ export function WorkspaceView({
   accountId?: string;
   accountEmail?: string;
   onDemo?: () => void;
+  privacy?: React.ReactNode;
 }) {
   const { store, revision } = snapshot;
   const theme = useTheme();
@@ -283,6 +285,7 @@ export function WorkspaceView({
                     saveChange={saveChange}
                     today={boardToday}
                   />
+                  {privacy}
                 </>
               )}
             </ScrollView>

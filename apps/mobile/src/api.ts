@@ -21,6 +21,9 @@ function backendOrigin() {
 const origin = backendOrigin();
 export const workspaceConfigured = Boolean(origin);
 export const workspaceApiHost = origin ? new URL(origin).host : null;
+export const privacyPolicyUrl = origin
+  ? new URL("/privacy", origin).href
+  : null;
 
 export class WorkspaceError extends Error {
   constructor(
@@ -41,6 +44,7 @@ export async function houndRequest(
   path:
     | "/api/workspace"
     | "/api/workspace/onboarding"
+    | "/api/account/deletion"
     | "/api/email-reminders"
     | "/api/resumes",
   method: "GET" | "PUT" | "POST" = "GET",

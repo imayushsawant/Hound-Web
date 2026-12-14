@@ -145,7 +145,7 @@ To verify the schema against a configured database in a transaction that rolls b
 
 The Android app lives in [`apps/mobile/`](apps/mobile/). One Hound account works in the app and in a browser. Both use the same Clerk instance, workspace API, and [workspace models and rules](packages/core/).
 
-1. Run `npm ci` from the repo root. Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and set `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` to the publishable key from the Clerk instance used by the backend. Enable that instance’s Native API and email code sign-in. Use an account that has completed workspace onboarding on the same backend.
+1. Run `npm ci` from the repo root. Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and set `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` to the publishable key from the Clerk instance used by the backend. Enable that instance’s Native API and email code sign-in.
 2. Set `EXPO_PUBLIC_HOUND_API_URL` to an HTTPS development deployment that includes `GET /api/workspace`. To test on your Wi-Fi with the local backend instead, bind Next.js to the computer’s Wi-Fi IPv4 address and use that address in the URL, for example `http://192.168.1.10:3001`.
 
    ```sh
@@ -154,7 +154,9 @@ The Android app lives in [`apps/mobile/`](apps/mobile/). One Hound account works
 
 3. Run `npm run mobile:go` and scan the QR code with Expo Go on Android. Use the same Wi-Fi network for the computer and phone. A tunnel for Metro can serve the JavaScript remotely. Account sync still needs a backend reachable by the phone.
 
-Sign in with an email code or password in Expo Go. You can also create a Hound account and verify its email in the app. First-time workspace setup saves to the same account through `POST /api/workspace/onboarding`. The configured backend needs this endpoint before new accounts can finish setup.
+In Expo Go, choose **Continue with email → Create an account** to verify a new email and test first-time workspace setup. The backend must include `POST /api/workspace/onboarding`. **Explore sample workspace** is available from sign-in, during onboarding, and in Account. Sample edits are discarded when you leave.
+
+The privacy policy is at `/privacy`. The public `/delete-account` page and the Android **Account → Privacy and account deletion** panel both submit deletion requests for the signed-in account. Before deploying, run `npm run db:migrate` and configure `CRON_SECRET` for the daily cleanup and `HOUND_PRIVACY_CONTACT_EMAIL` with a monitored inbox. Use Hound’s deletion flow for self-service deletion so account data and uploaded files are removed together. The job suspends the account before cleanup and allows outstanding requests and upload links to expire. Verify the full flow using a disposable account before opening it to users.
 
 Google uses Android’s native account picker in a development build. Use the Web OAuth client ID from the existing Google connection in Clerk, and register the Android package `dev.ayushsawant.hound` in the same Google Cloud project with the SHA-1 of the APK’s signing certificate. Register the package and SHA-256 fingerprint in Clerk, then set the two public Google client IDs from the app’s environment example. Use the Play signing certificate for builds distributed through Google Play. Expo Go previews support Email. [Clerk’s native Google setup](https://clerk.com/docs/expo/guides/configure/auth-strategies/sign-in-with-google)
 

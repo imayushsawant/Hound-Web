@@ -4,7 +4,14 @@ import {
   type WorkspaceSnapshot,
 } from "@hound/core/workspace-api";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  AppState,
+  StyleSheet,
+  View,
+} from "react-native";
+import { AccountPrivacy } from "./account-privacy";
 import {
   completeWorkspaceOnboarding,
   fetchWorkspace,
@@ -88,6 +95,7 @@ export function AccountWorkspace({
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<WorkspaceError>();
   const [exitError, setExitError] = useState(false);
+  const [deletionRequested, setDeletionRequested] = useState(false);
   const busy = useRef(false);
   const latest = useRef<WorkspaceSnapshot | undefined>(undefined);
 
@@ -168,12 +176,43 @@ export function AccountWorkspace({
     void signOut().catch(() => setExitError(true));
   }
 
+  const privacy = (
+    <AccountPrivacy
+      getToken={getToken}
+      onRequested={() => {
+        setDeletionRequested(true);
+        Alert.alert(
+          "Deletion requested",
+          "Hound will remove your account and workspace during scheduled cleanup.",
+        );
+        exit();
+      }}
+    />
+  );
+
+  if (deletionRequested) {
+    return (
+      <View style={styles.loading}>
+        <Message title="Deletion requested">
+          <Type tone="muted">
+            Hound will remove the account and workspace during scheduled
+            cleanup.
+          </Type>
+          {exitError && (
+            <Button secondary label="Try signing out again" onPress={exit} />
+          )}
+        </Message>
+      </View>
+    );
+  }
+
   if (!snapshot && error?.code === workspaceOnboardingRequired) {
     return (
       <Onboarding
         exit={exit}
         exitError={exitError}
         onDemo={onDemo}
+        privacy={privacy}
         submit={async (preferences) => {
           await completeWorkspaceOnboarding(getToken, preferences);
           const workspace = await refresh();
@@ -237,6 +276,7 @@ export function AccountWorkspace({
       accountId={accountId}
       accountEmail={accountEmail}
       onDemo={onDemo}
+      privacy={privacy}
     />
   );
 }

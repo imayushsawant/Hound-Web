@@ -3,6 +3,7 @@ import { useSignInWithGoogle } from "@clerk/expo/google";
 import { requireOptionalNativeModule } from "expo";
 import Constants from "expo-constants";
 import { useRef, useState } from "react";
+import { PrivacyPolicyLink } from "./account-privacy";
 import {
   ScrollView,
   StyleSheet,
@@ -417,6 +418,7 @@ export function SignIn({ onDemo }: { onDemo: () => void }) {
             onPress={onDemo}
           />
         )}
+        {(choosing || creating) && <PrivacyPolicyLink />}
       </View>
     </ScrollView>
   );
