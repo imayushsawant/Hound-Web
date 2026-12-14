@@ -24,7 +24,7 @@ import {
 import { developmentToolsEnabled } from "./development";
 import { Onboarding } from "./onboarding";
 import { useTheme } from "./theme";
-import { Button, Message, Type } from "./ui";
+import { Button, HoundHeader, Message, Type } from "./ui";
 import { WorkspaceView } from "./workspace-view";
 
 export type StageEdit = {
@@ -202,16 +202,19 @@ export function AccountWorkspace({
 
   if (deletionRequested) {
     return (
-      <View style={styles.loading}>
-        <Message title="Deletion requested">
-          <Type tone="muted">
-            Hound will remove the account and workspace during scheduled
-            cleanup.
-          </Type>
-          {exitError && (
-            <Button secondary label="Try signing out again" onPress={exit} />
-          )}
-        </Message>
+      <View style={styles.preview}>
+        <HoundHeader />
+        <View style={styles.loading}>
+          <Message title="Deletion requested">
+            <Type tone="muted">
+              Hound will remove the account and workspace during scheduled
+              cleanup.
+            </Type>
+            {exitError && (
+              <Button secondary label="Try signing out again" onPress={exit} />
+            )}
+          </Message>
+        </View>
       </View>
     );
   }
@@ -234,41 +237,44 @@ export function AccountWorkspace({
 
   if (!snapshot) {
     return (
-      <View style={styles.loading}>
-        {error ? (
-          <Message
-            title={
-              error.status === 401 ? "Sign in again" : "Workspace unavailable"
-            }
-          >
-            <Type tone="muted">{error.message}</Type>
-            <Button
-              label="Try again"
-              secondary
-              onPress={() => void refresh()}
-            />
-            <Button
-              label={error.status === 401 ? "Return to sign-in" : "Sign out"}
-              secondary
-              onPress={exit}
-            />
-            {onDemo && (
+      <View style={styles.preview}>
+        <HoundHeader />
+        <View style={styles.loading}>
+          {error ? (
+            <Message
+              title={
+                error.status === 401 ? "Sign in again" : "Workspace unavailable"
+              }
+            >
+              <Type tone="muted">{error.message}</Type>
               <Button
+                label="Try again"
                 secondary
-                label="Explore sample workspace"
-                onPress={onDemo}
+                onPress={() => void refresh()}
               />
-            )}
-            {exitError && (
-              <Type tone="negative">Couldn’t sign out. Try again.</Type>
-            )}
-          </Message>
-        ) : (
-          <ActivityIndicator
-            color={theme.accentInk}
-            accessibilityLabel="Loading your workspace"
-          />
-        )}
+              <Button
+                label={error.status === 401 ? "Return to sign-in" : "Sign out"}
+                secondary
+                onPress={exit}
+              />
+              {onDemo && (
+                <Button
+                  secondary
+                  label="Explore sample workspace"
+                  onPress={onDemo}
+                />
+              )}
+              {exitError && (
+                <Type tone="negative">Couldn’t sign out. Try again.</Type>
+              )}
+            </Message>
+          ) : (
+            <ActivityIndicator
+              color={theme.accentInk}
+              accessibilityLabel="Loading your workspace"
+            />
+          )}
+        </View>
       </View>
     );
   }

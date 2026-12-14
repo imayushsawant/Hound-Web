@@ -61,7 +61,7 @@ import { Companies, JobBoards } from "./organization";
 import { ReminderSettings, useReminderSettings } from "./reminders";
 import { ResumePanel } from "./resumes";
 import { font, useTheme } from "./theme";
-import { Button, Mark, Message, Panel, StageBadge, Type } from "./ui";
+import { Button, HoundHeader, Message, Panel, StageBadge, Type } from "./ui";
 import type { SaveChange, StageEdit } from "./workspace";
 import { WorkspaceData } from "./workspace-data";
 
@@ -140,18 +140,7 @@ export function WorkspaceView({
 
   return (
     <View style={styles.fill}>
-      <View style={styles.header}>
-        <View style={styles.brand}>
-          <Mark />
-          <Type variant="heading" tone="accentInk" style={styles.wordmark}>
-            Hound
-          </Type>
-          {store.demo && (
-            <Type tone="muted" variant="meta">
-              Sample workspace
-            </Type>
-          )}
-        </View>
+      <HoundHeader label={store.demo ? "Sample workspace" : undefined}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open account"
@@ -172,7 +161,7 @@ export function WorkspaceView({
             )}
           </View>
         </Pressable>
-      </View>
+      </HoundHeader>
       {selection ? (
         <ApplicationDetail
           key={selection}
@@ -1106,24 +1095,6 @@ function ApplicationDetail({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: {
-    minHeight: 54,
-    width: "100%",
-    maxWidth: 680,
-    alignSelf: "center",
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  brand: {
-    flex: 1,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 8,
-  },
-  wordmark: { fontFamily: font.display, fontSize: 21, lineHeight: 28 },
   accountButton: {
     minWidth: 44,
     minHeight: 44,

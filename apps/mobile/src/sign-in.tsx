@@ -14,7 +14,7 @@ import {
 import { publishableKey } from "./api";
 import { developmentToolsEnabled } from "./development";
 import { font, useTheme } from "./theme";
-import { Button, Mark, Panel, Type } from "./ui";
+import { Button, HoundHeader, Panel, Type } from "./ui";
 
 type EntryStep = "sign-in" | "sign-up";
 type CodeStep = "sign-in-code" | "sign-up-code" | "device-code";
@@ -213,216 +213,219 @@ export function SignIn({ onDemo }: { onDemo?: () => void }) {
   }
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.container}
-    >
-      <View style={styles.content}>
-        <View style={styles.wordmark}>
-          <Mark size={36} />
-          <Type variant="heading" style={styles.brand}>
-            Hound
-          </Type>
-        </View>
-        <View>
-          <Type variant="title" accessibilityRole="header">
-            {enteringCode
-              ? "Verify your email"
-              : creating
-                ? "Create an account"
-                : "Sign in"}
-          </Type>
-          <Type tone="muted">
-            {enteringCode
-              ? "Enter the verification code for " + email.trim() + "."
-              : creating
-                ? "Use one Hound account on any device."
-                : choosing
-                  ? "Use your existing Hound account."
-                  : "Enter the email address for your Hound account."}
-          </Type>
-          {developmentToolsEnabled &&
-            publishableKey?.startsWith("pk_test_") && (
-              <Type variant="meta" tone="muted">
-                Development workspace
-              </Type>
-            )}
-        </View>
-        {choosing ? (
-          <Panel>
-            <Button
-              label="Continue with email"
-              disabled={busy}
-              onPress={() => changeStep("sign-in")}
-            />
-            <Button
-              label="Continue with Google"
-              secondary
-              busy={busy}
-              onPress={signInWithGoogle}
-            />
-            {error ? (
-              <Type tone="negative" accessibilityLiveRegion="polite">
-                {error}
-              </Type>
-            ) : null}
-          </Panel>
-        ) : (
-          <Panel>
-            {enteringCode ? (
-              <AuthField
-                key={step}
-                label="Verification code"
-                value={code}
-                onChangeText={setCode}
-                onSubmitEditing={submit}
-                autoComplete="one-time-code"
-                keyboardType="number-pad"
-                autoFocus
-                editable={!busy}
+    <View style={styles.fill}>
+      <HoundHeader />
+      <ScrollView
+        style={styles.fill}
+        keyboardShouldPersistTaps="handled"
+        overScrollMode="never"
+        contentContainerStyle={styles.container}
+      >
+        <View style={styles.content}>
+          <View>
+            <Type variant="title" accessibilityRole="header">
+              {enteringCode
+                ? "Verify your email"
+                : creating
+                  ? "Create an account"
+                  : "Sign in"}
+            </Type>
+            <Type tone="muted">
+              {enteringCode
+                ? "Enter the verification code for " + email.trim() + "."
+                : creating
+                  ? "Use one Hound account on any device."
+                  : choosing
+                    ? "Use your existing Hound account."
+                    : "Enter the email address for your Hound account."}
+            </Type>
+            {developmentToolsEnabled &&
+              publishableKey?.startsWith("pk_test_") && (
+                <Type variant="meta" tone="muted">
+                  Development workspace
+                </Type>
+              )}
+          </View>
+          {choosing ? (
+            <Panel>
+              <Button
+                label="Continue with email"
+                disabled={busy}
+                onPress={() => changeStep("sign-in")}
               />
-            ) : (
-              <>
-                {creating && (
-                  <>
-                    <AuthField
-                      label="First name (optional)"
-                      value={firstName}
-                      onChangeText={setFirstName}
-                      autoComplete="given-name"
-                      autoCapitalize="words"
-                      editable={!busy}
-                    />
-                    <AuthField
-                      label="Last name (optional)"
-                      value={lastName}
-                      onChangeText={setLastName}
-                      autoComplete="family-name"
-                      autoCapitalize="words"
-                      editable={!busy}
-                    />
-                  </>
-                )}
+              <Button
+                label="Continue with Google"
+                secondary
+                busy={busy}
+                onPress={signInWithGoogle}
+              />
+              {error ? (
+                <Type tone="negative" accessibilityLiveRegion="polite">
+                  {error}
+                </Type>
+              ) : null}
+            </Panel>
+          ) : (
+            <Panel>
+              {enteringCode ? (
                 <AuthField
-                  label="Email address"
-                  value={email}
-                  onChangeText={setEmail}
-                  onSubmitEditing={enteringPassword ? undefined : submit}
-                  autoComplete="email"
-                  keyboardType="email-address"
+                  key={step}
+                  label="Verification code"
+                  value={code}
+                  onChangeText={setCode}
+                  onSubmitEditing={submit}
+                  autoComplete="one-time-code"
+                  keyboardType="number-pad"
+                  autoFocus
                   editable={!busy}
                 />
-                {enteringPassword && (
+              ) : (
+                <>
+                  {creating && (
+                    <>
+                      <AuthField
+                        label="First name (optional)"
+                        value={firstName}
+                        onChangeText={setFirstName}
+                        autoComplete="given-name"
+                        autoCapitalize="words"
+                        editable={!busy}
+                      />
+                      <AuthField
+                        label="Last name (optional)"
+                        value={lastName}
+                        onChangeText={setLastName}
+                        autoComplete="family-name"
+                        autoCapitalize="words"
+                        editable={!busy}
+                      />
+                    </>
+                  )}
                   <AuthField
-                    label="Password"
-                    value={password}
-                    onChangeText={setPassword}
-                    onSubmitEditing={submit}
-                    autoComplete={
-                      creating ? "new-password" : "current-password"
-                    }
-                    secureTextEntry
+                    label="Email address"
+                    value={email}
+                    onChangeText={setEmail}
+                    onSubmitEditing={enteringPassword ? undefined : submit}
+                    autoComplete="email"
+                    keyboardType="email-address"
                     editable={!busy}
                   />
-                )}
-              </>
-            )}
-            {notice ? (
-              <Type tone="positive" accessibilityLiveRegion="polite">
-                {notice}
-              </Type>
-            ) : null}
-            {error ? (
-              <Type tone="negative" accessibilityLiveRegion="polite">
-                {error}
-              </Type>
-            ) : null}
-            <Button
-              label={
-                enteringCode
-                  ? "Verify and continue"
-                  : creating
-                    ? "Create account"
-                    : usePassword
-                      ? "Sign in"
-                      : "Send sign-in code"
-              }
-              busy={busy}
-              disabled={
-                enteringCode
-                  ? !code.trim()
-                  : !email.trim() || (enteringPassword && !password)
-              }
-              onPress={submit}
-            />
-            {step === "sign-in" && (
+                  {enteringPassword && (
+                    <AuthField
+                      label="Password"
+                      value={password}
+                      onChangeText={setPassword}
+                      onSubmitEditing={submit}
+                      autoComplete={
+                        creating ? "new-password" : "current-password"
+                      }
+                      secureTextEntry
+                      editable={!busy}
+                    />
+                  )}
+                </>
+              )}
+              {notice ? (
+                <Type tone="positive" accessibilityLiveRegion="polite">
+                  {notice}
+                </Type>
+              ) : null}
+              {error ? (
+                <Type tone="negative" accessibilityLiveRegion="polite">
+                  {error}
+                </Type>
+              ) : null}
               <Button
-                secondary
                 label={
-                  usePassword
-                    ? "Sign in with an email code instead"
-                    : "Sign in with a password instead"
+                  enteringCode
+                    ? "Verify and continue"
+                    : creating
+                      ? "Create account"
+                      : usePassword
+                        ? "Sign in"
+                        : "Send sign-in code"
                 }
-                disabled={busy}
-                onPress={() => {
-                  setUsePassword(!usePassword);
-                  setPassword("");
-                  setError("");
-                }}
+                busy={busy}
+                disabled={
+                  enteringCode
+                    ? !code.trim()
+                    : !email.trim() || (enteringPassword && !password)
+                }
+                onPress={submit}
               />
-            )}
-            {enteringCode && (
-              <>
+              {step === "sign-in" && (
                 <Button
                   secondary
-                  label="Send a new code"
+                  label={
+                    usePassword
+                      ? "Sign in with an email code instead"
+                      : "Sign in with a password instead"
+                  }
                   disabled={busy}
                   onPress={() => {
-                    void run(async () => {
-                      await sendCode(step);
-                      setNotice("A fresh code is on its way.");
-                    }, "Couldn’t send a new code. Try again.");
+                    setUsePassword(!usePassword);
+                    setPassword("");
+                    setError("");
                   }}
                 />
-                <Button
-                  secondary
-                  label="Use another email"
-                  disabled={busy}
-                  onPress={() =>
-                    changeStep(step === "sign-up-code" ? "sign-up" : "sign-in")
-                  }
-                />
-              </>
-            )}
-          </Panel>
-        )}
-        {!choosing && !enteringCode && (
-          <Button
-            secondary
-            label={creating ? "I already have an account" : "Create an account"}
-            disabled={busy}
-            onPress={() => changeStep(creating ? "sign-in" : "sign-up")}
-          />
-        )}
-        {!choosing && !enteringCode && (
-          <Button
-            secondary
-            label="Back to sign-in methods"
-            disabled={busy}
-            onPress={() => changeStep("choose")}
-          />
-        )}
-        {choosing && onDemo && (
-          <Button
-            secondary
-            label="Explore sample workspace"
-            disabled={busy}
-            onPress={onDemo}
-          />
-        )}
-        {(choosing || creating) && <PrivacyPolicyLink />}
-      </View>
-    </ScrollView>
+              )}
+              {enteringCode && (
+                <>
+                  <Button
+                    secondary
+                    label="Send a new code"
+                    disabled={busy}
+                    onPress={() => {
+                      void run(async () => {
+                        await sendCode(step);
+                        setNotice("A fresh code is on its way.");
+                      }, "Couldn’t send a new code. Try again.");
+                    }}
+                  />
+                  <Button
+                    secondary
+                    label="Use another email"
+                    disabled={busy}
+                    onPress={() =>
+                      changeStep(
+                        step === "sign-up-code" ? "sign-up" : "sign-in",
+                      )
+                    }
+                  />
+                </>
+              )}
+            </Panel>
+          )}
+          {!choosing && !enteringCode && (
+            <Button
+              secondary
+              label={
+                creating ? "I already have an account" : "Create an account"
+              }
+              disabled={busy}
+              onPress={() => changeStep(creating ? "sign-in" : "sign-up")}
+            />
+          )}
+          {!choosing && !enteringCode && (
+            <Button
+              secondary
+              label="Back to sign-in methods"
+              disabled={busy}
+              onPress={() => changeStep("choose")}
+            />
+          )}
+          {choosing && onDemo && (
+            <Button
+              secondary
+              label="Explore sample workspace"
+              disabled={busy}
+              onPress={onDemo}
+            />
+          )}
+          {(choosing || creating) && <PrivacyPolicyLink />}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -462,15 +465,9 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   container: { flexGrow: 1, justifyContent: "center", padding: 24 },
   content: { width: "100%", maxWidth: 420, alignSelf: "center", gap: 20 },
-  wordmark: { flexDirection: "row", alignItems: "center", gap: 8 },
-  brand: {
-    fontFamily: font.display,
-    fontSize: 22,
-    lineHeight: 28,
-    letterSpacing: -0.7,
-  },
   fieldGroup: { gap: 5 },
   field: {
     borderWidth: 1,

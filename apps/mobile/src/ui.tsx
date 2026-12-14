@@ -40,6 +40,31 @@ export function Mark({ size = 30 }: { size?: number }) {
   );
 }
 
+export function HoundHeader({
+  label,
+  children,
+}: {
+  label?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.header}>
+      <View style={styles.brand}>
+        <Mark />
+        <Type variant="heading" tone="accentInk" style={styles.wordmark}>
+          Hound
+        </Type>
+        {label && (
+          <Type variant="meta" tone="muted">
+            {label}
+          </Type>
+        )}
+      </View>
+      {children}
+    </View>
+  );
+}
+
 export function Panel({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
@@ -158,6 +183,24 @@ const typeStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  header: {
+    minHeight: 54,
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  brand: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+  },
+  wordmark: { fontFamily: font.display, fontSize: 21, lineHeight: 28 },
   panel: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
   button: {
     minHeight: 46,

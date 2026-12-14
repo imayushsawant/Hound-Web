@@ -15,7 +15,7 @@ import {
 import { WorkspaceError } from "./api";
 import { OptionReveal, OptionRow } from "./option-reveal";
 import { font, useTheme } from "./theme";
-import { Button, Mark, Panel, Type } from "./ui";
+import { Button, HoundHeader, Panel, Type } from "./ui";
 
 export function Onboarding({
   submit,
@@ -69,136 +69,140 @@ export function Onboarding({
   }
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.content}
-    >
-      <View style={styles.wordmark}>
-        <Mark size={28} />
-        <Type variant="heading" tone="accentInk" style={styles.brand}>
-          Hound
-        </Type>
-      </View>
-      <View>
-        <Type variant="title" accessibilityRole="header">
-          Set up your workspace
-        </Type>
-        <Type tone="muted">
-          {preview
-            ? "Onboarding preview. Your entries are discarded when you close it."
-            : "Your preferences follow your account across devices."}
-        </Type>
-      </View>
-      <View
-        style={[
-          styles.countryField,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
+    <View style={styles.fill}>
+      <HoundHeader />
+      <ScrollView
+        style={styles.fill}
+        keyboardShouldPersistTaps="handled"
+        overScrollMode="never"
+        contentContainerStyle={styles.content}
       >
-        <TextInput
-          accessibilityLabel="Your country"
-          value={input}
-          editable={!busy}
-          placeholder="Your country"
-          placeholderTextColor={theme.muted}
-          autoComplete="off"
-          autoCorrect={false}
-          onFocus={() => setCountryFocused(true)}
-          onBlur={() => setCountryFocused(false)}
-          onChangeText={setInput}
-          style={[styles.input, { color: theme.text }]}
-        />
-        <OptionReveal open={countryFocused}>
-          {suggestions.map((name) => (
-            <OptionRow
-              key={name}
-              label={name}
-              selected={country === name}
-              disabled={busy}
-              onPress={() => {
-                setCountryFocused(false);
-                setInput(name);
-                Keyboard.dismiss();
-              }}
-            />
-          ))}
-          {!suggestions.length && (
-            <Type
-              tone="muted"
-              accessibilityLiveRegion="polite"
-              style={[styles.empty, { borderColor: theme.divider }]}
-            >
-              No matching countries.
-            </Type>
-          )}
-        </OptionReveal>
-      </View>
-      <Panel>
-        <Type variant="label">What kind of work are you looking for?</Type>
-        <Type tone="muted">Optional</Type>
-        <View style={styles.choices}>
-          {roleFamilies.map(({ value, label }) => {
-            const checked = roles.includes(value);
-            return (
-              <Pressable
-                key={value}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked, disabled: busy }}
-                disabled={busy}
-                onPress={() =>
-                  setRoles((current) =>
-                    checked
-                      ? current.filter((role) => role !== value)
-                      : [...current, value],
-                  )
-                }
-                style={[
-                  styles.choice,
-                  {
-                    backgroundColor: checked ? theme.accentSoft : theme.surface,
-                    borderColor: theme.border,
-                  },
-                ]}
-              >
-                <Type variant="meta" tone={checked ? "accentInk" : "text"}>
-                  {label}
-                </Type>
-              </Pressable>
-            );
-          })}
+        <View>
+          <Type variant="title" accessibilityRole="header">
+            Set up your workspace
+          </Type>
+          <Type tone="muted">
+            {preview
+              ? "Onboarding preview. Your entries are discarded when you close it."
+              : "Your preferences follow your account across devices."}
+          </Type>
         </View>
-      </Panel>
-      {error && (
-        <Type tone="negative" accessibilityLiveRegion="polite">
-          {error}
-        </Type>
-      )}
-      <Button
-        label="Open workspace"
-        disabled={!country}
-        busy={busy}
-        onPress={() => void complete()}
-      />
-      {onDemo && (
+        <View
+          style={[
+            styles.countryField,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <TextInput
+            accessibilityLabel="Your country"
+            value={input}
+            editable={!busy}
+            placeholder="Your country"
+            placeholderTextColor={theme.muted}
+            autoComplete="off"
+            autoCorrect={false}
+            onFocus={() => setCountryFocused(true)}
+            onBlur={() => setCountryFocused(false)}
+            onChangeText={setInput}
+            style={[styles.input, { color: theme.text }]}
+          />
+          <OptionReveal open={countryFocused}>
+            {suggestions.map((name) => (
+              <OptionRow
+                key={name}
+                label={name}
+                selected={country === name}
+                disabled={busy}
+                onPress={() => {
+                  setCountryFocused(false);
+                  setInput(name);
+                  Keyboard.dismiss();
+                }}
+              />
+            ))}
+            {!suggestions.length && (
+              <Type
+                tone="muted"
+                accessibilityLiveRegion="polite"
+                style={[styles.empty, { borderColor: theme.divider }]}
+              >
+                No matching countries.
+              </Type>
+            )}
+          </OptionReveal>
+        </View>
+        <Panel>
+          <Type variant="label">What kind of work are you looking for?</Type>
+          <Type tone="muted">Optional</Type>
+          <View style={styles.choices}>
+            {roleFamilies.map(({ value, label }) => {
+              const checked = roles.includes(value);
+              return (
+                <Pressable
+                  key={value}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked, disabled: busy }}
+                  disabled={busy}
+                  onPress={() =>
+                    setRoles((current) =>
+                      checked
+                        ? current.filter((role) => role !== value)
+                        : [...current, value],
+                    )
+                  }
+                  style={[
+                    styles.choice,
+                    {
+                      backgroundColor: checked
+                        ? theme.accentSoft
+                        : theme.surface,
+                      borderColor: theme.border,
+                    },
+                  ]}
+                >
+                  <Type variant="meta" tone={checked ? "accentInk" : "text"}>
+                    {label}
+                  </Type>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Panel>
+        {error && (
+          <Type tone="negative" accessibilityLiveRegion="polite">
+            {error}
+          </Type>
+        )}
+        <Button
+          label="Open workspace"
+          disabled={!country}
+          busy={busy}
+          onPress={() => void complete()}
+        />
+        {onDemo && (
+          <Button
+            secondary
+            label="Explore sample workspace"
+            disabled={busy}
+            onPress={onDemo}
+          />
+        )}
         <Button
           secondary
-          label="Explore sample workspace"
+          label={preview ? "Close preview" : "Sign out"}
           disabled={busy}
-          onPress={onDemo}
+          onPress={exit}
         />
-      )}
-      <Button
-        secondary
-        label={preview ? "Close preview" : "Sign out"}
-        disabled={busy}
-        onPress={exit}
-      />
-      {exitError && <Type tone="negative">Couldn’t sign out. Try again.</Type>}
-    </ScrollView>
+        {exitError && (
+          <Type tone="negative">Couldn’t sign out. Try again.</Type>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   content: {
     gap: 14,
     padding: 20,
@@ -206,8 +210,6 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     alignSelf: "center",
   },
-  wordmark: { flexDirection: "row", alignItems: "center", gap: 8 },
-  brand: { fontFamily: font.display, fontSize: 21, lineHeight: 28 },
   countryField: { borderWidth: 1, borderRadius: 10, overflow: "hidden" },
   input: {
     minHeight: 44,

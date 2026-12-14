@@ -16,7 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WorkspaceError } from "./api";
 import { OptionReveal, OptionRow } from "./option-reveal";
 import { font, useTheme } from "./theme";
-import { Button, Panel, Type } from "./ui";
+import { Button, HoundHeader, Panel, Type } from "./ui";
 
 export type RefreshWorkspace = () => Promise<WorkspaceSnapshot | undefined>;
 export type Values = Record<string, string>;
@@ -144,6 +144,7 @@ export function RecordForm({
   return (
     <Modal onRequestClose={dismiss} animationType="slide">
       <SafeAreaView style={[styles.fill, { backgroundColor: theme.canvas }]}>
+        <HoundHeader />
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.sheet}

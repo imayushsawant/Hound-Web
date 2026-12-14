@@ -20,7 +20,7 @@ import { publishableKey, workspaceConfigured } from "./api";
 import { developmentToolsEnabled } from "./development";
 import { SignIn } from "./sign-in";
 import { font, palettes, Theme, useTheme } from "./theme";
-import { Button, Mark, Message, Type } from "./ui";
+import { Button, HoundHeader, Message, Type } from "./ui";
 import { AccountWorkspace, SampleWorkspace } from "./workspace";
 
 export function App() {
@@ -100,28 +100,32 @@ function Unconfigured() {
   const [demo, setDemo] = useState(false);
   if (!developmentToolsEnabled) {
     return (
-      <View style={[styles.center, styles.withPadding]}>
-        <Mark size={42} />
-        <Message title="Hound is temporarily unavailable">
-          <Type tone="muted">Try opening the app again later.</Type>
-        </Message>
+      <View style={styles.fill}>
+        <HoundHeader />
+        <View style={[styles.center, styles.withPadding]}>
+          <Message title="Hound is temporarily unavailable">
+            <Type tone="muted">Try opening the app again later.</Type>
+          </Message>
+        </View>
       </View>
     );
   }
   if (demo) return <SampleWorkspace onExit={() => setDemo(false)} />;
 
   return (
-    <View style={[styles.center, styles.withPadding]}>
-      <Mark size={42} />
-      <Message title="Connect to Hound">
-        <Type tone="muted">
-          Set the Clerk publishable key and Hound API URL to sign in.
-        </Type>
-        <Button
-          label="Explore sample workspace"
-          onPress={() => setDemo(true)}
-        />
-      </Message>
+    <View style={styles.fill}>
+      <HoundHeader />
+      <View style={[styles.center, styles.withPadding]}>
+        <Message title="Connect to Hound">
+          <Type tone="muted">
+            Set the Clerk publishable key and Hound API URL to sign in.
+          </Type>
+          <Button
+            label="Explore sample workspace"
+            onPress={() => setDemo(true)}
+          />
+        </Message>
+      </View>
     </View>
   );
 }
@@ -129,9 +133,11 @@ function Unconfigured() {
 function Loading() {
   const theme = useTheme();
   return (
-    <View style={styles.center} accessibilityLabel="Loading Hound">
-      <Mark size={42} />
-      <ActivityIndicator color={theme.accentInk} />
+    <View style={styles.fill}>
+      <HoundHeader />
+      <View style={styles.center} accessibilityLabel="Loading Hound">
+        <ActivityIndicator color={theme.accentInk} />
+      </View>
     </View>
   );
 }
