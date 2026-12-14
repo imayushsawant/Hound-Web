@@ -12,6 +12,13 @@
         "buildType": "apk",
         "withoutCredentials": true
       }
+    },
+    "preview": {
+      "environment": "preview",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
     }
   }
 }

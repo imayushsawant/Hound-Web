@@ -169,6 +169,8 @@ eas build --platform android --profile development
 
 Install the resulting APK on Android. From the repo root, run `npm run mobile` and open the development server in the installed Hound app. Metro serves JavaScript changes to both preview clients. Rebuild the APK after changing native dependencies or native configuration. Run `npm run mobile:typecheck` to check the mobile app.
 
+Use `eas build --platform android --profile preview` from `apps/mobile` for a signed APK that can test native Google sign-in without Metro. The `preview` EAS environment supplies the public Clerk publishable key, Hound API URL, and Google client IDs. Register the signing certificate for this APK with Google Cloud and Clerk. Because the signed preview and the debug APK use the same package name with different certificates, Android requires removing the debug APK before installing the signed preview. This clears the session stored on that device.
+
 ## License and credits
 
 A project-wide license is currently unspecified. The bundled Stageshow kit has an [MIT license](src/components/kit/LICENSE), [notices](src/components/kit/NOTICE.md), and [brand asset credits](src/components/kit/brands/SOURCES.md). The workspace sidebar adapts the Bounce Sidebar from Rare UI under the [included license terms](src/components/rare-ui-license.txt).
