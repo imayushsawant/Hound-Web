@@ -57,9 +57,10 @@ import {
   type ApplicationFilter,
 } from "./application-editor";
 import { developmentToolsEnabled } from "./development";
+import { CompanyLogo } from "./company-logo";
 import { AsyncAction, ChoiceList } from "./forms";
 import { OptionReveal, OptionRow } from "./option-reveal";
-import { Companies, JobBoards } from "./organization";
+import { Companies, JobBoards, type CompanyFilter } from "./organization";
 import { ReminderSettings, useReminderSettings } from "./reminders";
 import { ResumePanel } from "./resumes";
 import { font, useTheme } from "./theme";
@@ -120,6 +121,8 @@ export function WorkspaceView({
   const [applicationFilter, setApplicationFilter] =
     useState<ApplicationFilter>("Active");
   const [selection, setSelection] = useState<string>();
+  const [selectedCompany, setSelectedCompany] = useState<string>();
+  const [companyFilter, setCompanyFilter] = useState<CompanyFilter>("Active");
   const [creating, setCreating] = useState(false);
   const [showConnection, setShowConnection] = useState(false);
   const selected = store.applications.find(
@@ -192,6 +195,7 @@ export function WorkspaceView({
               create={() => setCreating(true)}
               filter={applicationFilter}
               onFilter={setApplicationFilter}
+              getToken={getToken}
             />
           ) : (
             <ScrollView
@@ -206,6 +210,7 @@ export function WorkspaceView({
                 <Overview
                   store={store}
                   open={setSelection}
+                  getToken={getToken}
                   openInterviews={() => setTab("Interviews")}
                   openApplications={(filter) => {
                     setApplicationFilter(filter);
@@ -229,6 +234,11 @@ export function WorkspaceView({
                   refresh={refresh}
                   saveChange={saveChange}
                   open={setSelection}
+                  selected={selectedCompany}
+                  onSelect={setSelectedCompany}
+                  filter={companyFilter}
+                  onFilter={setCompanyFilter}
+                  getToken={getToken}
                 />
               )}
               {tab === "Interviews" && (
@@ -384,11 +394,13 @@ function Overview({
   open,
   openInterviews,
   openApplications,
+  getToken,
 }: {
   store: Store;
   open: (id: string) => void;
   openInterviews: () => void;
   openApplications: (filter: ApplicationFilter) => void;
+  getToken?: GetToken;
 }) {
   const theme = useTheme();
   const applications = store.applications.filter((item) => !item.deletedAt);
@@ -517,6 +529,12 @@ function Overview({
             <ApplicationRow
               key={application.id}
               application={application}
+              domain={
+                store.companies.find(
+                  (company) => company.name === application.company,
+                )?.domain
+              }
+              getToken={getToken}
               onPress={() => open(application.id)}
             />
           ))
@@ -568,6 +586,7 @@ function Applications({
   create,
   filter,
   onFilter,
+  getToken,
 }: {
   store: Store;
   open: (id: string) => void;
@@ -577,6 +596,7 @@ function Applications({
   create: () => void;
   filter: ApplicationFilter;
   onFilter: (filter: ApplicationFilter) => void;
+  getToken?: GetToken;
 }) {
   const theme = useTheme();
   const [query, setQuery] = useState("");
@@ -669,7 +689,15 @@ function Applications({
       }
       renderItem={({ item }) => (
         <Panel>
-          <ApplicationRow application={item} onPress={() => open(item.id)} />
+          <ApplicationRow
+            application={item}
+            domain={
+              store.companies.find((company) => company.name === item.company)
+                ?.domain
+            }
+            getToken={getToken}
+            onPress={() => open(item.id)}
+          />
         </Panel>
       )}
     />
@@ -726,9 +754,13 @@ function Interviews({
 
 function ApplicationRow({
   application,
+  domain,
+  getToken,
   onPress,
 }: {
   application: Application;
+  domain?: string;
+  getToken?: GetToken;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -738,16 +770,11 @@ function ApplicationRow({
       onPress={onPress}
       style={({ pressed }) => [styles.appRow, pressed && { opacity: 0.65 }]}
     >
-      <View
-        style={[
-          styles.companyTile,
-          { borderColor: theme.border, backgroundColor: theme.raised },
-        ]}
-      >
-        <Type variant="heading" tone="accentInk">
-          {application.company.trim().charAt(0).toUpperCase()}
-        </Type>
-      </View>
+      <CompanyLogo
+        name={application.company}
+        domain={domain}
+        getToken={getToken}
+      />
       <View style={styles.rowLabels}>
         <Type variant="label">{application.company}</Type>
         <Type variant="meta" tone="muted">
@@ -935,6 +962,15 @@ function ApplicationDetail({
         {application ? (
           <>
             <View style={styles.detailHeading}>
+              <CompanyLogo
+                name={application.company}
+                domain={
+                  store.companies.find(
+                    (company) => company.name === application.company,
+                  )?.domain
+                }
+                getToken={getToken}
+              />
               <View style={styles.rowLabels}>
                 <Type variant="title" accessibilityRole="header">
                   {application.company}
@@ -1210,14 +1246,6 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   appRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 49 },
-  companyTile: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-    borderWidth: 1,
-  },
   rowLabels: { flex: 1, minWidth: 0 },
   nav: {
     width: "100%",

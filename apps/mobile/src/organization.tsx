@@ -1,11 +1,14 @@
 import {
+  active,
   boardDescriptionLimit,
   formatDate,
+  nextAction,
   safeUrl,
   type Board,
   type Company,
   type Store,
 } from "@hound/core/domain";
+import { companyWebsite } from "@hound/core/company-logo";
 import {
   defaultBoardReminderHour,
   isReminderHour,
@@ -20,13 +23,31 @@ import {
   markBoardChecked,
 } from "@hound/core/job-board-schedule";
 import { randomUUID } from "expo-crypto";
-import { useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { WorkspaceError } from "./api";
-import { AsyncAction, RecordForm, type RefreshWorkspace } from "./forms";
+import { ChevronLeft, ExternalLink, Pencil, Search } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import {
+  BackHandler,
+  Linking,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
+import { WorkspaceError, type GetToken } from "./api";
+import {
+  ApplicationActions,
+  matchesApplicationFilter,
+} from "./application-editor";
+import { CompanyLogo } from "./company-logo";
+import {
+  AsyncAction,
+  ChoiceList,
+  RecordForm,
+  type RefreshWorkspace,
+} from "./forms";
 import { NotesPanel } from "./notes";
 import { useTheme } from "./theme";
-import { Button, Message, Panel, Type } from "./ui";
+import { Button, IconButton, Message, Panel, StageBadge, Type } from "./ui";
 import type { SaveChange } from "./workspace";
 
 type Props = {
@@ -36,17 +57,61 @@ type Props = {
   saveChange: SaveChange;
 };
 
+const companyFilters = [
+  "Active",
+  "All applications",
+  "Follow-ups",
+  "Archived",
+] as const;
+export type CompanyFilter = (typeof companyFilters)[number];
+
 export function Companies({
   store,
   revision,
   refresh,
   saveChange,
   open,
-}: Props & { open: (id: string) => void }) {
-  const [selected, setSelected] = useState<string>();
+  selected,
+  onSelect,
+  filter,
+  onFilter,
+  getToken,
+}: Props & {
+  open: (id: string) => void;
+  selected?: string;
+  onSelect: (name: string | undefined) => void;
+  filter: CompanyFilter;
+  onFilter: (filter: CompanyFilter) => void;
+  getToken?: GetToken;
+}) {
+  const theme = useTheme();
   const [editing, setEditing] = useState(false);
+  const [query, setQuery] = useState("");
   const company = store.companies.find(({ name }) => selected === name);
   const name = company?.name;
+  useEffect(() => {
+    if (!name) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      onSelect(undefined);
+      return true;
+    });
+    return () => back.remove();
+  }, [name, onSelect]);
+  const website = companyWebsite(company?.domain ?? "");
+  const applications = store.applications.filter((item) => !item.deletedAt);
+  const companyApplications = applications.filter(
+    (item) =>
+      item.company === name &&
+      matchesApplicationFilter(
+        item,
+        filter,
+        store.settings.followUpDays,
+        nextAction,
+      ),
+  );
+  const companies = store.companies.filter((item) =>
+    item.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
   const update = (patch: Partial<Company>, expected: number) =>
     saveChange((latest) => {
       const current = latest.companies.find((item) => item.name === name);
@@ -78,34 +143,92 @@ export function Companies({
     }, expected);
   return (
     <>
-      <Type variant="title" accessibilityRole="header">
-        {company ? company.name : "Companies"}
-      </Type>
       {company ? (
         <>
-          <Button
-            secondary
-            label="All companies"
-            onPress={() => setSelected(undefined)}
-          />
-          <Panel>
-            <Type variant="heading">Company overview</Type>
-            {company.overview ? (
-              <Type>{company.overview}</Type>
-            ) : (
-              <Type tone="muted">No company overview yet.</Type>
-            )}
-            {company.domain && safeUrl(company.domain) ? (
-              <AsyncAction
-                label="Open company website"
-                run={() => Linking.openURL(safeUrl(company.domain))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="All companies"
+            style={companyStyles.back}
+            onPress={() => onSelect(undefined)}
+          >
+            <ChevronLeft size={18} color={theme.accentInk} />
+            <Type tone="accentInk" variant="label">
+              All companies
+            </Type>
+          </Pressable>
+          <Panel compact>
+            <View style={companyStyles.identity}>
+              <CompanyLogo
+                name={company.name}
+                domain={company.domain}
+                getToken={getToken}
               />
+              <View style={companyStyles.identityText}>
+                <Type variant="heading" accessibilityRole="header">
+                  {company.name}
+                </Type>
+                {website && (
+                  <Type tone="muted" variant="meta" numberOfLines={1}>
+                    {companyUrlLabel(website)}
+                  </Type>
+                )}
+              </View>
+              {website && (
+                <AsyncAction
+                  icon={ExternalLink}
+                  label="Open company website"
+                  run={() => Linking.openURL(website)}
+                />
+              )}
+              <IconButton
+                icon={Pencil}
+                label="Edit company"
+                onPress={() => setEditing(true)}
+              />
+            </View>
+            {company.overview ? (
+              <Type tone="muted">{company.overview}</Type>
             ) : null}
-            <Button
-              secondary
-              label="Edit company"
-              onPress={() => setEditing(true)}
+          </Panel>
+          <Panel compact>
+            <Type variant="heading" accessibilityRole="header">
+              Applications
+            </Type>
+            <ChoiceList
+              values={companyFilters}
+              selected={filter}
+              onChange={(value) => onFilter(value as CompanyFilter)}
             />
+            {companyApplications.length ? (
+              companyApplications.map((item) => (
+                <View
+                  key={item.id}
+                  style={[
+                    companyStyles.applicationRow,
+                    { borderColor: theme.divider },
+                  ]}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.role}, ${item.stage}`}
+                    style={companyStyles.applicationLink}
+                    onPress={() => open(item.id)}
+                  >
+                    <Type variant="label">{item.role}</Type>
+                    <StageBadge stage={item.stage} />
+                  </Pressable>
+                  <ApplicationActions
+                    application={item}
+                    store={store}
+                    revision={revision}
+                    refresh={refresh}
+                    saveChange={saveChange}
+                  />
+                </View>
+              ))
+            ) : (
+              <Type tone="muted">No applications in this view.</Type>
+            )}
           </Panel>
           <NotesPanel
             label="Company notes"
@@ -114,21 +237,6 @@ export function Companies({
             refresh={refresh}
             save={(notes, expected) => update({ notes }, expected)}
           />
-          <Panel>
-            <Type variant="heading">Applications at {company.name}</Type>
-            {store.applications
-              .filter(
-                (item) => !item.deletedAt && item.company === company.name,
-              )
-              .map((item) => (
-                <Button
-                  key={item.id}
-                  secondary
-                  label={item.role}
-                  onPress={() => open(item.id)}
-                />
-              ))}
-          </Panel>
           {editing && (
             <RecordForm
               title="Edit company"
@@ -148,42 +256,187 @@ export function Companies({
               save={async (values, changed, expected) => {
                 const nextName = values.name.trim();
                 if (!nextName) throw new Error("Enter a company name.");
-                if (values.domain.trim() && !safeUrl(values.domain.trim()))
+                const nextWebsite = companyWebsite(values.domain);
+                if (values.domain.trim() && !nextWebsite)
                   throw new Error("Enter a valid company website.");
                 await update(
                   {
                     ...changed,
                     ...(changed.name !== undefined && { name: nextName }),
                     ...(changed.domain !== undefined && {
-                      domain: values.domain.trim(),
+                      domain: nextWebsite,
                     }),
                   },
                   expected,
                 );
-                setSelected(nextName);
+                onSelect(nextName);
               }}
             />
           )}
         </>
-      ) : store.companies.length ? (
-        store.companies.map((item) => (
-          <Panel key={item.name}>
-            <Button
-              label={item.name}
-              secondary
-              onPress={() => setSelected(item.name)}
-            />
-            {item.domain ? <Type tone="muted">{item.domain}</Type> : null}
-          </Panel>
-        ))
       ) : (
-        <Message title="No companies yet">
-          <Type tone="muted">Companies appear when you add applications.</Type>
-        </Message>
+        <>
+          <Type variant="title" accessibilityRole="header">
+            Companies
+          </Type>
+          {store.companies.length > 1 && (
+            <View
+              style={[
+                companyStyles.search,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Search size={17} color={theme.muted} />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                autoCorrect={false}
+                placeholder="Find a company…"
+                placeholderTextColor={theme.muted}
+                accessibilityLabel="Find a company"
+                style={[companyStyles.searchInput, { color: theme.text }]}
+              />
+            </View>
+          )}
+          {companies.map((item) => {
+            const records = applications.filter(
+              (application) => application.company === item.name,
+            );
+            const activeCount = records.filter(active).length;
+            const domain = companyWebsite(item.domain);
+            return (
+              <Pressable
+                key={item.name}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${records.length} applications, ${activeCount} active`}
+                onPress={() => {
+                  onFilter("Active");
+                  onSelect(item.name);
+                }}
+                style={({ pressed }) => [
+                  companyStyles.directoryRow,
+                  {
+                    borderColor: theme.border,
+                    backgroundColor: pressed ? theme.raised : theme.surface,
+                  },
+                ]}
+              >
+                <CompanyLogo
+                  name={item.name}
+                  domain={item.domain}
+                  getToken={getToken}
+                />
+                <View
+                  style={[
+                    companyStyles.identityText,
+                    companyStyles.directoryIdentity,
+                  ]}
+                >
+                  <Type variant="heading" numberOfLines={1}>
+                    {item.name}
+                  </Type>
+                  {domain && (
+                    <Type variant="meta" tone="muted" numberOfLines={1}>
+                      {companyUrlLabel(domain)}
+                    </Type>
+                  )}
+                </View>
+                <View style={companyStyles.counts}>
+                  <View style={companyStyles.count}>
+                    <Type variant="label">{records.length}</Type>
+                    <Type variant="meta" tone="muted">
+                      Applications
+                    </Type>
+                  </View>
+                  <View style={companyStyles.count}>
+                    <Type variant="label" tone="accentInk">
+                      {activeCount}
+                    </Type>
+                    <Type variant="meta" tone="muted">
+                      Active
+                    </Type>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })}
+          {!companies.length && (
+            <Message
+              title={
+                store.companies.length
+                  ? "No matching companies"
+                  : "No companies yet"
+              }
+            >
+              <Type tone="muted">
+                {store.companies.length
+                  ? "Try a different name."
+                  : "Companies appear when you add applications."}
+              </Type>
+            </Message>
+          )}
+        </>
       )}
     </>
   );
 }
+
+function companyUrlLabel(website: string) {
+  const url = new URL(website);
+  return url.host + (url.pathname === "/" ? "" : url.pathname);
+}
+
+const companyStyles = StyleSheet.create({
+  back: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    minHeight: 44,
+    gap: 4,
+  },
+  identity: { flexDirection: "row", alignItems: "center", gap: 8 },
+  identityText: { flex: 1, minWidth: 0 },
+  directoryIdentity: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: 8,
+  },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    gap: 8,
+  },
+  searchInput: { flex: 1, minHeight: 44 },
+  directoryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 68,
+    padding: 10,
+    gap: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  counts: { flexDirection: "row", alignItems: "center", gap: 12 },
+  count: { alignItems: "center" },
+  applicationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 5,
+  },
+  applicationLink: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    justifyContent: "center",
+    gap: 4,
+  },
+});
 
 export function JobBoards({
   store,

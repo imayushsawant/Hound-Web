@@ -46,7 +46,8 @@ export async function houndRequest(
     | "/api/workspace/onboarding"
     | "/api/account/deletion"
     | "/api/email-reminders"
-    | "/api/resumes",
+    | "/api/resumes"
+    | `/api/favicon?${string}`,
   method: "GET" | "PUT" | "POST" = "GET",
   body?: unknown,
 ) {
@@ -96,6 +97,25 @@ export async function houndRequest(
     );
   }
   return response;
+}
+
+export async function fetchWebsiteFavicons(
+  getToken: GetToken,
+  website: string,
+) {
+  const query = new URLSearchParams({ url: website });
+  const response = await houndRequest(getToken, `/api/favicon?${query}`);
+  const data: unknown = await response.json();
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !("icons" in data) ||
+    !Array.isArray(data.icons)
+  )
+    return [];
+  return data.icons.filter(
+    (value): value is string => typeof value === "string",
+  );
 }
 
 async function request(getToken: GetToken, snapshot?: WorkspaceSnapshot) {
