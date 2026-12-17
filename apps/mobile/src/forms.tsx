@@ -68,6 +68,7 @@ export function RecordForm({
   refresh,
   close,
   save,
+  headerAction,
   children,
   submitLabel = "Save",
   confirmBeforeSave,
@@ -84,6 +85,7 @@ export function RecordForm({
     changed: Values,
     expectedRevision: number,
   ) => Promise<unknown>;
+  headerAction?: (busy: boolean) => React.ReactNode;
   children?: React.ReactNode;
   submitLabel?: string;
   confirmBeforeSave?: (values: Values) => FormConfirmation | undefined;
@@ -218,9 +220,16 @@ export function RecordForm({
           overScrollMode="never"
           contentContainerStyle={styles.sheet}
         >
-          <Type variant="title" accessibilityRole="header">
-            {confirmation?.title ?? title}
-          </Type>
+          <View style={styles.heading}>
+            <Type
+              variant="title"
+              accessibilityRole="header"
+              style={styles.headingTitle}
+            >
+              {confirmation?.title ?? title}
+            </Type>
+            {!confirmation && headerAction?.(busy)}
+          </View>
           <Panel>
             <View style={styles.fieldGrid}>
               {(confirmation ? [confirmation.field] : fields).map(renderField)}
@@ -513,12 +522,14 @@ export function AsyncAction({
   label,
   run,
   confirm,
+  confirmLabel = "Continue",
   icon,
   disabled,
 }: {
   label: string;
   run: () => Promise<unknown>;
   confirm?: string;
+  confirmLabel?: string;
   icon?: LucideIcon;
   disabled?: boolean;
 }) {
@@ -545,7 +556,7 @@ export function AsyncAction({
       Alert.alert(label, confirm, [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Continue",
+          text: confirmLabel,
           style: "destructive",
           onPress: () => void execute(),
         },
@@ -593,6 +604,8 @@ const styles = StyleSheet.create({
     maxWidth: 680,
     alignSelf: "center",
   },
+  heading: { flexDirection: "row", alignItems: "center", gap: 8 },
+  headingTitle: { flex: 1 },
   fieldGrid: {
     flexDirection: "row",
     flexWrap: "wrap",

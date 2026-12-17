@@ -285,7 +285,12 @@ export function Workspace({
     roundId: string;
   } | null>(null);
   const [modal, setModal] = useState<
-    "application" | "board" | { boardId: string } | { withdrawalId: string } | null
+    | "application"
+    | "board"
+    | "company-delete"
+    | { boardId: string }
+    | { withdrawalId: string }
+    | null
   >(null);
   const [withdrawalDraft, setWithdrawalDraft] = useState<FormData | null>(null);
   const addApplicationSubmit = useRef<HTMLButtonElement>(null);
@@ -298,6 +303,7 @@ export function Workspace({
   const [mobile, setMobile] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [selectedCompany, setCompany] = useState<string | null>(null);
+  const [editingCompany, setEditingCompany] = useState(false);
   const companyProfile = store.companies.find(
     (entry) => entry.name === selectedCompany,
   );
@@ -547,7 +553,6 @@ export function Workspace({
       ),
     }));
   const removeCompany = async (name: string) => {
-    if (!confirm(companyDeletionPrompt(store, name))) return;
     if (!cloud && !preview) {
       for (const app of store.applications) {
         if (app.company === name && app.resumeId)
@@ -555,6 +560,8 @@ export function Workspace({
       }
     }
     setStore((current) => deleteCompany(current, name));
+    setModal(null);
+    setEditingCompany(false);
     setCompany(null);
     requestAnimationFrame(() => headingRef.current?.focus());
     if (!cloud || (await cloud.flush())) setToast("Company deleted");
@@ -566,6 +573,7 @@ export function Workspace({
     setFilter("All stages");
     setQuery("");
     setCompany(null);
+    setEditingCompany(false);
     setMobile(false);
     setSelected(null);
     setReminders(false);
@@ -1060,6 +1068,7 @@ export function Workspace({
       onOpenCompany={() => {
         navigate("Companies");
         setCompany(current.company);
+        setEditingCompany(true);
         requestAnimationFrame(() => headingRef.current?.focus());
       }}
       completionRoundId={
@@ -1693,7 +1702,10 @@ export function Workspace({
                 <>
                   <button
                     className="text-button back-link"
-                    onClick={() => setCompany(null)}
+                    onClick={() => {
+                      setEditingCompany(false);
+                      setCompany(null);
+                    }}
                   >
                     <ChevronLeft size={15} />
                     All companies
@@ -1707,44 +1719,83 @@ export function Workspace({
                       </p>
                     </div>
                     <button
-                      className="button danger"
+                      className="button"
                       type="button"
-                      onClick={() => void removeCompany(companyProfile.name)}
+                      aria-expanded={editingCompany}
+                      onClick={() => setEditingCompany(!editingCompany)}
                     >
-                      <Trash2 size={15} />
-                      Delete company
+                      {editingCompany ? (
+                        <Check size={15} />
+                      ) : (
+                        <Pencil size={15} />
+                      )}
+                      {editingCompany ? "Done editing" : "Edit company"}
                     </button>
                   </section>
-                  <section className="content-card company-fields">
-                    <CompanyBranding
-                      company={companyProfile}
-                      onSave={(patch) =>
-                        updateCompany(companyProfile.name, patch)
-                      }
-                    />
-                    {(["overview", "notes"] as const).map((field) => (
-                      <label key={field}>
-                        {field === "overview"
-                          ? "Company overview"
-                          : "Company notes"}
-                        <textarea
-                          rows={3}
-                          defaultValue={companyProfile[field]}
-                          placeholder="What would you like to remember?"
-                          onBlur={(e) =>
-                            setStore((s) => ({
-                              ...s,
-                              companies: s.companies.map((c) =>
-                                c.name === companyProfile.name
-                                  ? { ...c, [field]: e.target.value }
-                                  : c,
-                              ),
-                            }))
-                          }
-                        />
-                      </label>
-                    ))}
-                  </section>
+                  {(editingCompany ||
+                    companyProfile.overview ||
+                    companyProfile.notes) && (
+                    <section className="content-card company-fields">
+                      {editingCompany && (
+                        <>
+                          <div className="company-edit-heading">
+                            <h2>Edit company</h2>
+                            <button
+                              className="icon-button danger"
+                              type="button"
+                              aria-label="Delete company"
+                              aria-haspopup="dialog"
+                              title="Delete company"
+                              onClick={() => setModal("company-delete")}
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          </div>
+                          <CompanyBranding
+                            company={companyProfile}
+                            onSave={(patch) =>
+                              updateCompany(companyProfile.name, patch)
+                            }
+                          />
+                        </>
+                      )}
+                      {(["overview", "notes"] as const).map((field) => {
+                        const label =
+                          field === "overview" ? "Company overview" : "Company notes";
+                        if (!editingCompany)
+                          return (
+                            companyProfile[field] && (
+                              <div key={field} className="company-field-value">
+                                <h3>{label}</h3>
+                                <p>{companyProfile[field]}</p>
+                              </div>
+                            )
+                          );
+                        return (
+                          <label key={field}>
+                            {label}
+                            <textarea
+                              rows={3}
+                              defaultValue={companyProfile[field]}
+                              placeholder="What would you like to remember?"
+                              onBlur={(event) => {
+                                const value = event.currentTarget.value;
+                                if (value === companyProfile[field]) return;
+                                setStore((current) => ({
+                                  ...current,
+                                  companies: current.companies.map((entry) =>
+                                    entry.name === companyProfile.name
+                                      ? { ...entry, [field]: value }
+                                      : entry,
+                                  ),
+                                }));
+                              }}
+                            />
+                          </label>
+                        );
+                      })}
+                    </section>
+                  )}
                   {table}
                 </>
               ) : (
@@ -1859,6 +1910,32 @@ export function Workspace({
             )}
           </Content>
         </div>
+        {modal === "company-delete" && companyProfile && (
+          <Dialog
+            title="Delete company"
+            description={companyDeletionPrompt(store, companyProfile.name)}
+            className="company-delete-dialog"
+            onClose={() => setModal(null)}
+          >
+            <div className="dialog-footer">
+              <button
+                className="button"
+                type="button"
+                data-dialog-initial-focus
+                onClick={() => setModal(null)}
+              >
+                Cancel
+              </button>
+              <button
+                className="button danger"
+                type="button"
+                onClick={() => void removeCompany(companyProfile.name)}
+              >
+                Delete company
+              </button>
+            </div>
+          </Dialog>
+        )}
         {modal === "application" && (
           <Dialog
             title={withdrawalDraft ? "Withdraw application" : "Add application"}
