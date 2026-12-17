@@ -1,8 +1,18 @@
 import type { Metadata } from "next";
-import { ClerkProvider } from "@clerk/nextjs";
-import { clerkConfigured } from "@/lib/auth-config";
+import { DM_Sans, Manrope } from "next/font/google";
 import { siteName, siteUrl } from "@/lib/site";
 import "./globals.css";
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  preload: false,
+});
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-manrope",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -17,14 +27,8 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body>
-        {clerkConfigured() ? (
-          <ClerkProvider>{children}</ClerkProvider>
-        ) : (
-          children
-        )}
-      </body>
+    <html lang="en" className={`${dmSans.variable} ${manrope.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

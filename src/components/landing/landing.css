@@ -545,7 +545,7 @@
   min-height: 660px;
   color: var(--landing-text);
   background: var(--landing-bg);
-  font-family: "DM Sans", Arial, sans-serif;
+  font-family: var(--font-dm-sans), Arial, sans-serif;
 }
 .landing .preview-workspace .topbar {
   background: var(--landing-panel);

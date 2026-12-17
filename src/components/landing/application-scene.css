@@ -11,7 +11,7 @@
   --ss-accent-text: var(--landing-accent-ink, var(--landing-accent));
   --ss-success-soft: var(--ss-accent-soft);
   --ss-success-text: var(--ss-accent-text);
-  --ss-font: "Switzer", "DM Sans", sans-serif;
+  --ss-font: "Switzer", var(--font-dm-sans), sans-serif;
   --ss-surface: var(--landing-panel);
   --ss-canvas: var(--landing-panel);
   --ss-chrome: var(--landing-raised);

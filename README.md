@@ -90,7 +90,7 @@ Run `npm run build` followed by `npm start` to serve the production build. The p
 
 Set the public Clerk variables before building and keep the Clerk secret key, database URLs, and R2 credentials server-side. If the app uses the Supabase Transaction pooler for a serverless deployment, set `DATABASE_MIGRATION_URL` to a direct or Session pooler URI before applying migrations.
 
-Apply the database migrations before deploying the recycle bin. Set a server-only `CRON_SECRET` in the Vercel production environment to authorize the daily cleanup of expired applications and attachments. Expired items are also cleaned up when you open your workspace. [Vercel cron setup](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#securing-cron-jobs)
+Apply the database migrations before deploying the recycle bin. Set a server-only `CRON_SECRET` in the Vercel production environment to authorize the daily cleanup of expired applications and attachments. The workspace excludes expired items as soon as their retention period ends. [Vercel cron setup](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#securing-cron-jobs)
 
 Apply `npm run db:migrate` on the target database before rolling out job-board descriptions, check calendars, or application withdrawal reasons.
 

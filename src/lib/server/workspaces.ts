@@ -168,28 +168,32 @@ async function syncRows(
       : fields[table];
   const list = columns.join(", ");
   const changedId = table === "interview_rounds" ? "application_id" : "id";
-  const deleted = await db.query<{ changed_id: string }>(
+  // Deletions and upserts act on disjoint ID sets from the same input.
+  const changed = await db.query<{ changed_id: string }>(
     `
-    DELETE FROM hound.${table} WHERE owner_user_id = $1 AND NOT (id = ANY($2::uuid[]))
-    RETURNING ${changedId} AS changed_id
-  `,
-    [owner, rows.map((row) => row.id)],
-  );
-  if (!rows.length) return deleted.rows.map((row) => row.changed_id);
-  const written = await db.query<{ changed_id: string }>(
-    `
-    INSERT INTO hound.${table} AS existing (owner_user_id, id, ${list})
-    SELECT $1, id, ${list} FROM jsonb_populate_recordset(NULL::hound.${table}, $2::jsonb)
-    ON CONFLICT (owner_user_id, id) DO UPDATE SET
-      ${columns.map((column) => `${column} = EXCLUDED.${column}`).join(", ")},
-      updated_at = now()
-    WHERE ROW(${columns.map((c) => `existing.${c}`).join(", ")})
-      IS DISTINCT FROM ROW(${columns.map((c) => `EXCLUDED.${c}`).join(", ")})
-    RETURNING ${changedId} AS changed_id
+    WITH incoming AS (
+      SELECT id, ${list} FROM jsonb_populate_recordset(NULL::hound.${table}, $2::jsonb)
+    ), deleted AS (
+      DELETE FROM hound.${table} AS existing WHERE owner_user_id = $1
+        AND NOT EXISTS (SELECT 1 FROM incoming WHERE incoming.id = existing.id)
+      RETURNING ${changedId} AS changed_id
+    ), written AS (
+      INSERT INTO hound.${table} AS existing (owner_user_id, id, ${list})
+      SELECT $1, id, ${list} FROM incoming
+      ON CONFLICT (owner_user_id, id) DO UPDATE SET
+        ${columns.map((column) => `${column} = EXCLUDED.${column}`).join(", ")},
+        updated_at = now()
+      WHERE ROW(${columns.map((c) => `existing.${c}`).join(", ")})
+        IS DISTINCT FROM ROW(${columns.map((c) => `EXCLUDED.${c}`).join(", ")})
+      RETURNING ${changedId} AS changed_id
+    )
+    SELECT changed_id FROM deleted
+    UNION ALL
+    SELECT changed_id FROM written
   `,
     [owner, JSON.stringify(rows)],
   );
-  return [...deleted.rows, ...written.rows].map((row) => row.changed_id);
+  return changed.rows.map((row) => row.changed_id);
 }
 
 export async function saveWorkspace(
@@ -243,13 +247,15 @@ export async function saveWorkspaceInTransaction(
   const proposedFiles = applications.flatMap((a) =>
     a.resumeId ? [a.resumeId] : [],
   );
-  const ready = await db.query<{ id: string; object_key: string }>(
-    `
+  const ready = proposedFiles.length
+    ? await db.query<{ id: string; object_key: string }>(
+        `
       SELECT id, object_key FROM hound.resumes WHERE owner_user_id = $1
         AND id = ANY($2::uuid[]) AND upload_status = 'ready'
     `,
-    [owner, proposedFiles],
-  );
+        [owner, proposedFiles],
+      )
+    : { rows: [] };
   const fileKeys = new Map(ready.rows.map((row) => [row.id, row.object_key]));
   for (const a of applications) {
     if (

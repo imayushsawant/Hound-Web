@@ -4,15 +4,14 @@ import { currentUser } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { Suspense } from "react";
+import { HoundMark } from "@/components/hound-mark";
 import { clerkConfigured } from "@/lib/auth-config";
 import { COUNTRIES } from "@/lib/options";
 import { workspaceView, workspaceViewPage } from "@/lib/routes";
 import { isEmailAdmin } from "@/lib/server/email-preferences";
 import { cleanResumes, resumesConfigured } from "@/lib/server/resumes";
-import {
-  loadWorkspace,
-  purgeExpiredApplications,
-} from "@/lib/server/workspaces";
+import { loadWorkspace } from "@/lib/server/workspaces";
 import { workspaceThemeCookie } from "@/lib/workspace-theme";
 
 export const dynamic = "force-dynamic";
@@ -42,9 +41,38 @@ export default async function Home({
   const country = user.publicMetadata.country;
   if (typeof country !== "string" || !COUNTRIES.includes(country))
     redirect("/onboarding");
+  return (
+    <Suspense
+      fallback={
+        <main className="auth-shell" data-theme={initialTheme} role="status">
+          <HoundMark />
+          <p>Loading your workspace…</p>
+        </main>
+      }
+    >
+      <LoadedWorkspace
+        user={user}
+        country={country}
+        initialTheme={initialTheme}
+        view={view}
+      />
+    </Suspense>
+  );
+}
+
+async function LoadedWorkspace({
+  user,
+  country,
+  initialTheme,
+  view,
+}: {
+  user: NonNullable<Awaited<ReturnType<typeof currentUser>>>;
+  country: string;
+  initialTheme: "dark" | "light";
+  view: ReturnType<typeof workspaceView>;
+}) {
   let workspace;
   try {
-    await purgeExpiredApplications(user.id);
     workspace = await loadWorkspace(user.id, country);
   } catch {
     console.error("Workspace database could not be reached");

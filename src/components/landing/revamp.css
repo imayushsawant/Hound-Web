@@ -20,7 +20,7 @@
   --surface: var(--landing-panel);
   --muted: var(--landing-secondary);
   --landing-heading-font: "Gambetta", Georgia, serif;
-  font-family: "Switzer", "DM Sans", sans-serif;
+  font-family: "Switzer", var(--font-dm-sans), sans-serif;
   color: var(--landing-text);
 }
 .landing[data-theme="dark"] {
@@ -40,7 +40,7 @@
   height: 78px;
 }
 .landing .landing-wordmark {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font-manrope), sans-serif;
   font-weight: 750;
   letter-spacing: -1.1px;
   font-size: 25px;
@@ -126,17 +126,87 @@
   font-family: inherit;
 }
 .landing .hero-story {
+  container-type: inline-size;
   min-width: 0;
   margin-right: -22px;
 }
-.landing .hero-scene-placeholder {
+.landing .hero-scene-preview {
   max-width: 660px;
   margin-inline: auto;
-  aspect-ratio: 660/512;
 }
-@media (max-width: 480px) {
-  .landing .hero-scene-placeholder {
-    aspect-ratio: 358/346;
+.landing .hero-preview-stage {
+  position: relative;
+  aspect-ratio: 660 / 512;
+}
+.landing .hero-preview-frame {
+  position: absolute;
+  inset: 4.7% 3.6%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border: 1px solid var(--landing-edge);
+  border-radius: 12px;
+  background: var(--landing-panel);
+  box-shadow: 0 6px 20px var(--landing-shadow);
+}
+.landing .hero-preview-toolbar {
+  padding: 12px 5%;
+  border-bottom: 1px solid var(--landing-edge);
+  background: var(--landing-raised);
+  color: var(--landing-secondary);
+  font-size: 12px;
+}
+.landing .hero-preview-content {
+  padding: 5%;
+  color: var(--landing-text);
+}
+.landing .hero-preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4%;
+}
+.landing .hero-preview-heading span {
+  padding: 7px 9px;
+  border: 1px solid var(--landing-edge);
+  border-radius: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.landing .hero-preview-heading strong,
+.landing .hero-preview-list strong {
+  display: block;
+}
+.landing .hero-preview-content small,
+.landing .hero-preview-caption {
+  color: var(--landing-secondary);
+  font-size: 11px;
+}
+.landing .hero-preview-list div {
+  padding: 3%;
+  border-top: 1px solid var(--landing-subtle);
+  font-size: 13px;
+}
+.landing .hero-preview-caption {
+  display: flex;
+  align-items: center;
+  min-height: 31px;
+  padding-inline: 28px;
+}
+@container (width < 440px) {
+  .landing .hero-preview-stage {
+    max-width: 358px;
+    margin-inline: auto;
+    aspect-ratio: 358 / 346;
+  }
+  .landing .hero-preview-frame {
+    inset: 4.6% 4.5%;
+    grid-template-rows: 1fr;
+  }
+  .landing .hero-preview-toolbar,
+  .landing .hero-preview-list div:last-child {
+    display: none;
   }
 }
 .landing .landing-product-section {
@@ -439,7 +509,7 @@
   color: var(--landing-secondary);
 }
 .landing .preview-workspace .workspace-title {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font-manrope), sans-serif;
   font-size: 24px;
   color: var(--landing-text);
 }

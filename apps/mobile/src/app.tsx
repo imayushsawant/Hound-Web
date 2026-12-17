@@ -40,15 +40,15 @@ export function App() {
         <SafeAreaView
           style={[styles.fill, { backgroundColor: palette.canvas }]}
         >
-          {!fontsReady && !fontError ? (
-            <Loading />
-          ) : publishableKey && workspaceConfigured ? (
+          {publishableKey && workspaceConfigured ? (
             <ClerkProvider
               publishableKey={publishableKey}
               tokenCache={tokenCache}
             >
-              <AccountGate />
+              <AccountGate fontsLoading={!fontsReady && !fontError} />
             </ClerkProvider>
+          ) : !fontsReady && !fontError ? (
+            <Loading />
           ) : (
             <Unconfigured />
           )}
@@ -58,7 +58,7 @@ export function App() {
   );
 }
 
-function AccountGate() {
+function AccountGate({ fontsLoading }: { fontsLoading: boolean }) {
   const theme = useTheme();
   const { isLoaded, isSignedIn, userId, sessionId, getToken } = useAuth();
   const { signOut } = useClerk();
@@ -66,7 +66,7 @@ function AccountGate() {
   const [demo, setDemo] = useState(false);
   const openDemo = developmentToolsEnabled ? () => setDemo(true) : undefined;
 
-  if (!isLoaded) return <Loading />;
+  if (!isLoaded || fontsLoading) return <Loading />;
   if (isSignedIn && userId) {
     return (
       <>
