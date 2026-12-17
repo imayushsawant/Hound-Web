@@ -110,6 +110,21 @@ export function applicationDeletionExpired(a: Application, now = Date.now()) {
     a.deletedAt && applicationDeletionDeadline(a.deletedAt).getTime() <= now,
   );
 }
+export function companyDeletionPrompt(store: Store, name: string) {
+  const hasApplications = store.applications.some((app) => app.company === name);
+  const prompt = `Permanently delete ${name} and its company notes?`;
+  return hasApplications
+    ? `${prompt}\n\nThis also permanently deletes its applications (including any in the Recycle bin), interview rounds, and attached resumes.`
+    : prompt;
+}
+export function deleteCompany(store: Store, name: string): Store {
+  if (!store.companies.some((company) => company.name === name)) return store;
+  return {
+    ...store,
+    companies: store.companies.filter((company) => company.name !== name),
+    applications: store.applications.filter((app) => app.company !== name),
+  };
+}
 export function ghostingReviewDue(a: Application, today = day()) {
   const lastActivity = a.updated || a.applied;
   if (!active(a) || !lastActivity) return false;

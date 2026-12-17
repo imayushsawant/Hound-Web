@@ -1195,10 +1195,14 @@ tbody tr:hover {
 }
 .company-overview {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   padding: 24px;
   margin-bottom: 18px;
+}
+.company-overview .button {
+  margin-inline-start: auto;
 }
 .company-overview .company-logo {
   width: 47px;

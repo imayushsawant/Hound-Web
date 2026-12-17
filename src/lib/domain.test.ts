@@ -4,6 +4,8 @@ import {
   applicationDeletionDeadline,
   applicationDeletionExpired,
   boardDescriptionLimit,
+  companyDeletionPrompt,
+  deleteCompany,
   demoStore,
   emptyStore,
   ghostingReviewDue,
@@ -33,6 +35,41 @@ describe("workspace integrity", () => {
     other.boards[0].frequency = 0;
     expect(validStore(other)).toBe(false);
     expect(validStore({ version: 1 })).toBe(false);
+  });
+});
+
+describe("company deletion", () => {
+  it("removes the company and its applications, including entries in the recycle bin", () => {
+    const store = demoStore();
+    const application = store.applications[0];
+    store.applications.push({
+      ...application,
+      id: "deleted-application",
+      deletedAt: "2026-12-01T12:00:00.000Z",
+    });
+
+    const next = deleteCompany(store, application.company);
+
+    expect(companyDeletionPrompt(store, application.company)).toContain(
+      "Recycle bin",
+    );
+    expect(next.companies).toEqual(store.companies.slice(1));
+    expect(next.applications).toEqual(store.applications.slice(1, -1));
+    expect(validStore(next)).toBe(true);
+  });
+
+  it("supports deleting a company without applications", () => {
+    const store = {
+      ...emptyStore(),
+      companies: [{ name: "Test company", domain: "", overview: "", notes: "" }],
+    };
+
+    expect(companyDeletionPrompt(store, "Test company")).toBe(
+      "Permanently delete Test company and its company notes?",
+    );
+    const next = deleteCompany(store, "Test company");
+    expect(next).toEqual(emptyStore());
+    expect(deleteCompany(next, "Test company")).toBe(next);
   });
 });
 
