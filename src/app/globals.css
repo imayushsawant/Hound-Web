@@ -1220,6 +1220,27 @@ tbody tr:hover {
   display: grid;
   gap: 15px;
 }
+.company-edit-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.company-edit-heading h2 {
+  font-size: 17px;
+}
+.company-field-value h3 {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.company-field-value p,
+.company-delete-dialog .dialog-heading p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dialog.company-delete-dialog {
+  width: 440px;
+}
 .schedule-row {
   display: flex;
   align-items: center;

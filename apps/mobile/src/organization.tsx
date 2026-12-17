@@ -194,24 +194,6 @@ export function Companies({
                 label="Edit company"
                 onPress={() => setEditing(true)}
               />
-              <AsyncAction
-                icon={Trash2}
-                label="Delete company"
-                confirm={companyDeletionPrompt(store, company.name)}
-                run={async () => {
-                  try {
-                    await saveChange(
-                      (latest) => deleteCompany(latest, company.name),
-                      revision,
-                    );
-                    onSelect(undefined);
-                  } catch (error) {
-                    if (error instanceof WorkspaceError && error.status === 409)
-                      await refresh?.();
-                    throw error;
-                  }
-                }}
-              />
             </View>
             {company.overview ? (
               <Type tone="muted">{company.overview}</Type>
@@ -267,6 +249,30 @@ export function Companies({
           {editing && (
             <RecordForm
               title="Edit company"
+              headerAction={(busy) => (
+                <AsyncAction
+                  icon={Trash2}
+                  label="Delete company"
+                  confirm={companyDeletionPrompt(store, company.name)}
+                  confirmLabel="Delete company"
+                  disabled={busy}
+                  run={async () => {
+                    try {
+                      await saveChange(
+                        (latest) => deleteCompany(latest, company.name),
+                        revision,
+                      );
+                      setEditing(false);
+                      onSelect(undefined);
+                    } catch (error) {
+                      if (error instanceof WorkspaceError && error.status === 409) {
+                        await refresh?.();
+                      }
+                      throw error;
+                    }
+                  }}
+                />
+              )}
               initial={{
                 name: company.name,
                 domain: company.domain,
