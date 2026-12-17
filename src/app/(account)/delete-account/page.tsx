@@ -6,7 +6,7 @@ import { clerkConfigured } from "@/lib/auth-config";
 import { requestAccountDeletion } from "@/lib/server/account-deletion";
 import { accountId } from "@/lib/server/api";
 import { DeletionForm } from "./deletion-form";
-import "../privacy/privacy.css";
+import "@/app/privacy/privacy.css";
 
 export const metadata: Metadata = { title: "Delete your account | Hound" };
 

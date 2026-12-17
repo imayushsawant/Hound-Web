@@ -1,16 +1,16 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { Readable } from "node:stream";
 import {
   S3Client,
   PutObjectCommand,
   GetObjectCommand,
-  HeadObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { resumeContentType, resumeSizeLimit } from "@/lib/resume-types";
+import { resumeContentType, resumeSizeLimit } from "../resume-types";
 import { database, transaction } from "./db";
 
 const uploadSeconds = 180;
@@ -78,25 +78,26 @@ export async function reserveResume(
         "Save the application before uploading a resume.",
         404,
       );
-    const app = await db.query(
-      "SELECT 1 FROM hound.applications WHERE id = $1 AND owner_user_id = $2 AND deleted_at IS NULL",
-      [application, owner],
+    const {
+      rows: [eligibility],
+    } = await db.query<{ application_exists: boolean; pending_count: number }>(
+      `
+      SELECT EXISTS (
+        SELECT 1 FROM hound.applications
+        WHERE owner_user_id = $1 AND id = $2 AND deleted_at IS NULL
+      ) AS application_exists, (
+        SELECT count(*)::int FROM hound.resumes WHERE owner_user_id = $1
+          AND upload_status = 'pending' AND upload_expires_at > now()
+      ) AS pending_count
+    `,
+      [owner, application],
     );
-    if (!app.rowCount)
+    if (!eligibility.application_exists)
       throw new ResumeError(
         "Save the application before uploading a resume.",
         404,
       );
-    const {
-      rows: [pending],
-    } = await db.query<{ count: number }>(
-      `
-      SELECT count(*)::int AS count FROM hound.resumes WHERE owner_user_id = $1
-        AND upload_status = 'pending' AND upload_expires_at > now()
-    `,
-      [owner],
-    );
-    if (pending.count >= 5)
+    if (eligibility.pending_count >= 5)
       throw new ResumeError(
         "Too many pending uploads. Try again in a few minutes.",
         429,
@@ -169,27 +170,34 @@ export async function finishResume(
       throw new ResumeError("That upload expired or is unavailable.", 404);
     if (file.upload_status !== "ready") {
       const object = { Bucket: bucket, Key: file.object_key };
-      const head = await client.send(new HeadObjectCommand(object), {
-        abortSignal: AbortSignal.timeout(7000),
-      });
+      const prefixLength = Math.min(file.size_bytes, 8);
+      const end = prefixLength - 1;
+      const prefix = await client.send(
+        new GetObjectCommand({ ...object, Range: `bytes=0-${end}` }),
+        { abortSignal: AbortSignal.timeout(7000) },
+      );
+      // R2 reports the full object size in Content-Range and the prefix size in Content-Length.
+      const expectedRange = `bytes 0-${end}/${file.size_bytes}`;
+      const validRange =
+        prefix.ContentRange === expectedRange ||
+        (prefix.ContentRange === undefined &&
+          prefix.$metadata.httpStatusCode === 200 &&
+          prefixLength === file.size_bytes);
       if (
-        head.ContentLength !== file.size_bytes ||
-        head.ContentType !== file.content_type
+        !validRange ||
+        prefix.ContentLength !== prefixLength ||
+        prefix.ContentType !== file.content_type
       ) {
+        if (prefix.Body instanceof Readable) prefix.Body.destroy();
         throw new ResumeError(
           "The uploaded file did not match its selected size or type.",
         );
       }
-      const prefix = await client.send(
-        new GetObjectCommand({ ...object, Range: "bytes=0-7" }),
-        { abortSignal: AbortSignal.timeout(7000) },
-      );
+      const bytes = await prefix.Body?.transformToByteArray();
       if (
-        !prefix.Body ||
-        !matchesFile(
-          await prefix.Body.transformToByteArray(),
-          file.content_type,
-        )
+        !bytes ||
+        bytes.length !== prefixLength ||
+        !matchesFile(bytes, file.content_type)
       ) {
         throw new ResumeError("The uploaded file is not a supported document.");
       }

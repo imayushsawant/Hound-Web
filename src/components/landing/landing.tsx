@@ -19,7 +19,7 @@ import "./landing.css";
 import dynamic from "next/dynamic";
 const ApplicationScene = dynamic(
   () => import("./application-scene").then((m) => m.ApplicationScene),
-  { ssr: false, loading: () => <div className="hero-scene-placeholder" /> },
+  { ssr: false, loading: ScenePreview },
 );
 const InteractiveWorkspace = dynamic(
   () => import("@/components/workspace").then((m) => m.Workspace),
@@ -37,6 +37,66 @@ import "./landing-nav.css";
 
 const themeStorageKey = "hound-landing-theme";
 
+function ScenePreview() {
+  return (
+    <div className="hero-scene-preview" aria-hidden="true">
+      <div className="hero-preview-stage">
+        <div className="hero-preview-frame">
+          <div className="hero-preview-toolbar">Applications</div>
+          <div className="hero-preview-content">
+            <div className="hero-preview-heading">
+              <div>
+                <small>YOUR PIPELINE</small>
+                <strong>Good things in progress.</strong>
+              </div>
+              <span>＋ Add application</span>
+            </div>
+            <div className="hero-preview-list">
+              <div>
+                <strong>Linear</strong>
+                <small>Product Designer</small>
+              </div>
+              <div>
+                <strong>Notion</strong>
+                <small>Product Designer</small>
+              </div>
+              <div>
+                <strong>Stripe</strong>
+                <small>Frontend Engineer</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="hero-preview-caption">From possibility to pipeline.</div>
+    </div>
+  );
+}
+
+function HeroScene({ theme }: { theme: WorkspaceTheme }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const fonts = ["switzer", "gambetta"].map((family) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = `https://api.fontshare.com/v2/css?f[]=${family}@1&display=swap`;
+      return link;
+    });
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        document.head.append(...fonts);
+        setReady(true);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      fonts.forEach((link) => link.remove());
+    };
+  }, []);
+
+  return ready ? <ApplicationScene theme={theme} /> : <ScenePreview />;
+}
+
 function WorkspaceDemo({
   className,
   ...workspaceProps
@@ -50,14 +110,11 @@ function WorkspaceDemo({
       setShouldLoad(true);
       return;
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        setShouldLoad(true);
-        observer.disconnect();
-      },
-      { rootMargin: "160px" },
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setShouldLoad(true);
+      observer.disconnect();
+    });
     observer.observe(container.current);
     return () => observer.disconnect();
   }, []);
@@ -135,7 +192,7 @@ export function Landing() {
             </div>
           </div>
           <div className="hero-story" data-nosnippet="">
-            <ApplicationScene theme={theme} />
+            <HeroScene theme={theme} />
           </div>
         </section>
         <section

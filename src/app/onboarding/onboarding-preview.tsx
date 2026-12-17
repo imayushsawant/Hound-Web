@@ -89,7 +89,7 @@ export function OnboardingPreview() {
             greys="cool"
             accent="var(--workspace-accent)"
             tokens={{
-              "--ss-font": '"DM Sans", Arial, sans-serif',
+              "--ss-font": 'var(--font-dm-sans), Arial, sans-serif',
               "--ss-text": "var(--workspace-muted)",
               "--ss-text-strong": "var(--workspace-text)",
               "--ss-line": "var(--workspace-border)",

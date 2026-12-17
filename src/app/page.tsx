@@ -65,16 +65,6 @@ export default function Home() {
         href="https://cdn.fontshare.com"
         crossOrigin="anonymous"
       />
-      <link
-        rel="stylesheet"
-        href="https://api.fontshare.com/v2/css?f[]=switzer@1&display=swap"
-        precedence="default"
-      />
-      <link
-        rel="stylesheet"
-        href="https://api.fontshare.com/v2/css?f[]=gambetta@1&display=swap"
-        precedence="default"
-      />
       <Landing />
     </>
   );
