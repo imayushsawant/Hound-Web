@@ -54,8 +54,10 @@ import {
   applicationDeletionExpired,
   archivedStages,
   Company,
+  companyDeletionPrompt,
   Round,
   day,
+  deleteCompany,
   emptyStore,
   formatDate,
   ghostingReviewDue,
@@ -295,7 +297,12 @@ export function Workspace({
   const [reminders, setReminders] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [company, setCompany] = useState<string | null>(null);
+  const [selectedCompany, setCompany] = useState<string | null>(null);
+  const companyProfile = store.companies.find(
+    (entry) => entry.name === selectedCompany,
+  );
+  const company = companyProfile?.name ?? null;
+  const removedCompanyFiles = useRef(new Set<string>());
   const [tablePage, setTablePage] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const sidebarId = useId();
@@ -419,14 +426,29 @@ export function Workspace({
   }, []);
   useEffect(() => {
     if (preview || cloud) return;
-    if (loaded)
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(store));
-      } catch {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(store));
+    } catch {
+      setToast(
+        "Changes could not be saved. Export your workspace from Settings.",
+      );
+      return;
+    }
+    if (removedCompanyFiles.current.size) {
+      const retainedFiles = new Set(
+        store.applications.map((app) => app.resumeId),
+      );
+      const files = [...removedCompanyFiles.current].filter(
+        (id) => !retainedFiles.has(id),
+      );
+      removedCompanyFiles.current.clear();
+      void removeFiles(files).catch(() =>
         setToast(
-          "Changes could not be saved. Export your workspace from Settings.",
-        );
-      }
+          "The company was deleted, but its local resume files could not be removed.",
+        ),
+      );
+    }
   }, [store, loaded]);
   useEffect(() => {
     if (!toast) return;
@@ -524,6 +546,19 @@ export function Workspace({
           : application,
       ),
     }));
+  const removeCompany = async (name: string) => {
+    if (!confirm(companyDeletionPrompt(store, name))) return;
+    if (!cloud && !preview) {
+      for (const app of store.applications) {
+        if (app.company === name && app.resumeId)
+          removedCompanyFiles.current.add(app.resumeId);
+      }
+    }
+    setStore((current) => deleteCompany(current, name));
+    setCompany(null);
+    requestAnimationFrame(() => headingRef.current?.focus());
+    if (!cloud || (await cloud.flush())) setToast("Company deleted");
+  };
   const navigate = (p: Page) => {
     setRoundCompletion(null);
     setPage(p);
@@ -1654,7 +1689,7 @@ export function Workspace({
               </section>
             )}
             {page === "Companies" &&
-              (company ? (
+              (companyProfile ? (
                 <>
                   <button
                     className="text-button back-link"
@@ -1664,21 +1699,28 @@ export function Workspace({
                     All companies
                   </button>
                   <section className="content-card company-overview">
-                    <Logo name={company} />
+                    <Logo name={companyProfile.name} />
                     <div>
-                      <h2>{company}</h2>
+                      <h2>{companyProfile.name}</h2>
                       <p>
-                        {store.companies.find((c) => c.name === company)
-                          ?.domain || "Add company details below"}
+                        {companyProfile.domain || "Add company details below"}
                       </p>
                     </div>
+                    <button
+                      className="button danger"
+                      type="button"
+                      onClick={() => void removeCompany(companyProfile.name)}
+                    >
+                      <Trash2 size={15} />
+                      Delete company
+                    </button>
                   </section>
                   <section className="content-card company-fields">
                     <CompanyBranding
-                      company={store.companies.find(
-                        (entry) => entry.name === company,
-                      )!}
-                      onSave={(patch) => updateCompany(company, patch)}
+                      company={companyProfile}
+                      onSave={(patch) =>
+                        updateCompany(companyProfile.name, patch)
+                      }
                     />
                     {(["overview", "notes"] as const).map((field) => (
                       <label key={field}>
@@ -1687,17 +1729,13 @@ export function Workspace({
                           : "Company notes"}
                         <textarea
                           rows={3}
-                          defaultValue={
-                            store.companies.find((c) => c.name === company)?.[
-                              field
-                            ] || ""
-                          }
+                          defaultValue={companyProfile[field]}
                           placeholder="What would you like to remember?"
                           onBlur={(e) =>
                             setStore((s) => ({
                               ...s,
                               companies: s.companies.map((c) =>
-                                c.name === company
+                                c.name === companyProfile.name
                                   ? { ...c, [field]: e.target.value }
                                   : c,
                               ),

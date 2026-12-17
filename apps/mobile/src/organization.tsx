@@ -1,6 +1,8 @@
 import {
   active,
   boardDescriptionLimit,
+  companyDeletionPrompt,
+  deleteCompany,
   formatDate,
   nextAction,
   safeUrl,
@@ -191,6 +193,24 @@ export function Companies({
                 icon={Pencil}
                 label="Edit company"
                 onPress={() => setEditing(true)}
+              />
+              <AsyncAction
+                icon={Trash2}
+                label="Delete company"
+                confirm={companyDeletionPrompt(store, company.name)}
+                run={async () => {
+                  try {
+                    await saveChange(
+                      (latest) => deleteCompany(latest, company.name),
+                      revision,
+                    );
+                    onSelect(undefined);
+                  } catch (error) {
+                    if (error instanceof WorkspaceError && error.status === 409)
+                      await refresh?.();
+                    throw error;
+                  }
+                }}
               />
             </View>
             {company.overview ? (
